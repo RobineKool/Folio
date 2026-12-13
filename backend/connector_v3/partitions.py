@@ -1,0 +1,57 @@
+"""Physical heads may be shared only by inventories of the same coverage.
+
+Holding identity aliases do not authorize replacing a broader source's physical
+head. This check uses host metadata, including complete empty heads, rather than
+the currently visible (already composed) holdings.
+"""
+from ..portfolio import select_latest_snapshots
+from .coverage import slots
+from .errors import ConnectorError
+
+
+def display_labels(manifest, account_id, partitions, connections):
+    """Read-only labels for physical targets; these do not authorize a scope."""
+    scopes=manifest.get('scopes',{})
+    if not isinstance(scopes,dict):scopes={}
+    result={}
+    for partition in partitions:
+        selected=[]
+        for connection in connections:
+            if connection['account_id']!=account_id:continue
+            mapping=connection.get('partition_map') or {s:s for s in connection['scopes']}
+            selected.extend(scope for scope in connection['scopes'] if mapping.get(scope)==partition)
+        if not selected:
+            selected=[scope for scope,spec in scopes.items() if spec.get('storage_partition')==partition] or [partition]
+        labels=list(dict.fromkeys(scopes.get(scope,{}).get('label',scope) for scope in selected))
+        result[partition]=' / '.join(labels) if any(scope in scopes for scope in selected) else ('完整持仓' if partition=='holdings' else partition)
+    return result
+
+
+def validate(manifest,connection,connections,snapshots,*,code='PARTITION'):
+    mapping=connection.get('partition_map') or {s:s for s in connection['scopes']}
+    if set(connection['scopes'])-manifest.scopes.keys():raise ConnectorError('AUTHORIZATION')
+    if set(mapping)!=set(connection['scopes']) or len(set(mapping.values()))!=len(mapping):raise ConnectorError(code)
+    assigned={mapping.get(scope,scope):slots(manifest,[scope]) for scope in connection['scopes']}
+    for other in connections:
+        if (other['id']==connection['id'] or other['account_id']!=connection['account_id']
+                or other['adapter_id']!=connection['adapter_id']):continue
+        previous=other.get('partition_map') or {s:s for s in other['scopes']}
+        for scope in other['scopes']:
+            partition=previous.get(scope,scope)
+            covered=slots(manifest,[scope]) if scope in manifest.scopes else {scope}
+            if partition in assigned and covered!=assigned[partition]:raise ConnectorError(code)
+    for snap in select_latest_snapshots(snapshots):
+        if snap.get('account_id')!=connection['account_id'] or snap.get('platform_id')!=connection['adapter_id']:continue
+        partition=snap.get('partition_id','holdings')
+        if partition not in assigned:continue
+        summary=snap.get('summary',{})
+        # Unknown legacy coverage cannot establish equivalence with a new scope.
+        acquisition=summary.get('acquisition',{}) if (snap.get('adapter') or {}).get('protocol')==2 else {}
+        previous_scope=summary.get('connector_scope') or (acquisition.get('scope') if acquisition.get('complete') is True else None)
+        covered=set(summary.get('coverage_units') or [previous_scope or 'legacy:'+partition])
+        if covered!=assigned[partition]:raise ConnectorError(code)
+
+
+def validate_plan(manifest,plan):
+    for connection in plan['drafts']:
+        validate(manifest,connection,plan['drafts'],plan.get('snapshots',plan['state'].get('snapshots',[])),code='MIGRATION')

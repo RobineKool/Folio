@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "source_snapshot": "80885d9",
+  "description": "Immutable pre-0.5 public signed packages, copied without resigning or executing.",
+  "files": {
+    "org.folio.usmart.folio-adapter": {
+      "sha256": "f886b4845685f71617e1dd573f76dad7f75520e4cddafd0f5f98a134d3bc694f",
+      "bytes": 475691,
+      "original_path": "backend/adapters/bundled/org.folio.usmart.folio-adapter"
+    },
+    "org.folio.licaitong.folio-adapter": {
+      "sha256": "5dc79347e91f631e1657e14b41bba9b618274f5b948ceeb2ad01ce5ccfd34567",
+      "bytes": 473722,
+      "original_path": "backend/adapters/bundled/org.folio.licaitong.folio-adapter"
+    },
+    "org.folio.binance.folio-adapter": {
+      "sha256": "298b2b3e61153d1ba42ef71496416559374dacc24149d9c23063b8b07c361149",
+      "bytes": 473126,
+      "original_path": "backend/adapters/bundled/org.folio.binance.folio-adapter"
+    },
+    "trust.json": {
+      "sha256": "a032274a01da8d961fbf3128e5689042718657ca720581b4670e52d6c26efe31",
+      "bytes": 140,
+      "original_path": "backend/adapters/bundled/trust.json"
+    },
+    "policies/binance.json": {
+      "sha256": "e5a1e30f58e5a82001388d4a84745c24e4233236896ddd5c5348fc5df3f2f1b6",
+      "bytes": 1555,
+      "original_path": "backend/adapters/bundled/policies/binance.json"
+    }
+  }
+}

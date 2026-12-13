@@ -1,0 +1,14 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+httpx>=0.28,<1
+certifi>=2026.10.23
+python-multipart>=0.0.20,<1
+cryptography>=50.0.2,<51
+pypdf>=6.21.4,<7
+tzdata>=2025.2
+pytest>=8,<10
+pystray>=0.19,<1
+Pillow>=13,<14
+wasmtime>=49,<50
+playwright>=1.65.2,<2
+uiautomation>=2.0.29,<3; sys_platform == "win32"

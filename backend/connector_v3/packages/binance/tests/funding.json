@@ -1,0 +1,686 @@
+{
+  "context": {
+    "connection_id": "synthetic-api",
+    "account_id": "synthetic-account",
+    "method": "api",
+    "scopes": [
+      "funding"
+    ]
+  },
+  "transcript": [
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.binance.com",
+          "path": "/api/v3/account",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "recvWindow": 20000
+          },
+          "parameters": {},
+          "headers": {},
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-MBX-APIKEY",
+            "signature_header": "",
+            "signature_parameter": "signature",
+            "timestamp_header": "",
+            "timestamp_parameter": "timestamp",
+            "parts": [
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": null,
+            "external_clock": {
+              "path": "/api/v3/time",
+              "server_time": "serverTime",
+              "error": "code",
+              "equals": -1021,
+              "status": 400,
+              "max_bytes": 65536
+            }
+          },
+          "fields": {
+            "uid": {
+              "path": "uid",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "account_type": {
+              "path": "accountType",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "uid": 123456,
+            "account_type": "SPOT"
+          },
+          "response_hash": "2f04fa1dec86e89bb94a8886061e51845c3057f29d0fb791db692c5d75688f65"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.binance.com",
+          "path": "/sapi/v1/account/apiRestrictions",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "recvWindow": 20000
+          },
+          "parameters": {},
+          "headers": {},
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-MBX-APIKEY",
+            "signature_header": "",
+            "signature_parameter": "signature",
+            "timestamp_header": "",
+            "timestamp_parameter": "timestamp",
+            "parts": [
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": null,
+            "external_clock": {
+              "path": "/api/v3/time",
+              "server_time": "serverTime",
+              "error": "code",
+              "equals": -1021,
+              "status": 400,
+              "max_bytes": 65536
+            }
+          },
+          "fields": {
+            "ip_restrict": {
+              "path": "ipRestrict",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "create_time": {
+              "path": "createTime",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_reading": {
+              "path": "enableReading",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_withdrawals": {
+              "path": "enableWithdrawals",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_internal_transfer": {
+              "path": "enableInternalTransfer",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_margin": {
+              "path": "enableMargin",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_futures": {
+              "path": "enableFutures",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "permits_universal_transfer": {
+              "path": "permitsUniversalTransfer",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_vanilla_options": {
+              "path": "enableVanillaOptions",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_fix_api_trade": {
+              "path": "enableFixApiTrade",
+              "optional": true,
+              "kind": "scalar"
+            },
+            "enable_spot_and_margin_trading": {
+              "path": "enableSpotAndMarginTrading",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_portfolio_margin_trading": {
+              "path": "enablePortfolioMarginTrading",
+              "optional": true,
+              "kind": "scalar"
+            },
+            "enable_fix_read_only": {
+              "path": "enableFixReadOnly",
+              "optional": true,
+              "kind": "scalar"
+            },
+            "shape": {
+              "path": "$",
+              "optional": false,
+              "kind": "keys"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "ip_restrict": false,
+            "create_time": 1623840271000,
+            "enable_reading": true,
+            "enable_withdrawals": false,
+            "enable_internal_transfer": false,
+            "enable_margin": false,
+            "enable_futures": false,
+            "permits_universal_transfer": false,
+            "enable_vanilla_options": false,
+            "enable_fix_api_trade": false,
+            "enable_spot_and_margin_trading": false,
+            "enable_portfolio_margin_trading": false,
+            "enable_fix_read_only": false,
+            "shape": "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+          },
+          "response_hash": "9be7009a6a75d397433280d90fe0ddbb4dc76a940734ae9a6b423b766550bb22"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.binance.com",
+          "path": "/sapi/v1/asset/get-funding-asset",
+          "method": "POST",
+          "encoding": "query",
+          "constants": {
+            "recvWindow": 20000
+          },
+          "parameters": {},
+          "headers": {},
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-MBX-APIKEY",
+            "signature_header": "",
+            "signature_parameter": "signature",
+            "timestamp_header": "",
+            "timestamp_parameter": "timestamp",
+            "parts": [
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": null,
+            "external_clock": {
+              "path": "/api/v3/time",
+              "server_time": "serverTime",
+              "error": "code",
+              "equals": -1021,
+              "status": 400,
+              "max_bytes": 65536
+            }
+          },
+          "fields": {},
+          "rows": {
+            "items": {
+              "path": "$",
+              "fields": {
+                "asset": {
+                  "path": "asset",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "free": {
+                  "path": "free",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "locked": {
+                  "path": "locked",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "freeze": {
+                  "path": "freeze",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "withdrawing": {
+                  "path": "withdrawing",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 10000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "items": [
+              {
+                "asset": "USDC",
+                "free": "10",
+                "locked": "1",
+                "freeze": "2",
+                "withdrawing": "3"
+              },
+              {
+                "asset": "EQ_AAPL",
+                "free": "0.1",
+                "locked": "0.2",
+                "freeze": "0",
+                "withdrawing": "0"
+              }
+            ]
+          },
+          "response_hash": "a42b546f1f4bb92af85d7141a158d33cc6ae3fa59fb62b531960eb2a2bb041c4"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.binance.com",
+          "path": "/sapi/v1/account/apiRestrictions",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "recvWindow": 20000
+          },
+          "parameters": {},
+          "headers": {},
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-MBX-APIKEY",
+            "signature_header": "",
+            "signature_parameter": "signature",
+            "timestamp_header": "",
+            "timestamp_parameter": "timestamp",
+            "parts": [
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": null,
+            "external_clock": {
+              "path": "/api/v3/time",
+              "server_time": "serverTime",
+              "error": "code",
+              "equals": -1021,
+              "status": 400,
+              "max_bytes": 65536
+            }
+          },
+          "fields": {
+            "ip_restrict": {
+              "path": "ipRestrict",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "create_time": {
+              "path": "createTime",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_reading": {
+              "path": "enableReading",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_withdrawals": {
+              "path": "enableWithdrawals",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_internal_transfer": {
+              "path": "enableInternalTransfer",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_margin": {
+              "path": "enableMargin",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_futures": {
+              "path": "enableFutures",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "permits_universal_transfer": {
+              "path": "permitsUniversalTransfer",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_vanilla_options": {
+              "path": "enableVanillaOptions",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_fix_api_trade": {
+              "path": "enableFixApiTrade",
+              "optional": true,
+              "kind": "scalar"
+            },
+            "enable_spot_and_margin_trading": {
+              "path": "enableSpotAndMarginTrading",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "enable_portfolio_margin_trading": {
+              "path": "enablePortfolioMarginTrading",
+              "optional": true,
+              "kind": "scalar"
+            },
+            "enable_fix_read_only": {
+              "path": "enableFixReadOnly",
+              "optional": true,
+              "kind": "scalar"
+            },
+            "shape": {
+              "path": "$",
+              "optional": false,
+              "kind": "keys"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "ip_restrict": false,
+            "create_time": 1623840271000,
+            "enable_reading": true,
+            "enable_withdrawals": false,
+            "enable_internal_transfer": false,
+            "enable_margin": false,
+            "enable_futures": false,
+            "permits_universal_transfer": false,
+            "enable_vanilla_options": false,
+            "enable_fix_api_trade": false,
+            "enable_spot_and_margin_trading": false,
+            "enable_portfolio_margin_trading": false,
+            "enable_fix_read_only": false,
+            "shape": "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+          },
+          "response_hash": "9be7009a6a75d397433280d90fe0ddbb4dc76a940734ae9a6b423b766550bb22"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.binance.com",
+          "path": "/sapi/v1/asset/get-funding-asset",
+          "method": "POST",
+          "encoding": "query",
+          "constants": {
+            "recvWindow": 20000
+          },
+          "parameters": {},
+          "headers": {},
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-MBX-APIKEY",
+            "signature_header": "",
+            "signature_parameter": "signature",
+            "timestamp_header": "",
+            "timestamp_parameter": "timestamp",
+            "parts": [
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": null,
+            "external_clock": {
+              "path": "/api/v3/time",
+              "server_time": "serverTime",
+              "error": "code",
+              "equals": -1021,
+              "status": 400,
+              "max_bytes": 65536
+            }
+          },
+          "fields": {},
+          "rows": {
+            "items": {
+              "path": "$",
+              "fields": {
+                "asset": {
+                  "path": "asset",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "free": {
+                  "path": "free",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "locked": {
+                  "path": "locked",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "freeze": {
+                  "path": "freeze",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "withdrawing": {
+                  "path": "withdrawing",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 10000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "items": [
+              {
+                "asset": "USDC",
+                "free": "10",
+                "locked": "1",
+                "freeze": "2",
+                "withdrawing": "3"
+              },
+              {
+                "asset": "EQ_AAPL",
+                "free": "0.1",
+                "locked": "0.2",
+                "freeze": "0",
+                "withdrawing": "0"
+              }
+            ]
+          },
+          "response_hash": "a42b546f1f4bb92af85d7141a158d33cc6ae3fa59fb62b531960eb2a2bb041c4"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.binance.com",
+          "path": "/api/v3/account",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "recvWindow": 20000
+          },
+          "parameters": {},
+          "headers": {},
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-MBX-APIKEY",
+            "signature_header": "",
+            "signature_parameter": "signature",
+            "timestamp_header": "",
+            "timestamp_parameter": "timestamp",
+            "parts": [
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": null,
+            "external_clock": {
+              "path": "/api/v3/time",
+              "server_time": "serverTime",
+              "error": "code",
+              "equals": -1021,
+              "status": 400,
+              "max_bytes": 65536
+            }
+          },
+          "fields": {
+            "uid": {
+              "path": "uid",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "account_type": {
+              "path": "accountType",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "uid": 123456,
+            "account_type": "SPOT"
+          },
+          "response_hash": "2f04fa1dec86e89bb94a8886061e51845c3057f29d0fb791db692c5d75688f65"
+        },
+        "complete": false,
+        "empty": false
+      }
+    }
+  ],
+  "expected": {
+    "identity": {
+      "kind": "stable",
+      "value": "123456",
+      "evidence": [
+        "r1",
+        "r6"
+      ]
+    },
+    "batches": [
+      {
+        "scope": "funding",
+        "kind": "quantity",
+        "as_of": "$acquired_at",
+        "timestamp_kind": "retrieved",
+        "holdings": [
+          {
+            "market": "crypto",
+            "symbol": "USDC",
+            "name": "USDC",
+            "category": "stablecoin",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "16",
+            "price": null,
+            "value": null,
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "",
+            "reported_returns": null
+          }
+        ],
+        "totals": {},
+        "liabilities": {},
+        "evidence": [
+          "r4",
+          "r5"
+        ],
+        "empty_evidence": null,
+        "valuation": "market",
+        "warnings": [
+          "仅核对所选钱包的资产数量。",
+          "本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。"
+        ],
+        "cost_activity": null
+      }
+    ],
+    "history": []
+  }
+}

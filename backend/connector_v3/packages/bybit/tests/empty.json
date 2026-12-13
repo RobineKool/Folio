@@ -1,0 +1,413 @@
+{
+  "context": {
+    "connection_id": "synthetic-api",
+    "account_id": "synthetic-account",
+    "method": "api",
+    "scopes": [
+      "fund"
+    ]
+  },
+  "transcript": [
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/user/query-api",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "uid": {
+              "path": "result.userID",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "read_only": {
+              "path": "result.readOnly",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "uid": 123456,
+            "read_only": 1
+          },
+          "response_hash": "f70536704186cf577d16f9fbd0629d068c2f4ff96292587ea3e083ac429e9c78"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/asset/transfer/query-account-coins-balance",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "accountType": "FUND",
+            "withBonus": "0"
+          },
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "account_type": {
+              "path": "result.accountType",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f2": {
+              "path": "result.memberId",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.balance",
+              "fields": {
+                "coin": {
+                  "path": "coin",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "quantity": {
+                  "path": "walletBalance",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "account_type": "FUND",
+            "f1": 0,
+            "f2": "123456",
+            "items": []
+          },
+          "response_hash": "614cb80b842d64fdb19f61d9e688eefae8c29c5f68a74a8e47d86550e5a8f8f5"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/asset/transfer/query-account-coins-balance",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "accountType": "FUND",
+            "withBonus": "0"
+          },
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "account_type": {
+              "path": "result.accountType",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f2": {
+              "path": "result.memberId",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.balance",
+              "fields": {
+                "coin": {
+                  "path": "coin",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "quantity": {
+                  "path": "walletBalance",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "account_type": "FUND",
+            "f1": 0,
+            "f2": "123456",
+            "items": []
+          },
+          "response_hash": "614cb80b842d64fdb19f61d9e688eefae8c29c5f68a74a8e47d86550e5a8f8f5"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/user/query-api",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "uid": {
+              "path": "result.userID",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "read_only": {
+              "path": "result.readOnly",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "uid": 123456,
+            "read_only": 1
+          },
+          "response_hash": "f70536704186cf577d16f9fbd0629d068c2f4ff96292587ea3e083ac429e9c78"
+        },
+        "complete": false,
+        "empty": false
+      }
+    }
+  ],
+  "expected": {
+    "identity": {
+      "kind": "stable",
+      "value": "123456",
+      "evidence": [
+        "r1",
+        "r4"
+      ]
+    },
+    "batches": [
+      {
+        "scope": "fund",
+        "kind": "quantity",
+        "as_of": "$acquired_at",
+        "timestamp_kind": "retrieved",
+        "holdings": [],
+        "totals": {},
+        "liabilities": {},
+        "evidence": [
+          "r3"
+        ],
+        "empty_evidence": "r3",
+        "valuation": "market",
+        "warnings": [],
+        "cost_activity": null
+      }
+    ],
+    "history": []
+  }
+}

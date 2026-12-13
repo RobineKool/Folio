@@ -1,0 +1,1071 @@
+{
+  "format_version": 2,
+  "protocol_version": 3,
+  "id": "org.folio.licaitong",
+  "name": "理财通",
+  "author": "持仓簿",
+  "description": "理财通迁移开发构建：网页市值与资产证明 PDF/邮件规则在包内执行；网页身份连续性、账户迁移和真实样本验收仍在进行。",
+  "license": "MIT",
+  "version": "2.0.2",
+  "min_app": "0.5.0",
+  "entry": "connector.wasm",
+  "required_host_capabilities": [
+    "workflow.v1",
+    "file.read_text",
+    "mail.attachments",
+    "file.paged_portfolio.v1",
+    "browser.v1",
+    "browser.portfolio.v1",
+    "browser.responses.v1",
+    "browser.cache_query.v1",
+    "browser.json_form.v1",
+    "browser.navigate",
+    "browser.wait",
+    "browser.read"
+  ],
+  "coverage": {
+    "funds": {
+      "label": "基金资产",
+      "holdings": [
+        {
+          "market": "cn_fund",
+          "currency": "CNY"
+        }
+      ]
+    }
+  },
+  "scopes": {
+    "holdings": {
+      "label": "基金资产证明",
+      "description": "证明截止时已确认的基金份额与人民币查询市值；净值和成本未知。",
+      "kind": "quantity_value",
+      "covers": [
+        "funds"
+      ],
+      "identity_partition": "holdings"
+    },
+    "web_holdings": {
+      "label": "网页基金市值",
+      "description": "来源网页可核对的基金资产；份额、净值和成本未知，时间为读取时间。",
+      "kind": "value",
+      "covers": [
+        "funds"
+      ],
+      "identity_partition": "holdings"
+    }
+  },
+  "methods": {
+    "file": {
+      "label": "资产证明 PDF",
+      "kind": "file",
+      "identity_namespace": "certificate",
+      "scopes": [
+        "holdings"
+      ],
+      "operations": [
+        "certificate"
+      ],
+      "progress": {
+        "reading": "正在读取并核对完整基金资产证明…"
+      }
+    },
+    "mail": {
+      "label": "资产证明邮件",
+      "kind": "mail",
+      "identity_namespace": "certificate",
+      "scopes": [
+        "holdings"
+      ],
+      "operations": [
+        "mailbox",
+        "attachment"
+      ],
+      "progress": {
+        "reading": "正在读取并核对基金资产证明附件…"
+      },
+      "config": {
+        "mail_sender": {
+          "label": "转发后实际 From 地址",
+          "description": "精确匹配收到的邮件头；不要填转发正文里的地址。",
+          "type": "string",
+          "required": true,
+          "default": "Licaitong_kf@tencent.com",
+          "max_length": 180
+        },
+        "mail_subject": {
+          "label": "主题包含",
+          "description": "原始主题为腾讯理财通持有明细证明；可按转发后的主题调整。",
+          "type": "string",
+          "required": true,
+          "default": "腾讯理财通持有明细证明",
+          "max_length": 180
+        }
+      }
+    },
+    "web": {
+      "label": "网页扫码（开发验收）",
+      "kind": "browser",
+      "identity_namespace": "web_display",
+      "scopes": [
+        "web_holdings"
+      ],
+      "operations": [
+        "web_navigate",
+        "web_ready",
+        "web_settle",
+        "web_identity",
+        "web_summary",
+        "web_inventory"
+      ],
+      "browser": {
+        "network": {
+          "rules": {
+            "account": {
+              "purpose": "打开腾讯理财通官方资产页；用户只在独立窗口中手动扫码。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/web/v3/account/account.shtml",
+              "resources": [
+                "document"
+              ],
+              "credentials": true,
+              "mime_types": [
+                "text/html"
+              ]
+            },
+            "login_frame": {
+              "purpose": "在来源的同源子框架显示微信扫码页；不允许其他页面或顶层跳转。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/web/v3/widgets/loginIframe/wx_login.shtml",
+              "resources": [
+                "document"
+              ],
+              "frames": "child",
+              "interactive_only": true,
+              "credentials": true,
+              "mime_types": [
+                "text/html"
+              ]
+            },
+            "assets": {
+              "purpose": "只读查询官方资产分类与基金明细，供页面渲染和独立金额核验。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/fcgi/lct_qry_all_category_asset.fcgi",
+              "resources": [
+                "xhr",
+                "fetch"
+              ],
+              "methods": [
+                "POST"
+              ],
+              "frames": "main",
+              "credentials": true,
+              "interactive_only": false,
+              "encoding": "form",
+              "body": {
+                "g_tk": {
+                  "label": "网站为本次只读查询生成的防伪值",
+                  "type": "string",
+                  "max_length": 20
+                }
+              },
+              "body_constants": {},
+              "mime_types": [
+                "application/json",
+                "text/plain",
+                "text/html"
+              ],
+              "max_bytes": 4194304
+            },
+            "login_info": {
+              "purpose": "只读查询当前网页登录状态；不向连接器返回 Cookie、原始接口或身份字段。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/app/v2.0/pc_fund_login_info.cgi",
+              "resources": [
+                "xhr",
+                "fetch"
+              ],
+              "methods": [
+                "POST"
+              ],
+              "frames": "any",
+              "credentials": true,
+              "interactive_only": false,
+              "encoding": "form",
+              "body": {
+                "g_tk": {
+                  "label": "网站为本次只读查询生成的防伪值",
+                  "type": "string",
+                  "max_length": 20
+                }
+              },
+              "body_constants": {
+                "get_user_type": "1"
+              },
+              "mime_types": [
+                "application/json",
+                "text/plain",
+                "text/html"
+              ],
+              "max_bytes": 1048576
+            },
+            "profile": {
+              "purpose": "只读加载资产页账户展示信息；昵称不会升级为稳定账户编号。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/app/v2.0/wxh5_fund_my_info.cgi",
+              "resources": [
+                "xhr",
+                "fetch"
+              ],
+              "methods": [
+                "POST"
+              ],
+              "frames": "main",
+              "credentials": true,
+              "interactive_only": false,
+              "encoding": "form",
+              "body": {
+                "g_tk": {
+                  "label": "网站为本次只读查询生成的防伪值",
+                  "type": "string",
+                  "max_length": 20
+                }
+              },
+              "body_constants": {},
+              "mime_types": [
+                "application/json",
+                "text/plain",
+                "text/html"
+              ],
+              "max_bytes": 1048576
+            },
+            "total_profit": {
+              "purpose": "只读加载来源页头累计收益，保持原始口径。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/fbp/fund/v1/trpc.com.tencent.fit.fubillplat.query.vo.facade.FubillplatQueryVoService.QueryTotalAssetProfit",
+              "resources": [
+                "xhr",
+                "fetch"
+              ],
+              "methods": [
+                "POST"
+              ],
+              "frames": "main",
+              "credentials": true,
+              "interactive_only": false,
+              "encoding": "json",
+              "json_content_type": "application/x-www-form-urlencoded",
+              "body": {},
+              "body_constants": {},
+              "mime_types": [
+                "application/json",
+                "text/plain",
+                "text/html"
+              ],
+              "max_bytes": 1048576
+            },
+            "daily_profit": {
+              "purpose": "只读加载来源页头日期收益，不推算份额或成本。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/fbp/fund/v1/trpc.com.tencent.fit.fubillplat.query.vo.facade.FubillplatQueryVoService.QuerySpecialAccountDayProfit",
+              "resources": [
+                "xhr",
+                "fetch"
+              ],
+              "methods": [
+                "POST"
+              ],
+              "frames": "main",
+              "credentials": true,
+              "interactive_only": false,
+              "encoding": "json",
+              "json_content_type": "application/x-www-form-urlencoded",
+              "body": {
+                "time": {
+                  "label": "来源查询的日期 YYYYMMDD",
+                  "type": "string",
+                  "required": true,
+                  "max_length": 8
+                }
+              },
+              "body_constants": {},
+              "mime_types": [
+                "application/json",
+                "text/plain",
+                "text/html"
+              ],
+              "max_bytes": 1048576
+            },
+            "qr_image": {
+              "purpose": "仅手动登录期间创建微信登录二维码；不执行交易或资产划转。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/app/v2.0/pc_fund_qr_code_create.cgi",
+              "resources": [
+                "image"
+              ],
+              "frames": "child",
+              "interactive_only": true,
+              "credentials": true,
+              "query": {
+                "v": {
+                  "label": "二维码图片的随机刷新标记",
+                  "type": "string",
+                  "required": true,
+                  "max_length": 30
+                }
+              },
+              "query_constants": {
+                "type": "1",
+                "channel_id": "2",
+                "domain_type": "2",
+                "domain": "www.tencentwm.com"
+              },
+              "mime_types": [
+                "image/png",
+                "image/jpeg",
+                "image/gif"
+              ],
+              "max_bytes": 524288
+            },
+            "qr_poll": {
+              "purpose": "仅手动登录期间查询二维码状态；会话留在宿主独立浏览器中。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/app/v2.0/pc_fund_query_qr_code_state.cgi",
+              "resources": [
+                "xhr",
+                "fetch"
+              ],
+              "methods": [
+                "POST"
+              ],
+              "frames": "child",
+              "credentials": true,
+              "interactive_only": true,
+              "encoding": "form",
+              "body": {
+                "g_tk": {
+                  "label": "网站为本次只读查询生成的防伪值",
+                  "type": "string",
+                  "max_length": 20
+                }
+              },
+              "body_constants": {
+                "channel": "2",
+                "type": "1",
+                "_file": "scan",
+                "domain_type": "2",
+                "domain": "www.tencentwm.com"
+              },
+              "mime_types": [
+                "application/json",
+                "text/plain",
+                "text/html"
+              ],
+              "max_bytes": 1048576
+            },
+            "static_cdn": {
+              "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+              "origin": "https://img-cdn.tencentwm.com",
+              "path": "/web/",
+              "resources": [
+                "script",
+                "stylesheet",
+                "image",
+                "font"
+              ],
+              "prefix": true,
+              "frames": "any",
+              "cache_query": true,
+              "mime_types": [
+                "application/javascript",
+                "text/javascript",
+                "application/x-javascript",
+                "text/css",
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+                "image/svg+xml",
+                "image/x-icon",
+                "font/woff",
+                "font/woff2"
+              ]
+            },
+            "static_cdn_version": {
+              "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+              "origin": "https://img-cdn.tencentwm.com",
+              "path": "/web/",
+              "resources": [
+                "script",
+                "stylesheet",
+                "image",
+                "font"
+              ],
+              "prefix": true,
+              "frames": "any",
+              "query": {
+                "v": {
+                  "label": "公开资源固定版本",
+                  "type": "choice",
+                  "required": true,
+                  "choices": [
+                    "1.0",
+                    "2",
+                    "20151206"
+                  ]
+                }
+              },
+              "mime_types": [
+                "application/javascript",
+                "text/javascript",
+                "application/x-javascript",
+                "text/css",
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+                "image/svg+xml",
+                "image/x-icon",
+                "font/woff",
+                "font/woff2"
+              ]
+            },
+            "static_source": {
+              "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/web/",
+              "resources": [
+                "script",
+                "stylesheet",
+                "image",
+                "font"
+              ],
+              "prefix": true,
+              "frames": "any",
+              "cache_query": true,
+              "mime_types": [
+                "application/javascript",
+                "text/javascript",
+                "application/x-javascript",
+                "text/css",
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+                "image/svg+xml",
+                "image/x-icon",
+                "font/woff",
+                "font/woff2"
+              ]
+            },
+            "static_source_version": {
+              "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+              "origin": "https://www.tencentwm.com",
+              "path": "/web/",
+              "resources": [
+                "script",
+                "stylesheet",
+                "image",
+                "font"
+              ],
+              "prefix": true,
+              "frames": "any",
+              "query": {
+                "v": {
+                  "label": "公开资源固定版本",
+                  "type": "choice",
+                  "required": true,
+                  "choices": [
+                    "1.0",
+                    "2",
+                    "20151206"
+                  ]
+                }
+              },
+              "mime_types": [
+                "application/javascript",
+                "text/javascript",
+                "application/x-javascript",
+                "text/css",
+                "image/png",
+                "image/jpeg",
+                "image/gif",
+                "image/webp",
+                "image/svg+xml",
+                "image/x-icon",
+                "font/woff",
+                "font/woff2"
+              ]
+            },
+            "public_contact_image": {
+              "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+              "origin": "https://res-cdn.tencentwm.com",
+              "path": "/05f215aba4b2df004d7729cb8f2418d6.png",
+              "resources": [
+                "image"
+              ],
+              "frames": "any",
+              "mime_types": [
+                "image/png"
+              ],
+              "max_bytes": 524288
+            }
+          },
+          "storage_origins": [
+            "https://www.tencentwm.com"
+          ],
+          "cookie_domains": [
+            "www.tencentwm.com",
+            ".www.tencentwm.com",
+            ".tencentwm.com"
+          ]
+        },
+        "pages": {
+          "account": {
+            "rule": "account",
+            "responses": [
+              "assets"
+            ],
+            "guards": [
+              {
+                "selector": ".js-login-out",
+                "text": "退出",
+                "error": "LOGIN_REQUIRED"
+              },
+              {
+                "selector": ".btn-login",
+                "present": false,
+                "error": "LOGIN_REQUIRED"
+              },
+              {
+                "selector": ".js-data-product_balance",
+                "error": "INCOMPLETE"
+              }
+            ]
+          }
+        },
+        "views": {
+          "identity": {
+            "page": "account",
+            "root": "#account_info_wrap",
+            "max_rows": 1,
+            "fields": {
+              "subject": {
+                "selector": ".name",
+                "max_chars": 100
+              }
+            }
+          },
+          "summary": {
+            "page": "account",
+            "root": ".js-show-right-account-info .property-box",
+            "max_rows": 1,
+            "fields": {
+              "total": {
+                "selector": ".js-data-product_balance",
+                "max_chars": 40
+              },
+              "yesterday": {
+                "selector": ".js-data-html_yesterday_profit var",
+                "required": false,
+                "max_chars": 40
+              },
+              "cumulative": {
+                "selector": ".js-data-html_sum_profit var",
+                "required": false,
+                "max_chars": 40
+              }
+            }
+          },
+          "inventory": {
+            "page": "account",
+            "root": "#my_fund_list",
+            "rows": ".c-box",
+            "max_rows": 1000,
+            "fields": {
+              "section": {
+                "selector": ":scope",
+                "attribute": "id",
+                "parent": true
+              },
+              "lines": {
+                "selector": ":scope",
+                "max_chars": 2000
+              }
+            }
+          }
+        },
+        "controls": {}
+      },
+      "proof": {
+        "kind": "browser_portfolio",
+        "scope": "web_holdings",
+        "identity_operation": "web_identity",
+        "identity": {
+          "field": "subject"
+        },
+        "identity_kind": "weak",
+        "summary_operation": "web_summary",
+        "total": {
+          "field": "total",
+          "scale": 2,
+          "optional": false,
+          "unknown": [
+            "计算中",
+            "--",
+            "—",
+            ""
+          ]
+        },
+        "reported_totals": {
+          "daily": {
+            "field": "yesterday",
+            "scale": 2,
+            "optional": true,
+            "unknown": [
+              "计算中",
+              "--",
+              "—",
+              ""
+            ]
+          },
+          "cumulative": {
+            "field": "cumulative",
+            "scale": 2,
+            "optional": true,
+            "unknown": [
+              "计算中",
+              "--",
+              "—",
+              ""
+            ]
+          },
+          "daily_label": "昨日收益(元)",
+          "cumulative_label": "累计收益(元)"
+        },
+        "table_operation": "web_inventory",
+        "groups": [
+          {
+            "when": {
+              "cell": {
+                "field": "section"
+              },
+              "values": [
+                "coin_fund_list"
+              ]
+            },
+            "symbol": {
+              "field": "lines",
+              "capture": {
+                "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                "group": "symbol"
+              }
+            },
+            "name": {
+              "field": "lines",
+              "capture": {
+                "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                "group": "name"
+              }
+            },
+            "value": {
+              "field": "lines",
+              "scale": 2,
+              "optional": false,
+              "unknown": [
+                "计算中",
+                "--",
+                "—",
+                ""
+              ],
+              "capture": {
+                "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                "group": "value"
+              }
+            },
+            "market": "cn_fund",
+            "category": "money_fund",
+            "note": "理财通网页市值；份额、单位净值、净值日期和成本未知。",
+            "returns": {
+              "daily": {
+                "field": "lines",
+                "scale": 2,
+                "optional": false,
+                "unknown": [
+                  "计算中",
+                  "--",
+                  "—",
+                  ""
+                ],
+                "capture": {
+                  "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                  "group": "daily"
+                }
+              },
+              "cumulative": {
+                "field": "lines",
+                "scale": 2,
+                "optional": false,
+                "unknown": [
+                  "计算中",
+                  "--",
+                  "—",
+                  ""
+                ],
+                "capture": {
+                  "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                  "group": "cumulative"
+                }
+              },
+              "daily_label": "昨日收益(元)",
+              "cumulative_label": "累计收益(元)"
+            }
+          },
+          {
+            "when": {
+              "cell": {
+                "field": "section"
+              },
+              "values": [
+                "etf_fund_list"
+              ]
+            },
+            "symbol": {
+              "field": "lines",
+              "capture": {
+                "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                "group": "symbol"
+              }
+            },
+            "name": {
+              "field": "lines",
+              "capture": {
+                "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                "group": "name"
+              }
+            },
+            "value": {
+              "field": "lines",
+              "scale": 2,
+              "optional": false,
+              "unknown": [
+                "计算中",
+                "--",
+                "—",
+                ""
+              ],
+              "capture": {
+                "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                "group": "value"
+              }
+            },
+            "market": "cn_fund",
+            "category": "other",
+            "note": "理财通网页市值；份额、单位净值、净值日期和成本未知。",
+            "returns": {
+              "daily": {
+                "field": "lines",
+                "scale": 2,
+                "optional": false,
+                "unknown": [
+                  "计算中",
+                  "--",
+                  "—",
+                  ""
+                ],
+                "capture": {
+                  "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                  "group": "daily"
+                }
+              },
+              "cumulative": {
+                "field": "lines",
+                "scale": 2,
+                "optional": false,
+                "unknown": [
+                  "计算中",
+                  "--",
+                  "—",
+                  ""
+                ],
+                "capture": {
+                  "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+                  "group": "cumulative"
+                }
+              },
+              "daily_label": "昨日浮动盈亏(元)",
+              "cumulative_label": "累计浮动盈亏(元)"
+            }
+          }
+        ],
+        "currency": "CNY",
+        "warnings": [
+          "网页市值快照：时间为本次读取时间，平台未提供市值所属日期；不代表实时行情。",
+          "份额、单位净值和成本未知；不沿用旧份额估值，不用累计收益反推成本。",
+          "仅包含页面可核对的基金资产，不代表全部微信资产；在途金额以平台展示口径为准。"
+        ]
+      },
+      "progress": {
+        "opening": "正在打开独立 Edge 资产页…",
+        "waiting": "请在独立窗口中用微信扫码；完成后将读取预览。",
+        "reading": "正在核对两轮网页身份、总额与完整基金明细…"
+      }
+    }
+  },
+  "operations": {
+    "certificate": {
+      "capability": "file.read_text",
+      "purpose": "读取用户为本次运行选择的完整原始资产证明 PDF。",
+      "spec": {
+        "format": "pdf",
+        "max_bytes": 12582912,
+        "proof": {
+          "kind": "paged_portfolio",
+          "scope": "holdings",
+          "page_pattern": "^\\s*(?P<page>\\d+)[ \\t]*/\\s*(?P<total>\\d+)[ \\t]*$",
+          "document": {
+            "pattern": "(?i)编号\\s*\\(NO\\.\\)\\s*:\\s*(?P<value>\\d+)"
+          },
+          "identity": {
+            "pattern": "腾讯理财通账户\\s*\\(\\s*账号\\s*:\\s*(?P<value>\\d+)\\s*\\)"
+          },
+          "timestamp_pattern": "截止\\s*(?P<year>\\d{4})年\\s*(?P<month>\\d{1,2})月\\s*(?P<day>\\d{1,2})日\\s*(?P<hour>\\d{1,2})时\\s*(?P<minute>\\d{1,2})分\\s*(?P<second>\\d{1,2})秒",
+          "timezone_minutes": 480,
+          "total": {
+            "pattern": "基金资产合计人民币\\s*(?P<value>(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2,8})\\s*元"
+          },
+          "currency": "CNY",
+          "required": [
+            "腾讯理财通",
+            "基金资产持有明细",
+            "腾安基金销售",
+            "查询份额",
+            "查询市值(元)"
+          ],
+          "positions": {
+            "start": "序号",
+            "end": "注意事项"
+          },
+          "positions_match": "first",
+          "headers": [
+            "序号",
+            "NO.",
+            "基金名称",
+            "Fund name",
+            "基金代码",
+            "Fund code",
+            "查询份额",
+            "Fund shares",
+            "查询市值(元)",
+            "Market value(CNY)"
+          ],
+          "row_start_pattern": "^[ \\t]*\\d{1,4}[ \\t]+(?=\\S)",
+          "row_pattern": "(?P<serial>\\d{1,4})\\s+(?P<name>.+?)\\s+(?P<symbol>\\d{6})\\s+(?P<quantity>(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2,8})\\s+(?P<value>(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2,8})",
+          "name_reject_pattern": "\\d{6}|\\d+\\.\\d+|查询|Fund|Market",
+          "name_whitespace": "remove",
+          "quantity_precision": {
+            "minimum": 2,
+            "maximum": 8
+          },
+          "value_precision": {
+            "minimum": 2,
+            "maximum": 2
+          },
+          "market": "cn_fund",
+          "category": "other",
+          "category_rules": [
+            {
+              "contains": "货币",
+              "category": "money_fund"
+            }
+          ],
+          "note": "资产证明查询市值；未提供单位净值、净值日期、成本和风险等级。",
+          "warnings": [
+            "仅反映证明截止时已确认的基金份额及查询市值；不包含未确认的在途交易，也不代表全部微信资产。",
+            "市值直接采用证明金额，不是实时估值；证明未提供单位净值、净值日期和持仓成本，相关字段保持空缺。",
+            "风险全部待分类；仅名称明确含“货币”的归入货币基金，其余类型请核对后调整。ETF 联接不作为场内 ETF 自动分类。"
+          ]
+        }
+      }
+    },
+    "mailbox": {
+      "capability": "mail.attachments",
+      "purpose": "只读查询已授权投资邮箱中符合用户确认发件人与主题的 PDF。",
+      "spec": {
+        "sender": "Licaitong_kf@tencent.com",
+        "subject": "腾讯理财通持有明细证明",
+        "suffix": ".pdf",
+        "days": 45,
+        "max_messages": 50,
+        "max_attachments": 50,
+        "sender_field": "mail_sender",
+        "subject_field": "mail_subject"
+      }
+    },
+    "attachment": {
+      "capability": "file.read_text",
+      "purpose": "读取本次获准查询生成的临时附件，逐页核对账户、份额、市值及汇总。",
+      "parameters": {
+        "handle": {
+          "label": "本次运行的附件句柄",
+          "type": "string",
+          "required": true
+        }
+      },
+      "spec": {
+        "format": "pdf",
+        "max_bytes": 12582912,
+        "proof": {
+          "kind": "paged_portfolio",
+          "scope": "holdings",
+          "page_pattern": "^\\s*(?P<page>\\d+)[ \\t]*/\\s*(?P<total>\\d+)[ \\t]*$",
+          "document": {
+            "pattern": "(?i)编号\\s*\\(NO\\.\\)\\s*:\\s*(?P<value>\\d+)"
+          },
+          "identity": {
+            "pattern": "腾讯理财通账户\\s*\\(\\s*账号\\s*:\\s*(?P<value>\\d+)\\s*\\)"
+          },
+          "timestamp_pattern": "截止\\s*(?P<year>\\d{4})年\\s*(?P<month>\\d{1,2})月\\s*(?P<day>\\d{1,2})日\\s*(?P<hour>\\d{1,2})时\\s*(?P<minute>\\d{1,2})分\\s*(?P<second>\\d{1,2})秒",
+          "timezone_minutes": 480,
+          "total": {
+            "pattern": "基金资产合计人民币\\s*(?P<value>(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2,8})\\s*元"
+          },
+          "currency": "CNY",
+          "required": [
+            "腾讯理财通",
+            "基金资产持有明细",
+            "腾安基金销售",
+            "查询份额",
+            "查询市值(元)"
+          ],
+          "positions": {
+            "start": "序号",
+            "end": "注意事项"
+          },
+          "positions_match": "first",
+          "headers": [
+            "序号",
+            "NO.",
+            "基金名称",
+            "Fund name",
+            "基金代码",
+            "Fund code",
+            "查询份额",
+            "Fund shares",
+            "查询市值(元)",
+            "Market value(CNY)"
+          ],
+          "row_start_pattern": "^[ \\t]*\\d{1,4}[ \\t]+(?=\\S)",
+          "row_pattern": "(?P<serial>\\d{1,4})\\s+(?P<name>.+?)\\s+(?P<symbol>\\d{6})\\s+(?P<quantity>(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2,8})\\s+(?P<value>(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2,8})",
+          "name_reject_pattern": "\\d{6}|\\d+\\.\\d+|查询|Fund|Market",
+          "name_whitespace": "remove",
+          "quantity_precision": {
+            "minimum": 2,
+            "maximum": 8
+          },
+          "value_precision": {
+            "minimum": 2,
+            "maximum": 2
+          },
+          "market": "cn_fund",
+          "category": "other",
+          "category_rules": [
+            {
+              "contains": "货币",
+              "category": "money_fund"
+            }
+          ],
+          "note": "资产证明查询市值；未提供单位净值、净值日期、成本和风险等级。",
+          "warnings": [
+            "仅反映证明截止时已确认的基金份额及查询市值；不包含未确认的在途交易，也不代表全部微信资产。",
+            "市值直接采用证明金额，不是实时估值；证明未提供单位净值、净值日期和持仓成本，相关字段保持空缺。",
+            "风险全部待分类；仅名称明确含“货币”的归入货币基金，其余类型请核对后调整。ETF 联接不作为场内 ETF 自动分类。"
+          ]
+        }
+      }
+    },
+    "web_navigate": {
+      "capability": "browser.navigate",
+      "purpose": "在独立受控 Edge 中打开官方资产页。",
+      "spec": {
+        "page": "account"
+      }
+    },
+    "web_ready": {
+      "capability": "browser.wait",
+      "purpose": "等待用户扫码、来源登录守卫和本页资产查询。",
+      "spec": {
+        "page": "account",
+        "milliseconds": 2000
+      }
+    },
+    "web_settle": {
+      "capability": "browser.wait",
+      "purpose": "两轮完整读数之间等待来源稳定；未就绪则停止。",
+      "spec": {
+        "page": "account",
+        "milliseconds": 1000,
+        "settle_ms": 500
+      }
+    },
+    "web_identity": {
+      "capability": "browser.read",
+      "purpose": "只读可见昵称，用于本次手动核对；不作为稳定编号。",
+      "spec": {
+        "view": "identity"
+      }
+    },
+    "web_summary": {
+      "capability": "browser.read",
+      "purpose": "读取总资产及原始页头收益；与明细金额独立核对。",
+      "spec": {
+        "view": "summary"
+      }
+    },
+    "web_inventory": {
+      "capability": "browser.read",
+      "purpose": "读取支持基金区的完整七行明细；不读取隐藏账户、凭证或脚本对象。",
+      "spec": {
+        "view": "inventory"
+      }
+    }
+  },
+  "software": [
+    {
+      "name": "腾讯理财通基金资产持有明细 PDF",
+      "methods": [
+        "file",
+        "mail"
+      ],
+      "environment": "原始可提取文字的 1–30 页资产证明；加密文件需提供对应查看密码。",
+      "verified_versions": [],
+      "note": "开发版已通过合成文档与旧解析器对照，真实样本和网页迁移尚待验收。"
+    },
+    {
+      "name": "腾讯理财通官方网页与独立 Microsoft Edge",
+      "methods": [
+        "web"
+      ],
+      "environment": "Windows 受控浏览器；需兼容宿主来源框架。单次运行受总时限限制。",
+      "verified_versions": [],
+      "note": "开发验收：昵称为弱身份，自动计划尚未开放；真实扫码与来源连续性待验收。"
+    }
+  ],
+  "tests": [
+    "tests/file.json",
+    "tests/missing-page.json",
+    "tests/mixed-documents.json",
+    "tests/mail-history.json",
+    "tests/mail-duplicate.json",
+    "tests/mail-account-changed.json",
+    "tests/mail-same-cutoff.json",
+    "tests/mail-hash-changed.json",
+    "tests/web.json",
+    "tests/web-total-mismatch.json",
+    "tests/web-empty.json",
+    "tests/web-unsupported.json",
+    "tests/web-identity-changed.json",
+    "tests/web-second-read-changed.json"
+  ],
+  "source_url": "https://www.tencentwm.com/web/v3/account/account.shtml",
+  "changes": "补充同一官网 .www.tencentwm.com 的域 Cookie 保存声明，避免已扫码状态在保存时被过滤；需重新审阅授权并首次扫码。网页仍为弱昵称、仅手动；PDF/邮件及金融解析不变，免扫码复用待真实复查。"
+}

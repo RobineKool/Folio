@@ -1,0 +1,32 @@
+{
+  "format_version": 2,
+  "protocol_version": 3,
+  "id": "dev.example.paged",
+  "name": "合成分页示例",
+  "author": "Example Developer",
+  "description": "协议 3 离线 SDK 示例；仅使用合成数据，不连接真实服务。",
+  "license": "MIT",
+  "version": "0.1.0",
+  "min_app": "0.5.0",
+  "entry": "connector.wasm",
+  "required_host_capabilities": ["workflow.v1", "http.request"],
+  "scopes": {
+    "holdings": {"label": "股票", "description": "合成 USD 股票持仓", "kind": "quantity_value"}
+  },
+  "methods": {
+    "api": {
+      "label": "合成 API", "kind": "api", "scopes": ["holdings"], "operations": ["positions"],
+      "config": {},
+      "progress": {"reading": "读取并核对完整分页", "checking": "核对账户和汇总"}
+    }
+  },
+  "operations": {
+    "positions": {
+      "capability": "http.request",
+      "purpose": "查询示例账户持仓分页，交由离线模拟器回放。",
+      "spec": {"origin": "https://broker.example", "path": "/v1/positions", "method": "GET"},
+      "parameters": {"page": {"label": "页码", "type": "integer", "required": true, "minimum": 1, "maximum": 32}}
+    }
+  },
+  "tests": ["tests/pages.json", "tests/missing-page.json", "tests/account-changed.json"]
+}

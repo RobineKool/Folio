@@ -1,0 +1,20 @@
+.holding-pnl.unified-profit{flex-wrap:wrap;gap:10px 16px;line-height:1.6}
+.holding-pnl-stack{display:grid;gap:8px}
+.profit-cost-button{justify-self:end;font-size:10px}
+.profit-secondary{display:grid;gap:4px;font-size:11px}
+.profit-secondary small{color:var(--muted,#a2b8da);font-size:10px}
+.profit-secondary .profit-review{color:#f5d47d}
+.profit-toggle{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:11px;color:var(--muted,#a2b8da);cursor:pointer}
+.profit-toggle input{accent-color:#22d8e8;width:15px;height:15px}
+.legend.with-profit{gap:5px;min-width:0}
+.legend.with-profit .legend-row{padding-top:10px;padding-bottom:10px;border-bottom:1px solid #ffffff18}
+.legend-row .allocation-profit{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;margin-top:6px;min-width:0}
+.allocation-profit .allocation-profit-value{display:inline-flex;align-items:baseline;gap:5px}
+.allocation-profit-value>span{font-size:10px;color:var(--muted,#a2b8da)}
+.allocation-profit-value>b{font-size:17px;font-variant-numeric:tabular-nums}
+.legend-row .allocation-profit small{grid-column:auto;font-size:10px;margin:0}
+.allocation-profit-rate{font-size:10px;font-weight:400}
+.allocation-profit-rate>b{font-size:11px;font-weight:500}
+.legend-row .profit-coverage{flex-basis:100%;color:var(--muted,#a2b8da)}
+.profit-table .unified-profit{min-width:220px}
+@media(max-width:520px){.legend.with-profit .legend-row{grid-template-columns:6px 1fr auto}.legend.with-profit .legend-row>small{grid-column:2}.legend.with-profit{max-width:none}}

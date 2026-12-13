@@ -1,0 +1,4 @@
+.stock-logo { display: block; object-fit: contain; flex-shrink: 0; }
+.asset-tile .stock-logo, .asset-icon .stock-logo { width: 80%; height: 80%; }
+.stock-logo-fallback { font: 800 10px/1.2 sans-serif; }
+.holding-watermark .stock-logo { width: 117px; height: 117px; }

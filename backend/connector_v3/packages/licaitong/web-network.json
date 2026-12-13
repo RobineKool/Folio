@@ -1,0 +1,401 @@
+{
+  "rules": {
+    "account": {
+      "purpose": "打开腾讯理财通官方资产页；用户只在独立窗口中手动扫码。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/web/v3/account/account.shtml",
+      "resources": [
+        "document"
+      ],
+      "credentials": true,
+      "mime_types": [
+        "text/html"
+      ]
+    },
+    "login_frame": {
+      "purpose": "在来源的同源子框架显示微信扫码页；不允许其他页面或顶层跳转。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/web/v3/widgets/loginIframe/wx_login.shtml",
+      "resources": [
+        "document"
+      ],
+      "frames": "child",
+      "interactive_only": true,
+      "credentials": true,
+      "mime_types": [
+        "text/html"
+      ]
+    },
+    "assets": {
+      "purpose": "只读查询官方资产分类与基金明细，供页面渲染和独立金额核验。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/fcgi/lct_qry_all_category_asset.fcgi",
+      "resources": [
+        "xhr",
+        "fetch"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "frames": "main",
+      "credentials": true,
+      "interactive_only": false,
+      "encoding": "form",
+      "body": {
+        "g_tk": {
+          "label": "网站为本次只读查询生成的防伪值",
+          "type": "string",
+          "max_length": 20
+        }
+      },
+      "body_constants": {},
+      "mime_types": [
+        "application/json",
+        "text/plain",
+        "text/html"
+      ],
+      "max_bytes": 4194304
+    },
+    "login_info": {
+      "purpose": "只读查询当前网页登录状态；不向连接器返回 Cookie、原始接口或身份字段。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/app/v2.0/pc_fund_login_info.cgi",
+      "resources": [
+        "xhr",
+        "fetch"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "frames": "any",
+      "credentials": true,
+      "interactive_only": false,
+      "encoding": "form",
+      "body": {
+        "g_tk": {
+          "label": "网站为本次只读查询生成的防伪值",
+          "type": "string",
+          "max_length": 20
+        }
+      },
+      "body_constants": {
+        "get_user_type": "1"
+      },
+      "mime_types": [
+        "application/json",
+        "text/plain",
+        "text/html"
+      ],
+      "max_bytes": 1048576
+    },
+    "profile": {
+      "purpose": "只读加载资产页账户展示信息；昵称不会升级为稳定账户编号。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/app/v2.0/wxh5_fund_my_info.cgi",
+      "resources": [
+        "xhr",
+        "fetch"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "frames": "main",
+      "credentials": true,
+      "interactive_only": false,
+      "encoding": "form",
+      "body": {
+        "g_tk": {
+          "label": "网站为本次只读查询生成的防伪值",
+          "type": "string",
+          "max_length": 20
+        }
+      },
+      "body_constants": {},
+      "mime_types": [
+        "application/json",
+        "text/plain",
+        "text/html"
+      ],
+      "max_bytes": 1048576
+    },
+    "total_profit": {
+      "purpose": "只读加载来源页头累计收益，保持原始口径。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/fbp/fund/v1/trpc.com.tencent.fit.fubillplat.query.vo.facade.FubillplatQueryVoService.QueryTotalAssetProfit",
+      "resources": [
+        "xhr",
+        "fetch"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "frames": "main",
+      "credentials": true,
+      "interactive_only": false,
+      "encoding": "json",
+      "json_content_type": "application/x-www-form-urlencoded",
+      "body": {},
+      "body_constants": {},
+      "mime_types": [
+        "application/json",
+        "text/plain",
+        "text/html"
+      ],
+      "max_bytes": 1048576
+    },
+    "daily_profit": {
+      "purpose": "只读加载来源页头日期收益，不推算份额或成本。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/fbp/fund/v1/trpc.com.tencent.fit.fubillplat.query.vo.facade.FubillplatQueryVoService.QuerySpecialAccountDayProfit",
+      "resources": [
+        "xhr",
+        "fetch"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "frames": "main",
+      "credentials": true,
+      "interactive_only": false,
+      "encoding": "json",
+      "json_content_type": "application/x-www-form-urlencoded",
+      "body": {
+        "time": {
+          "label": "来源查询的日期 YYYYMMDD",
+          "type": "string",
+          "required": true,
+          "max_length": 8
+        }
+      },
+      "body_constants": {},
+      "mime_types": [
+        "application/json",
+        "text/plain",
+        "text/html"
+      ],
+      "max_bytes": 1048576
+    },
+    "qr_image": {
+      "purpose": "仅手动登录期间创建微信登录二维码；不执行交易或资产划转。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/app/v2.0/pc_fund_qr_code_create.cgi",
+      "resources": [
+        "image"
+      ],
+      "frames": "child",
+      "interactive_only": true,
+      "credentials": true,
+      "query": {
+        "v": {
+          "label": "二维码图片的随机刷新标记",
+          "type": "string",
+          "required": true,
+          "max_length": 30
+        }
+      },
+      "query_constants": {
+        "type": "1",
+        "channel_id": "2",
+        "domain_type": "2",
+        "domain": "www.tencentwm.com"
+      },
+      "mime_types": [
+        "image/png",
+        "image/jpeg",
+        "image/gif"
+      ],
+      "max_bytes": 524288
+    },
+    "qr_poll": {
+      "purpose": "仅手动登录期间查询二维码状态；会话留在宿主独立浏览器中。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/app/v2.0/pc_fund_query_qr_code_state.cgi",
+      "resources": [
+        "xhr",
+        "fetch"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "frames": "child",
+      "credentials": true,
+      "interactive_only": true,
+      "encoding": "form",
+      "body": {
+        "g_tk": {
+          "label": "网站为本次只读查询生成的防伪值",
+          "type": "string",
+          "max_length": 20
+        }
+      },
+      "body_constants": {
+        "channel": "2",
+        "type": "1",
+        "_file": "scan",
+        "domain_type": "2",
+        "domain": "www.tencentwm.com"
+      },
+      "mime_types": [
+        "application/json",
+        "text/plain",
+        "text/html"
+      ],
+      "max_bytes": 1048576
+    },
+    "static_cdn": {
+      "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+      "origin": "https://img-cdn.tencentwm.com",
+      "path": "/web/",
+      "resources": [
+        "script",
+        "stylesheet",
+        "image",
+        "font"
+      ],
+      "prefix": true,
+      "frames": "any",
+      "cache_query": true,
+      "mime_types": [
+        "application/javascript",
+        "text/javascript",
+        "application/x-javascript",
+        "text/css",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/x-icon",
+        "font/woff",
+        "font/woff2"
+      ]
+    },
+    "static_cdn_version": {
+      "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+      "origin": "https://img-cdn.tencentwm.com",
+      "path": "/web/",
+      "resources": [
+        "script",
+        "stylesheet",
+        "image",
+        "font"
+      ],
+      "prefix": true,
+      "frames": "any",
+      "query": {
+        "v": {
+          "label": "公开资源固定版本",
+          "type": "choice",
+          "required": true,
+          "choices": [
+            "1.0",
+            "2",
+            "20151206"
+          ]
+        }
+      },
+      "mime_types": [
+        "application/javascript",
+        "text/javascript",
+        "application/x-javascript",
+        "text/css",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/x-icon",
+        "font/woff",
+        "font/woff2"
+      ]
+    },
+    "static_source": {
+      "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/web/",
+      "resources": [
+        "script",
+        "stylesheet",
+        "image",
+        "font"
+      ],
+      "prefix": true,
+      "frames": "any",
+      "cache_query": true,
+      "mime_types": [
+        "application/javascript",
+        "text/javascript",
+        "application/x-javascript",
+        "text/css",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/x-icon",
+        "font/woff",
+        "font/woff2"
+      ]
+    },
+    "static_source_version": {
+      "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+      "origin": "https://www.tencentwm.com",
+      "path": "/web/",
+      "resources": [
+        "script",
+        "stylesheet",
+        "image",
+        "font"
+      ],
+      "prefix": true,
+      "frames": "any",
+      "query": {
+        "v": {
+          "label": "公开资源固定版本",
+          "type": "choice",
+          "required": true,
+          "choices": [
+            "1.0",
+            "2",
+            "20151206"
+          ]
+        }
+      },
+      "mime_types": [
+        "application/javascript",
+        "text/javascript",
+        "application/x-javascript",
+        "text/css",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/x-icon",
+        "font/woff",
+        "font/woff2"
+      ]
+    },
+    "public_contact_image": {
+      "purpose": "加载公开页面样式、脚本、字体或图片；不携带凭证。",
+      "origin": "https://res-cdn.tencentwm.com",
+      "path": "/05f215aba4b2df004d7729cb8f2418d6.png",
+      "resources": [
+        "image"
+      ],
+      "frames": "any",
+      "mime_types": [
+        "image/png"
+      ],
+      "max_bytes": 524288
+    }
+  },
+  "storage_origins": [
+    "https://www.tencentwm.com"
+  ],
+  "cookie_domains": [
+    "www.tencentwm.com",
+    ".www.tencentwm.com",
+    ".tencentwm.com"
+  ]
+}

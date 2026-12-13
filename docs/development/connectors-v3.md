@@ -1,0 +1,208 @@
+# 连接器协议 3（SDK）开发与架构指南
+
+[返回文档导航](../README.md) · [平台连接全攻略](../guides/platform-connections.md) · [公开源码与签名资源维护](../maintenance/public-release.md)
+
+Folio 持仓簿（v0.5.4）采用 **连接器协议 3（包格式 2 / `protocol_version: 3`）** 作为统一的平台扩展架构。无论是内置随附的盈立 SG、微信理财通、币安，可选分发的 Bybit，还是第三方开发者自建的平台适配包，均运行在同一套 **无系统导入 WebAssembly 状态机 + 宿主受控能力驱动 + 独立金融证明复核** 机制之上。
+
+> 历史早期协议（包格式 1 / 协议 1、2）已停止运行，当前统一采用连接器协议 3。
+
+---
+
+## 一、架构设计总览
+
+协议 3 的核心安全思想是 **“客体（Wasm）负责编排与解析，宿主（Host）掌握密钥与独立复核权”**：
+
+```mermaid
+flowchart LR
+    U["用户审阅清单与授权范围"] --> H["Folio 宿主服务 (ConnectorService)"]
+    H <-->|"JSON 状态机步进<br/>step(context, event, state)"| W["隔离进程无导入 Wasm"]
+    H <-->|"注入加密凭证 / 会话 / 密码<br/>执行文件、邮件、HTTP、Edge 或 UIA"| D["受控能力驱动 (Drivers)"]
+    D -->|"原始观测回执 (Observations)"| E["独立获取证明复核器 (Evidence Verifier)"]
+    E -->|"与 Wasm 候选逐项比对一致"| P["生成临时预览 → 用户确认原子入账"]
+```
+
+- **零特权 Wasm 沙箱**：连接器编译为 `wasm32-unknown-unknown`，严禁任何 WASI、网络、文件系统或宿主函数导入。每一步调用均重新实例化模块，跨步状态仅通过显式 JSON `state` 传递。
+- **密钥与原文隔离**：API Key / Secret、OAuth 令牌、IMAP 授权码、PDF 密码与浏览器 Cookie 仅由宿主加密保管并在请求出口注入，绝不传入 Wasm 内存或写入日志。
+- **双重读取与独立证据（Proof）**：Wasm 返回的持仓或现金仅是“候选结果（Candidate）”；宿主会根据签名清单中的 `proof` 规则，在独立受限进程中从自己采集的原始观测回执重新重建账户身份、分页完整性、汇总对平与持仓明细，只有与 Wasm 候选逐项严格一致才允许生成预览。
+
+---
+
+## 二、五分钟创建并打包一个连接器项目
+
+### 1. 环境准备
+
+- 已按根目录 [README](../../README.md) 准备好项目的 Python 虚拟环境（`.venv`）。
+- 本机安装 Rust 工具链（含 MSVC 链接器）并添加 WebAssembly 编译目标：
+  ```powershell
+  rustup target add wasm32-unknown-unknown
+  ```
+
+### 2. 使用脚手架初始化模板项目
+
+在仓库根目录执行 `init` 命令（目标目录必须尚不存在；第三方包请使用你自己的反向域名 ID，`org.folio.*` 命名空间仅接受官方发布公钥）：
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli init ..\my-statement `
+  --template statement `
+  --id dev.mycompany.statement `
+  --name "示例结单连接器" `
+  --author "My Company"
+```
+
+SDK 内置五种脚手架模板，每个生成的项目均自带 Rust 源码、项目内 `.folio-sdk`、锁定依赖（`Cargo.lock`）、合成回放测试样本与 MIT 许可证：
+
+| `--template` | 适用读取方式 | 内置宿主独立证明模型 |
+| --- | --- | --- |
+| `statement` | 本地文件 / 邮箱附件 | `json_statement`：宿主重读声明路径，核验账户身份、截止时间、完整标志与币种汇总 |
+| `api` | 只读 HTTP API | `http_portfolio`：首末稳定账户身份与只读标志核验、完整两轮分页双读比对 |
+| `browser` | 独立 Edge 网页读取 | `browser_portfolio`：固定 DOM 选择器，两轮共八次 `[身份, 汇总, 明细, 身份]` 稳定间隔核验 |
+| `desktop` | Windows 桌面 UIA | `desktop_balances`：前后稳定账户编号、双次余额读取及 `可用+冻结 = 净资产−证券市值` 交叉核验 |
+| `paged` | 早期分页状态机教学 | 演示多页遍历、缺页检测与账户变动中止（真实 API 开发请使用 `api` 模板） |
+
+### 3. 编译 Wasm、生成签名密钥与打包验证
+
+```powershell
+# 1. 编译无导入 Wasm 模块（也可使用仓库脚本 ./backend/connector_v3/build.ps1 -Project ..\my-statement）
+Set-Location ..\my-statement
+cargo build --locked --target wasm32-unknown-unknown --release
+Copy-Item -LiteralPath target\wasm32-unknown-unknown\release\folio_connector_example.wasm -Destination connector.wasm
+Set-Location ..\Folio
+
+# 2. 在项目目录之外生成开发者 Ed25519 私钥（请妥善保管，切勿放入包目录或提交 Git）
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli keygen ..\my-developer.key
+
+# 3. 打包签名（打包前会自动跑通 manifest.tests 中的全部合成回放样本，任一失败均拒绝生成归档）
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli pack ..\my-statement `
+  --key ..\my-developer.key `
+  --output ..\my-statement-0.1.0.folio-adapter
+
+# 4. 离线校验包结构、宿主版本兼容性并重跑测试样本
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli validate ..\my-statement-0.1.0.folio-adapter --host-version 0.5.4
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli test ..\my-statement-0.1.0.folio-adapter
+
+# 5. 导出全部协议 JSON Schema 供编辑器智能提示参考
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli schemas .\tmp\connector-schemas
+```
+
+> **开发与测试铁律**：`manifest.tests` 中的所有回放样本必须使用**纯合成数据**，严禁放入真实账户号、API 原始响应、邮件原文或个人结单。离线回放通过仅验证状态机与证明逻辑，最终仍须在隔离合成库中通过 UI 导入、授权、预览与入账完整验证。
+
+---
+
+## 三、包归档结构、清单与授权绑定
+
+### 1. `.folio-adapter` 归档约束
+
+归档为受限 ZIP 文件（不解压到磁盘临时目录，拒绝符号链接、路径穿越、加密条目或重复文件；归档上限 16 MiB，展开上限 32 MiB，最多 100 个文件），包含：
+
+- `manifest.json`：声明平台元数据、`min_app`、`required_host_capabilities`、凭证定义、配置字段、资产范围（`scopes`）、同步方式（`methods`）、受控操作（`operations`）、独立证明（`proof`）、软件兼容说明（`software`）及测试样本列表。
+- `connector.wasm`：编译后的客体模块。
+- `tests/*.json`：格式为 `{context, transcript, expected}` 或 `{context, transcript, error}` 的确定性回放样本。
+- `LICENSE` 与 `THIRD_PARTY_LICENSES.txt`：包自身及 Rust 依赖许可证。
+- `signature.json`：逐文件 SHA-256 清单、发布者 Ed25519 公钥与签名。
+
+### 2. 配置、凭证与运行授权（Authorization Grant）
+
+- **非敏感配置（`config`）vs 加密凭证（`credentials`）**：`methods.<id>.config` 仅用于填写发件人、主题等普通字符串/整数/布尔/枚举参数，严禁用来传递密码或密钥；敏感密钥统一通过 `credentials` 声明，由主程序表单加密存入本机 Vault。
+- **细粒度授权摘要绑定**：用户点击确认范围时，主程序生成的授权同时绑定 `归档摘要 + 发布者指纹 + 权限摘要 + 本地连接 ID + 本地账户 ID + 同步方式 + 所选范围集合 + 必要操作集合`（若包含桌面切换/滚动或浏览器点击/滚动，还须用户额外勾选独立的导航/控件同意框）。包字节或权限发生任何变化时，旧运行授权自动失效，要求用户重新审阅确认。
+
+---
+
+## 四、Wasm ABI、状态机协议与资源配额
+
+### 1. 导出接口与单步输入输出
+
+模块须导出线性内存 `memory`、分配函数 `alloc(i32) -> i32` 与步进函数 `step(ptr: i32, len: i32) -> i64`（返回值高 32 位为输出指针，低 32 位为 UTF-8 JSON 字节长度；直接使用 `backend/connector_v3/sdk/lib.rs` 中的 `export_connector!` 宏即可自动实现）。
+
+每次 `step` 接收 `{context, event, state}`：
+- 首次启动时 `event` 为 `{"kind": "start"}`；
+- 宿主完成一次声明操作后回交 `{"kind": "observation", "receipt": "r1", "data": ...}`（启用 `workflow.observation_time.v1` 时附带毫秒时间戳 `observed_at`）。
+
+`step` 必须返回更新后的 `state`、可选的静态进度文案 ID `progress`（引用 `methods.<id>.progress` 预设键，禁止拼接动态隐私文本），以及以下三者之一：
+
+| 返回分支 | 结构说明 |
+| --- | --- |
+| `request` | `{"operation": "<已授权操作名>", "arguments": {...}}`：请求宿主执行一次清单中已声明的操作 |
+| `result` | 候选账户身份 `identity`（`stable` 或 `weak` + 证据引用）、当前批次 `batches` 及可选历史批次 `history` |
+| `error` | 仅限五个标准客体错误码：`IDENTITY`、`INCOMPLETE`、`LOGIN_REQUIRED`、`SOURCE_CHANGED`、`START_PAGE` |
+
+### 2. 运行时硬性资源预算
+
+| 限制维度 | 配额上限 | 超限处理 |
+| --- | --- | --- |
+| 计算燃料（Wasmtime Fuel） | 整次运行累计 `500,000,000` fuel | 立即中断并回收隔离子进程 |
+| 步数与墙钟时限 | 最多 `1,000` 步；单步 `10s`，单次宿主操作默认 `30s`（上限 `60s`），整次运行默认 `180s`（上限 `300s`） | 立即终止并释放锁/浏览器/窗口租约 |
+| 内存与数据体积 | Wasm 线性内存 `128 MiB`，子进程内存 `768 MiB`；跨步 `state` 上限 `8 MiB`，累计观测响应上限 `16 MiB` | 拒绝继续执行，原持仓不变 |
+
+### 3. 候选批次模型与覆盖分区（Coverage & Partitions）
+
+`result.batches` 中所有金额与数量均须为**规范十进制字符串**（严禁浮点数、科学计数法或将未知值补零），支持三种批次形态：
+- `quantity`：仅提供精确数量（单价、市值、成本保持空，后续交由行情与成本模块处理）；
+- `value`：仅提供来源市值（如理财通网页基金，份额、单价、成本保持空）；
+- `quantity_value`：同时提供数量与来源市值（单价与成本可为空）。
+
+当批次声明 `valuation: "source"` 时，保留平台原始市值而不使用外部公开行情重估，且可携带经独立证明复核的 `reported_returns`（平台原始收益标签与数值）及页头 `reported_totals`。前端会将此类“平台来源收益”与按剩余成本计算的“持仓浮盈”明确区分展示。
+
+通过 `Manifest.coverage`（及 `portfolio.scoped_coverage.v1`、`portfolio.storage_partitions.v1`），一个账户下的多个同步方式（如日结单 PDF 与桌面美股/现金读取）可精确声明各自覆盖的资产单元与共用的 `identity_partition`，主程序在提交与展示时自动按覆盖单元选取最新快照，防止跨方式误清空或重复计入。
+
+---
+
+## 五、四大受控能力域与独立金融证明
+
+### 1. 文件与邮件能力（`file.read_text` / `mail.attachments`）
+
+- **能力边界**：`file.read_text` 仅读取用户当次传入的文件字节或同次邮件查询取得的附件句柄（单文件上限 12 MiB，PDF 最多 30 页，密码仅留宿主解密），不接受任意磁盘路径。`mail.attachments` 复用宿主管理的 IMAP（只读 `PEEK` 扫描最近候选邮件头并在本机解码匹配 `From` 与主题）或 Microsoft Graph 接口，Wasm 仅收到匹配的附件句柄与摘要。
+- **三类独立证明器**：
+  - `json_statement`：点分隔路径提取身份、时间、持仓与汇总；
+  - `text_portfolio`：证券日结单全文提取（支持普通股、碎股、现金、负债、最多 `0.01` 舍入差额及 `cost_activity` 成交与显式费用证据）；
+  - `paged_portfolio`（需 `file.paged_portfolio.v1`）：多页资产证明逐页页码、同文档编号、连续行号、份额精度与总额严格对平核验，并可配合宿主的 `confirmed_equal_quantity.v1` 在相邻证明份额未变时向用户提供人工确认沿用上期成本的入口。
+
+### 2. HTTP API 能力与高级对账扩展（`http_portfolio`）
+
+- **网络与鉴权隔离**：所有请求须指向签名清单声明的精确公网 HTTPS `origin`（拒绝内网/保留地址与任何 HTTP 重定向，DNS 解析校验公网 IP 后固定连接并验证 TLS 证书，单次运行最多 200 次请求且保持最小 100ms 节流间隔）。支持 HMAC 查询签名、Header / Bearer 注入，以及同源公开时间端点的单次时钟偏差校准重试。
+- **两轮双读与扩展能力按需声明**：
+  - **分页核验**：支持游标分页（`cursor`）与严格页码分页（`http.numbered_pages.v1`），首末核验稳定账户身份与 `readOnly` 标志，并连续完整读取两轮确保期间无变动。
+  - **多源求和与混合标的映射**：`http.quantity_sources.v1` 支持多字段相加（如 `free + locked`）或多子来源聚合；`http.instruments.v1` 与 `http.inventory_filters.v1` 支持按精确代码或前缀规则（如 `EQ_`）在同一钱包中安全区分加密资产、稳定币与美股标的。
+  - **计息增长与变动元数据豁免**：`http.accrual.v1` 精确核验两轮读取间理财余额增量等于累计收益计数器增量；`http.variable_fields.v1` 允许已成对校验的行情估值元数据在两轮间随市价微动；`http.conditional_empty.v1` 支持特定账户模式下空字符串与零值条件断言（如 Bybit 逐仓无借款币种的 `accruedInterest`）。
+  - **理财凭证去重**：`portfolio.representations.v1` 与 `portfolio.representation_prefixes.v1` 支持在同账户、同连接同时读取底层理财本金时，自动排除对应凭证份额（如 `LD*`）的重复估值并保留对账留痕。
+  - **基线重建、报价与流水成本能力**：提供 `portfolio.baseline.v1`、`http.position_reconstruction.v1`、`http.position_quotes.v1` / `http.quantity_quotes.v1`、`http.activity.v1`（含 `activity_pages`、`activity_split`、`activity_transforms`）及 `portfolio.pooled_costs.v1`（含 `http.pooled_temporal.v1`）供复杂历史成交重建与多钱包合并成本核验使用；支持 `checkpoint.v1` 存储受 DPAPI/AES-GCM 保护的小型绑定游标。
+
+### 3. 受控浏览器 DOM 能力（`browser.v1` / `browser_portfolio`）
+
+- **沙箱子框架与白名单网络**：宿主在独立临时 Edge 上下文中将来源页面置于跨源同站沙箱子框架内（附加 `sandbox allow-scripts allow-same-origin allow-forms`，拦截顶层外部协议跳转、弹窗、下载与文件上传），仅放行清单声明的精确域名、路径与 MIME 类型。
+- **隔离世界读取与八次账本核验**：DOM 选择器仅支持受限 CSS 子集，在 Chromium 隔离世界中只读提取可见文本，严禁读取输入框或回显会话令牌。`browser_portfolio` 强制核验同一文档代次下间隔不少于 `settle_ms`（500–2,000 ms）的连续两轮 `[身份, 汇总, 明细, 身份]` 共八次观测完全一致且明细市值之和严格等于页头总额。手动确认时用户可选择是否由宿主加密保存登录状态（`save_browser_session`）。
+
+### 4. Windows 桌面 UIA 能力（`desktop` / `desktop_balances` / `desktop_positions`）
+
+- **窗口与前台安全守卫**：绑定目标进程可执行文件名、完整窗口标题与起始页面（`start_page`），仅暴露不透明控件句柄与受限元数据（完整跳过密码框与可编辑输入子树），无键盘输入或任意坐标鼠标点击接口。读取期间逐步核验目标窗口处于前台且系统未锁屏，一旦失焦立即中止。
+- **股票与现金独立证明**：
+  - `desktop_positions`：核验表头、普通股与碎股分组计数、刷新后连续两次完整表格读取一致及账户前后一致；启用 `desktop.closed_positions.v1` 时，允许在验证完整原始行数后自动排除连续两次数量和市值均为 `0` 的已清仓证券行。
+  - `desktop_balances`：前后核验同一稳定账户号，连续两次读取美元现金组成项并交叉核验总额恒等关系。
+
+---
+
+## 六、版本对比、排错诊断与参考实现
+
+### 1. 升级打包前对比权限差异（`cli diff`）
+
+在发布新版本适配包前，可使用 `diff` 子命令离线对比新旧两个签名包的版本、Wasm 变化及触发重新授权的权限顶层字段（不打印敏感样本内容）：
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.connector_v3.cli diff old-1.0.0.folio-adapter new-1.1.0.folio-adapter --host-version 0.5.4
+```
+
+### 2. 回放失败时的结构化诊断码
+
+当 `init`、`pack` 或 `test` 失败时，CLI 会在标准错误输出一行有界 JSON 诊断信息（如 `{"diagnostic":{"completed_operations":1,"reason":"result","stage":"replay_compare","test_index":1}}`）：
+
+- `project_*` 阶段：检查目标目录是否已存在、清单字段约束或本地模板文件完整性；
+- `replay_fixture` / `replay_run` 阶段：按 `test_index`（从 1 起算，对应 `manifest.tests` 顺序）检查第 `completed_operations + 1` 个模拟请求的操作名、参数是否与 `transcript` 严格一致；
+- `replay_expected` / `replay_compare` 阶段：检查是否有未消费的多余 `transcript` 观测，或 Wasm 输出候选与宿主独立证明重建结果存在差异。
+
+### 3. 仓库内置完整参考实现
+
+开发真实连接器时，可直接对照仓库内四个经过完整签发验证的生产级协议 3 包源码：
+
+- **盈立 SG（桌面 UIA + 日结单 PDF/邮件）**：[`backend/connector_v3/packages/usmart/`](../../backend/connector_v3/packages/usmart/README.md)
+- **微信理财通（多页资产证明 PDF/邮件 + 网页扫码）**：[`backend/connector_v3/packages/licaitong/`](../../backend/connector_v3/packages/licaitong/README.md)
+- **币安（多钱包 API + 混合标的映射 + 理财凭证去重）**：[`backend/connector_v3/packages/binance/`](../../backend/connector_v3/packages/binance/README.md)
+- **Bybit 国际版（多范围可选 API + 逐仓纯现货边界校验）**：[`backend/connector_v3/packages/bybit/`](../../backend/connector_v3/packages/bybit/README.md)

@@ -1,0 +1,17 @@
+[package]
+name = "folio-synthetic-parser"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[dependencies]
+folio-adapter-sdk = { path = "../../sdk" }
+serde_json = "1"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"

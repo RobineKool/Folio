@@ -1,0 +1,27 @@
+* text=auto eol=lf
+*.folio-adapter binary
+*.wasm binary
+# Signed source payloads must reproduce the archive bytes after checkout.
+backend/connector_v3/packages/*/manifest.json -text whitespace=cr-at-eol
+backend/connector_v3/packages/*/tests/*.json -text whitespace=cr-at-eol
+# Generated rules for these connectors are embedded verbatim in the Wasm.
+backend/connector_v3/packages/binance/*proof.json -text whitespace=cr-at-eol
+backend/connector_v3/packages/bybit/proof.json -text whitespace=cr-at-eol
+backend/connector_v3/packages/*/LICENSE -text whitespace=cr-at-eol
+backend/connector_v3/packages/*/THIRD_PARTY_LICENSES.txt -text whitespace=cr-at-eol,-blank-at-eof
+# Original signed historical JSON fixtures retain their exact source bytes.
+tests/fixtures/legacy_packages/trust.json -text
+tests/fixtures/legacy_packages/policies/binance.json -text
+*.ttf binary
+frontend/src/assets/icons/stocks/*.webp binary
+*.py text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.cmd text eol=crlf
+# Preserve the bundled upstream license text, including terminal blank lines.
+backend/connector_v3/packages/bybit/THIRD_PARTY_LICENSES.txt whitespace=cr-at-eol,-blank-at-eof
+backend/connector_v3/packages/binance/THIRD_PARTY_LICENSES.txt whitespace=cr-at-eol,-blank-at-eof
+backend/connector_v3/packages/usmart/THIRD_PARTY_LICENSES.txt whitespace=cr-at-eol,-blank-at-eof

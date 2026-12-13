@@ -1,0 +1,141 @@
+{
+  "context": {
+    "connection_id": "synthetic-link",
+    "account_id": "synthetic-local-account",
+    "method": "web",
+    "scopes": [
+      "web_holdings"
+    ]
+  },
+  "transcript": [
+    {
+      "request": {
+        "capability": "browser.navigate",
+        "spec": {
+          "page": "account"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "navigated": true
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.wait",
+        "spec": {
+          "page": "account",
+          "milliseconds": 2000
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "ready": true,
+          "document": "dddddddddddddddddddddddddddddddd"
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "identity"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "identity",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "subject": "合成**账户"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "summary"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "summary",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "total": "1,234.56",
+              "yesterday": "+0.30",
+              "cumulative": "+20.00"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "inventory"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "inventory",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "section": "coin_fund_list",
+              "lines": "合成货币基金 000001\n持有资产(元)\n234.56\n昨日收益(元)\n0.30\n累计收益(元)\n2.56"
+            },
+            {
+              "section": "etf_fund_list",
+              "lines": "合成指数联接A 000002\n资产市值(元)\n1,000.00\n昨日浮动盈亏(元)\n0.00\n累计浮动盈亏(元)\n-50.00"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "identity"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "identity",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "subject": "另一个合成账户"
+            }
+          ]
+        },
+        "complete": false
+      }
+    }
+  ],
+  "error": "IDENTITY"
+}

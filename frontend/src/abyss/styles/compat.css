@@ -1,0 +1,111 @@
+/* Classic dialogs reused inside the new interface (调整持仓, 导入持仓, 场外现金, 估值依据, 修改盈亏, 行情授权).
+   They keep their markup; these rules give them the new look. Everything is scoped to dialog.modal,
+   so classic class names such as .status or .tabs never reach the new screens. */
+dialog.modal { width: min(560px, calc((100vw - 48px) / var(--uz, 1))); max-width: none; max-height: calc(100vh / var(--uz, 1) - 40px); margin: auto; padding: 0; border: 0; color: var(--text); background: transparent; overflow: visible; zoom: var(--uz, 1); font: 13px/1.6 var(--f-ui); }
+dialog.modal.wide { width: min(1000px, calc((100vw - 48px) / var(--uz, 1))); }
+dialog.modal.account-wizard[open] { height: min(680px, calc((100dvh - 48px) / var(--uz, 1))); }
+dialog.modal.account-wizard .modal-body { scrollbar-gutter: stable; }
+dialog.modal::backdrop { background: rgba(2, 6, 28, .72); backdrop-filter: blur(5px); }
+dialog.modal[open] { display: flex; flex-direction: column; max-height: calc((100dvh - 48px) / var(--uz, 1)); isolation: isolate; animation: am-in .42s var(--ease-slam) both; }
+dialog.modal[open]::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(172deg, rgba(18, 44, 160, .99), rgba(5, 13, 56, .99) 58%); clip-path: polygon(1.6% 0, 100% 0, 98.4% 100%, 0 100%); }
+dialog.modal[open]::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--cyan); clip-path: polygon(1.6% 0, 100% 0, 98.4% 100%, 0 100%); translate: 9px 9px; }
+dialog.modal .modal-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; padding: 22px 40px 14px 44px; }
+dialog.modal .modal-head > div { position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 10px 46px 10px 18px; margin-left: -26px; }
+dialog.modal .modal-head > div::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #fff, #e3edff); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+dialog.modal .modal-head .eyebrow { display: none; }
+dialog.modal .modal-head h2 { margin: 0; font: 900 19px/1.25 var(--f-zh); letter-spacing: 1.5px; color: var(--ink); overflow-wrap: anywhere; }
+dialog.modal .icon-button { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 40px; height: 34px; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+dialog.modal .icon-button::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: rgba(4, 10, 40, .7); border: 1px solid var(--line-2); }
+dialog.modal .icon-button:hover:not(:disabled) { color: #fff; }
+dialog.modal .icon-button:hover:not(:disabled)::before { border-color: var(--cyan); }
+dialog.modal .icon-button:disabled { opacity: .4; }
+dialog.modal .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 44px 6px 46px; }
+dialog.modal > .wizard-progress { flex-shrink: 0; }
+dialog.modal .modal-body > * + * { margin-top: 12px; }
+dialog.modal .modal-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; padding: 18px 48px 26px 46px; }
+dialog.modal .modal-actions > span { margin-right: auto; font-size: 12px; color: var(--text-2); }
+dialog.modal > .modal-actions { border-top: 1px solid var(--line); }
+dialog.modal h3 { margin: 0; font: 900 15px/1.4 var(--f-zh); letter-spacing: 1px; }
+dialog.modal p { margin: 0; }
+dialog.modal .muted, dialog.modal .help { font-size: 12px; line-height: 1.7; color: var(--text-2); }
+dialog.modal .help { color: var(--text-3); }
+dialog.modal label, dialog.modal .field { display: grid; gap: 7px; font: 700 12px/1.4 var(--f-zh); letter-spacing: .5px; color: var(--text-2); }
+dialog.modal .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+dialog.modal .form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+dialog.modal input:not([type=checkbox]):not([type=radio]):not([type=file]), dialog.modal select, dialog.modal textarea { width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 0; outline: 0; background: rgba(3, 9, 38, .92); color: var(--text); font: 600 13px/1.4 var(--f-ui); letter-spacing: 0; }
+dialog.modal input:focus-visible, dialog.modal select:focus-visible, dialog.modal textarea:focus-visible { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+dialog.modal input:disabled, dialog.modal select:disabled, dialog.modal input[readonly] { opacity: .6; }
+dialog.modal option { background: #0b1d5e; color: var(--text); }
+dialog.modal input[type=checkbox], dialog.modal input[type=radio] { accent-color: var(--cyan); width: 16px; height: 16px; }
+dialog.modal button { font: inherit; cursor: pointer; }
+dialog.modal button:disabled { cursor: not-allowed; }
+dialog.modal .primary, dialog.modal .secondary { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 22px; border: 0; background: none; font: 700 13px/1 var(--f-zh); letter-spacing: 1px; white-space: nowrap; }
+dialog.modal .primary { color: var(--ink); }
+dialog.modal .primary::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-16deg); background: linear-gradient(180deg, #fff, #e3edff); box-shadow: 5px 5px 0 var(--cyan); }
+dialog.modal .secondary { color: var(--text); }
+dialog.modal .secondary::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-16deg); background: rgba(9, 26, 90, .82); border: 1px solid var(--line-2); }
+dialog.modal .secondary:hover:not(:disabled)::before { border-color: var(--cyan); background: rgba(26, 60, 255, .55); }
+dialog.modal .primary:disabled, dialog.modal .secondary:disabled { opacity: .45; }
+dialog.modal .small-button { height: 32px; padding: 0 14px; font-size: 12px; }
+dialog.modal .text-button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: 700 12px/1.4 var(--f-zh); color: var(--cyan); }
+dialog.modal .text-button:hover:not(:disabled) { color: #fff; }
+dialog.modal a.text-button { text-decoration: none; }
+dialog.modal .notice { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 18px; font-size: 12px; line-height: 1.6; color: var(--text); }
+dialog.modal .notice::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-6deg); background: rgba(39, 227, 242, .08); border-left: 4px solid var(--cyan); }
+dialog.modal .notice.warning::before { background: rgba(255, 207, 102, .1); border-left-color: var(--warn); }
+dialog.modal .notice.danger { color: #ffd3dd; }
+dialog.modal .notice.danger::before { background: rgba(255, 56, 100, .14); border-left-color: var(--danger); }
+dialog.modal .notice ul { margin: 0; padding-left: 18px; }
+dialog.modal .tabs { display: flex; gap: 8px; }
+dialog.modal .tabs button { position: relative; isolation: isolate; height: 34px; padding: 0 18px; border: 0; background: none; font: 700 12px/1 var(--f-zh); color: var(--text-2); }
+dialog.modal .tabs button::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: rgba(6, 18, 72, .9); border: 1px solid var(--line-2); }
+dialog.modal .tabs button.active { color: var(--ink); }
+dialog.modal .tabs button.active::before { background: var(--paper); border-color: var(--paper); box-shadow: 3px 3px 0 var(--cyan); }
+dialog.modal table { width: 100%; border-collapse: collapse; font-size: 12px; }
+dialog.modal th { padding: 8px 10px; text-align: left; font: 700 11px/1.3 var(--f-zh); color: var(--text-3); border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+dialog.modal td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+dialog.modal td small { display: block; color: var(--text-3); }
+dialog.modal .num { text-align: right; font-variant-numeric: tabular-nums; }
+dialog.modal .table-wrap, dialog.modal .entry-table { overflow-x: auto; }
+dialog.modal.account-wizard .table-wrap { max-height: none; }
+dialog.modal .entry-table td { padding: 6px 4px; }
+dialog.modal .entry-table td > * + * { margin-top: 6px; }
+dialog.modal .preview-heading h3 { margin-top: 6px; font-size: 17px; }
+dialog.modal .preview-heading p, dialog.modal .preview-total { font-size: 12px; color: var(--text-2); }
+dialog.modal .status { display: inline-block; padding: 3px 10px; font: 700 11px/1.3 var(--f-zh); color: var(--ink); background: var(--cyan); transform: skewX(-12deg); }
+dialog.modal .status.success { background: var(--gain); }
+dialog.modal .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font: 700 11px/1.3 var(--f-zh); color: var(--text); background: rgba(120, 170, 255, .14); transform: skewX(-12deg); }
+dialog.modal .tag > span { width: 6px; height: 6px; background: currentColor; }
+dialog.modal .tag.low { color: #6de2c8; }
+dialog.modal .tag.medium { color: #ffd48a; }
+dialog.modal .tag.high { color: #ff94b6; }
+dialog.modal .tag.unclassified { color: #b8c8e5; }
+dialog.modal details { padding: 8px 0; }
+dialog.modal summary { cursor: pointer; font: 700 12px/1.4 var(--f-zh); color: var(--cyan); }
+dialog.modal .spin { animation: spin .9s linear infinite; }
+dialog.modal .cost-entry { padding-top: 6px; border-top: 1px solid var(--line); }
+dialog.modal .cost-entry > * + * { margin-top: 10px; }
+dialog.modal .valuation-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+dialog.modal .valuation-facts dt { font-size: 11px; color: var(--text-3); }
+dialog.modal .valuation-facts dd { margin: 2px 0 0; font: 600 14px/1.4 var(--f-num); overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  dialog.modal .form-grid, dialog.modal .form-grid.three { grid-template-columns: 1fr; }
+  dialog.modal .modal-body { padding: 4px 22px 6px 26px; }
+  dialog.modal .modal-actions { padding: 16px 26px 22px; }
+  dialog.modal .modal-head { padding: 18px 24px 12px 32px; gap: 8px; }
+  dialog.modal .modal-head > div { margin-left: -16px; padding-right: 28px; }
+  dialog.modal .modal-head h2 { font-size: 16px; }
+  dialog.modal .modal-head .icon-button { flex-shrink: 0; }
+  dialog.modal .modal-actions > button { max-width: 100%; height: auto; min-height: 40px; white-space: normal; line-height: 1.5; }
+}
+
+/* Choice labels override the generic stacked field label, including reused wizards. */
+dialog.modal label:has(> input:is([type=checkbox], [type=radio])) { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; line-height: 1.6; letter-spacing: 0; }
+dialog.modal label > input:is([type=checkbox], [type=radio]) { flex: 0 0 16px; margin: 2px 0 0; }
+dialog.modal label:has(> input:is([type=checkbox], [type=radio])) > span { min-width: 0; overflow-wrap: anywhere; }
+dialog.modal .modal-body, dialog.modal .embedded-connection { min-width: 0; }
+dialog.modal .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+dialog.modal .modal-head .icon-button { flex-shrink: 0; }
+dialog.modal .modal-actions > button { max-width: 100%; height: auto; min-height: 40px; padding-top: 10px; padding-bottom: 10px; white-space: normal; line-height: 1.5; }
+dialog.modal .notice::before { transform: none; }
+@media (max-width: 720px) { dialog.modal .form-grid { grid-template-columns: minmax(0, 1fr); } }

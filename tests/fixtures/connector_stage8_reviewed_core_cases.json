@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "date": "2026-10-26",
+  "source_program_commit": "400589392b0c15a645b91c19c29b53e26b2fb50e",
+  "source_head": "880e3e14c023e5e93e5a13b6dce41aca5fe78464",
+  "purpose": "Reviewed ordinary core functions from mixed modules. Source unchanged; not the full suite or P7-06.",
+  "cases": [
+    {
+      "node": "tests/test_connector_v3.py::test_signed_third_party_workflow_requests_an_operation_and_produces_a_candidate",
+      "function_ast_sha256": "8cd6bb622ed41b6506810e838191e7443791d02c3b68eb3329cb12343fb266b1",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_sdk_rust_example_replays_pages_missing_page_and_identity_change",
+      "function_ast_sha256": "825e893c05ea7dc94aecbfe2114cbd23232815c14617ca1fad67980fee647d9a",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_sdk_statement_template_preserves_unknown_quantity_and_rejects_incomplete",
+      "function_ast_sha256": "cc6c4e28f1aa34f5102d42123a2ad61e9bfa21572806e6c989712b7401464189",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_sdk_result_depends_on_observed_rows_not_canned_output",
+      "function_ast_sha256": "0e5d513d7ea6f1245b632fba8286190db199f1a9ec4733e69e0426270744a3b8",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_manifest_and_raw_archive_cannot_be_mutated_after_authorization",
+      "function_ast_sha256": "7ee98622f89901b5a1b1ac11d1c4324f13d7b0e8c29531b4adeebb929069ccdc",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_cross_account_connection_method_and_scope_are_blocked",
+      "function_ast_sha256": "71334581f1c371246233bb24f0dad36730483b617dd2218cee0a2db90d8cb414",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_inspection_consent_requires_exact_package_and_permission_digest",
+      "function_ast_sha256": "6788dd221e2e5e4e2a8d36a56b322c0c77a5fdd0f9642610cc2d383c7e521090",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_desktop_navigation_has_its_own_consent",
+      "function_ast_sha256": "508731da019514c800f0c19ab0783d89501e7222a4cd2662470eb4279275a00c",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_permission_hash_covers_target_parameters_software_and_scope_meaning",
+      "function_ast_sha256": "6a2f455d08d609b5e6169a8a631e474f21906e35d1d15b61dc2cb9e9de13b1ab",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_host_version_and_unavailable_capabilities_are_rejected",
+      "function_ast_sha256": "503380a1b2bebefb94a9ef8a6ff75067abb9af2d73c0e87080876c48107f60a3",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_optional_start_page_preserves_existing_grants_and_binds_new_guidance",
+      "function_ast_sha256": "25b9fadbe695502cfa6964cb92916602e11a8a3ec35a494acea8d7e045dd49f6",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_missing_invalid_and_extra_operation_parameters_are_rejected",
+      "function_ast_sha256": "4f70bc3c6df600747dac2cd831e6fc3e6b725f2643318fe07e8b44e93afbff36",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_undeclared_operation_is_rejected_before_transport",
+      "function_ast_sha256": "b01a4856e178a52ade365a154e72fe1d0ad87e178cbfd02f6888484b34f1e473",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_config_defaults_required_fields_and_types",
+      "function_ast_sha256": "599a5e7fdfccd20dd81d6b86a8fcfa843c2e57072c2ef4fad5122963c431871b",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_forged_receipts_and_empty_inventory_cannot_claim_authority",
+      "function_ast_sha256": "595b504cecea06af4edb612025e232f525982f25b41d31cc70f2a9b40a1b6fc4",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_host_receipt_is_still_only_a_candidate_not_permission_to_clear_real_holdings",
+      "function_ast_sha256": "b62169c00a0e91ec77ba63aa2921197a9382a2657c29d5c6eaae0bcfe52d90c7",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_three_quantity_and_value_shapes_preserve_unknowns",
+      "function_ast_sha256": "f421033c5aabeedb17264084a21b7b9daaf3a0333cb9abfde067829e4ca880ea",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_invalid_financial_output_is_rejected",
+      "function_ast_sha256": "5485f130ecdb70cb0eab3d22f8e3d72ffc4aa59f5c28218b8cc6eb7c648dbb1f",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_raw_guest_errors_and_unregistered_progress_cannot_leak_payloads",
+      "function_ast_sha256": "4d3878b310b2b671656804365d3a324bdfc99d3eecc525c6696bbf08bc8bc2b9",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_cancelled_before_run_and_during_progress_never_returns_a_result",
+      "function_ast_sha256": "5ab7ad475a6e5a693989729bb7c63d7cf6fae750d91adc14bb01274216e20eaf",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_request_count_and_cumulative_observation_budget",
+      "function_ast_sha256": "7777d7ea717689d918f5113e212a633a8a6e5c44f2747179fcbf4a51c15dfc17",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_fuel_is_not_replenished_between_steps",
+      "function_ast_sha256": "d7ac4385a0f8f0777b7c13b9f57e1d4b8d511f95fa9d1945c0f2fec98d41c6ff",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_guest_cannot_redirect_final_result_to_an_unselected_scope",
+      "function_ast_sha256": "222a0edb519fcf1444dfae10e0d4199379fae51b4920e9384d696c2d4dc09b65",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_host_operation_has_its_own_deadline_and_cannot_return_late_success",
+      "function_ast_sha256": "178eb189df37f44c38b3862d2d71a954f38a0be824a07ac60845334aed85fb5b",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_state_depth_size_and_multiple_outcomes_are_rejected",
+      "function_ast_sha256": "e5acb3708664cf1457173b751a6a36b746bad8fa5409951e068795d7fc572dd1",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_simulator_mismatches_do_not_call_external_services",
+      "function_ast_sha256": "3936117effe458fe47bf0caed7a6c3e5c2d35612e6a3b0eec06a4b6b0934e916",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_connector_v3.py::test_guest_cannot_backdate_host_retrieval_timestamp",
+      "function_ast_sha256": "69a1436b81b3db548bd06843c9f01750ab40ba3ee89a7b74bf674b0510e4c447",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_upload_security.py::test_large_upload_stays_in_memory_and_releases_on_success",
+      "function_ast_sha256": "b981229abbac652ccedb55b3b7c181381ed18bcf1179aea11554e5a489a42637",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_upload_security.py::test_chunked_upload_within_limits_keeps_exact_bytes",
+      "function_ast_sha256": "190f50e75e431d727d7cb5c1a8dbdebf8068b970b736a210e0c96a818d90497c",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_upload_security.py::test_guide_works_with_only_public_document",
+      "function_ast_sha256": "08ff244752c9adc2453730169a84998493bdce9ead490493b8e9441d12f4f908",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_adapters.py::test_atomic_transactions_include_nested_evidence_and_cursor",
+      "function_ast_sha256": "edabbcd57c8a64165f7be2514277b15c1e7f28643c8bbf37b02e3529354880fc",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_adapters.py::test_api_pagination_partial_failure_never_returns_complete",
+      "function_ast_sha256": "0912d1a63141d72ecfb2082108c6aa19e564f92d2037cff8d555eaebb63847ee",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    },
+    {
+      "node": "tests/test_adapters.py::test_date_correction_rebuilds_current_without_resurrecting_old_snapshot",
+      "function_ast_sha256": "b8023bdc9252354fe61b91e44892d9da83b225569a7b3d648e698be43eaa5b6c",
+      "decision": "reviewed_ordinary_functional",
+      "note": "Finite synthetic runtime/schema/financial output, in-process ASGI success or isolated shared-vault transaction; historical HTTP pagination uses a mocked fetch. No malformed archive/Wasm, browser, network or crash experiment."
+    }
+  ],
+  "excluded_foundation_cases": {
+    "test_invalid_archive_and_reserved_publisher_identity_rejected": "Archive tamper/traversal construction remains deferred.",
+    "test_wasm_cannot_import_host_functions": "Forbidden-import Wasm remains deferred.",
+    "test_wasm_loop_and_out_of_bounds_output_are_stopped": "Infinite-loop and invalid-memory Wasm remain deferred.",
+    "test_compute_deadline_and_cancellation_terminate_worker": "Infinite-loop deadline/termination experiment remains deferred.",
+    "test_initial_wasm_memory_cannot_exceed_host_limit": "Oversized initial Wasm memory remains deferred."
+  },
+  "collection_review": "Foundation top-level only constructs a Path; decorators hold finite constants and lambda definitions. Historical adapter TEXT is generated from the finite local rules example and fixtures only patch the historical library context. Upload decorators enumerate bounded settings; no requests run at collection.",
+  "real_credentials_used": false,
+  "real_network_or_native_sources_opened": false,
+  "new_offensive_experiments": false,
+  "p7_06_verified": false
+}

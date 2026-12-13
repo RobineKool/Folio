@@ -1,0 +1,802 @@
+{
+  "schema": 1,
+  "date": "2026-10-26",
+  "source_commit": "880e3e14c023e5e93e5a13b6dce41aca5fe78464",
+  "purpose": "Reviewed ordinary supplement from previously excluded mixed modules. Includes pure/mocked cases, finite financial verification, synthetic encrypted custody and normal finite Wasm with a mock browser. Not P7-06 or native-source acceptance.",
+  "module_collection_review": "Imports, module assignments and parameter decorators inspected; tests/conftest.py absent. Unselected native test functions are not invoked.",
+  "reviewed_entire_modules": [
+    "tests/test_connector_v3_browser_spec.py",
+    "tests/test_connector_v3_browser_network.py",
+    "tests/test_connector_v3_browser_dom.py",
+    "tests/test_connector_v3_browser_secrets.py"
+  ],
+  "cases": [
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_bounded_css_subset",
+      "function_ast_sha256": "04cfbae62de3ad946facd61f4b4b73469b74319bb4b3ea0c922d048a773dd611",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_unanchored_roots_rejected",
+      "function_ast_sha256": "304fc3b072d7411349a487b6651e2f521c25e5fa369315a106f2339f99f770fb",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_selectors_cannot_add_engines_scripts_siblings_or_complex_expressions",
+      "function_ast_sha256": "835ea224314fe4d81d4f97ca435f761d011a40acce1bb137b37f778e8a42cda0",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_sensitive_or_arbitrary_attributes_not_declared",
+      "function_ast_sha256": "142a64b61a8ac79485186a71fde4e225f8cb3113ce3acbf174e0a64dae54250e",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_browser_permissions_bind_network_selectors_guards_actions_and_storage",
+      "function_ast_sha256": "3ae17f558fcba754ca21da69be76d667eda51a633b8eb9bedf20e9a991b302d3",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_missing_authority_and_mutable_operation_parameters_rejected_at_manifest_parse",
+      "function_ast_sha256": "60c60eecf67dbb6539f0b594fbba76063e8716c2fdf5d517583bfdb93d0ef3e5",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_third_party_signed_browser_declaration_installs_only_on_supported_host",
+      "function_ast_sha256": "1a08bc9cd80fd3992ad282536d7b2f18b82877d8b66b4685e223c9ee98c7a6e5",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_existing_bybit_permissions_remain_unchanged_with_empty_browser_field",
+      "function_ast_sha256": "f1c00dd3a0fd419d7469704652e40529d61c1f10e5961f61486c0a3f26c99db2",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_readiness_wait_has_no_unbounded_sleep_or_dynamic_parameters",
+      "function_ast_sha256": "8d1e22509c115b60e4c6024be4dbff82b2bc43c4ab358390cbe7ec77084cfc0f",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_spec.py::test_parent_metadata_stays_limited_and_thousand_row_bound_matches_old_web_limit",
+      "function_ast_sha256": "c7f679985fde7047f243c4b09912cd063c2b91de7543ea0e9b0366e134911247",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_unapproved_destinations_never_reach_dns_or_transport",
+      "function_ast_sha256": "68da160ebcd60e73b791af074bc1935e1d27c9c4dccab678a2f1e787d5b81c8f",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_channels_methods_frames_and_bodies_are_separately_authorized",
+      "function_ast_sha256": "3315af1556a3ca6dd5f2d97307518e68222896e2f8094d1ac6beeef2f93f0ac1",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_login_only_routes_and_child_frames_require_interactive_host_authority",
+      "function_ast_sha256": "f063d16346c226e8adc66a7c2ed36bb3edfb6b2b5cbe743f235b1ea4b3a00474",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_credentials_original_wire_body_and_tls_hostname_only_reach_pinned_destination",
+      "function_ast_sha256": "51bb1dc08ecb871faa6367c8f0799307324934c995b3661a6bc09f77f7d8642a",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_public_assets_never_forward_authentication_or_accept_session_cookies",
+      "function_ast_sha256": "c2c1b7baae75a6d1d92fa8671f4b88f1d9d9fb3110f8976369224d8a658f062e",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_ambiguous_or_unapproved_request_parameters_rejected_before_network",
+      "function_ast_sha256": "2a7e3ee764bcd23336db7bf8de54d681ae604e869a6490fd1a5b49c4afdb03cf",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_strict_json_types_and_query_scalars_preserve_wire_bytes",
+      "function_ast_sha256": "0dfae0d651ab0f9652949c419d6093109bc01802a43c5bed8c36f9ddac1bcced",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_rebinding_or_mixed_private_dns_never_receives_cookies",
+      "function_ast_sha256": "e3c66f95d54a9043f4219e0575e198e534ce1d91701781f63abc83a0e45784d8",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_proxy_dns_has_no_credentials_and_tunnel_keeps_certificate_hostname",
+      "function_ast_sha256": "1420de57db30e064af6fbbb89a7649de88f90a7bdebe2e8d5f4a62780d142355",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_redirects_downloads_and_wrong_mime_stop_before_browser_fulfillment",
+      "function_ast_sha256": "0d0bb93a7b74f4f891799649ca3a161531e86e9af2ecf0a3425e5fb4d1892c82",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_response_decompression_size_and_duplicate_cookies_are_bounded",
+      "function_ast_sha256": "f69160cf4f7c4d1ac4c4e01a53cf6c1fc7c101f88665141813e14c2150ea5acd",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_close_cancel_deadline_and_limit_prevent_late_results",
+      "function_ast_sha256": "a6f7ee840ac4cf0ead339c5443f9ee0d38d004f54ada6ae483945d339c09ccda",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_policy_and_network_settings_are_fixed_at_construction",
+      "function_ast_sha256": "537cc5eb2947c80bdecdb7d13a605553eec3c9cb8b1612acea7a2c4b47339ba3",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_invalid_signed_rules_rejected_before_any_driver_activity",
+      "function_ast_sha256": "b2e2245c7d5dc98bf0d119f0180534164cce17ac9c693ab939888130683d2e7c",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_public_readonly_browser_needs_no_cookie_storage_or_authentication",
+      "function_ast_sha256": "070dddd66f82f77bf7e0615a082e822a04c9bf93f01d4f89e4033a1ede397024",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_browser_capability_requires_supported_process_boundary",
+      "function_ast_sha256": "1e8a762b279f441963219e7546f4f546fde557bd7c32bb3099f1f50b94617435",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_connection_nominated_headers_are_not_fulfilled",
+      "function_ast_sha256": "5fa016eb2f3262b46ce3dce3a503f96c78c73272ecae3e158f1c9459eb6952f8",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_ambiguous_rules_and_typed_query_values_fail_closed",
+      "function_ast_sha256": "cfc38f1d86f3d5275400b2627ce8e36a652087254b7a0162e8a3135831c0664a",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_network.py::test_byte_reservations_exclude_other_in_flight_requests_and_release_on_failure",
+      "function_ast_sha256": "3e1d3ed370e014285c72cde0dd123a37cab66e0a5e8cc09711f8f6b2735136a8",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_embedded_source_frame_is_selected_without_reading_or_falling_back_to_host_shell",
+      "function_ast_sha256": "f8746c3abeb6944ab62d4e50c82c41f1758cda780d353a23491e7511f1aa6fd2",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_only_fixed_host_program_and_data_arguments_reach_private_world",
+      "function_ast_sha256": "3b7c1cdd25f241e3bed6f9ab6461ebc703a8d70b8e1fcd986df453abf2838e07",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_dom_needs_fresh_successful_main_document_acquisition",
+      "function_ast_sha256": "5e906bf5b536b93dc2473966d1e3b5fd30db5ff6796a7f40774c04991a352fdd",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_cancel_source_error_and_cdp_exceptions_do_not_leak_page_data",
+      "function_ast_sha256": "ce7e0d4e80e01458e234b55be3867d92ecf71beb8b0d9c5626bb38e76cea2679",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_replaced_document_and_wrong_control_invalidate_one_use_handles",
+      "function_ast_sha256": "c11aa7d4048974f3e491348f072db66c3af03a508b9978eca37c390eeb6dfb9b",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_document_change_while_receiving_a_read_discards_the_observation",
+      "function_ast_sha256": "c48ecdde64d22705ccec09275ed87aa306f09bf3cd44f389bcb5b384920b3199",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_dynamic_selector_script_or_arbitrary_operation_is_rejected_before_cdp",
+      "function_ast_sha256": "a78e2c65a98e93542e79953fa965a68a87dbaa9cab914f269e81b837e142a1ee",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_navigation_during_world_creation_never_invokes_a_control_in_the_new_document",
+      "function_ast_sha256": "79ef9a9887a56a726076eab8859fa98e5e344ef3e25652a1933597daba4f58c5",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_browser_without_unique_context_identity_fails_instead_of_reusing_numeric_ids",
+      "function_ast_sha256": "2faaca19760a93bfb614047b4df0320399f6a33cf7daae7e90f7e0c9881b73f3",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_readiness_wait_returns_only_fixed_status_and_requires_interactive_login_authority",
+      "function_ast_sha256": "e8862c2e7272150f5ee9467bb7b5bf76233d3fb3cc3ec404f6e13cb4b69d19d8",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_dom.py::test_loading_document_can_wait_but_completed_unproved_document_cannot",
+      "function_ast_sha256": "3faa386243a34a53d07ee6ec3bf21eb204fa3a5d1362b7636c974b5d1b7757be",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_secrets.py::test_raw_embedded_and_common_encoded_session_values_never_leave_guard",
+      "function_ast_sha256": "9b912654e2592a5c9a0ff16735b10cdacec492f24ed75997f4a7c31679b95090",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_secrets.py::test_split_scalar_values_and_deleted_or_rotated_credentials_remain_protected",
+      "function_ast_sha256": "229d2cdd7d6586caf1e29680c0eaf909c554101f2d5a0bd95be01d60cddca857",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_secrets.py::test_authorization_csrf_and_set_cookie_values_are_retained_without_headers_in_output",
+      "function_ast_sha256": "a252a1b1f1967fb6c127b1c899cd03b95f7565794f57b1405bfa3e2dcb8ca389",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_secrets.py::test_local_storage_json_authentication_leaf_and_raw_value_are_protected_but_public_cache_is_not_reclassified",
+      "function_ast_sha256": "bb42ae121fa39450da677e732ada53c30bde2043d0f61fdf97ee825408bb71c2",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_secrets.py::test_malformed_or_excess_storage_has_only_fixed_errors",
+      "function_ast_sha256": "8e27fc3bf4074ce911a4474c92ca6b7f23bbd8fbbbee84efd3e0f7489f5685b1",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_secrets.py::test_secret_budget_and_close_prevent_unbounded_or_late_exports",
+      "function_ast_sha256": "57694efca353dee2ab8ea92002560048cbcd0764576ae454cddc5fe2f092a1cf",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_connect.py::test_traced_pre_request_failure_retries_once_with_same_target_sni_and_exact_post",
+      "function_ast_sha256": "46644c1499e82cb33dc362ccaf0b0ed7ef0bd4b9fed4e845b6ac63d6e53f2043",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_connect.py::test_uncertain_sent_verified_or_read_failures_never_replay_the_request",
+      "function_ast_sha256": "812ae49f1f2f3f70e7987dbf0d1b784817bdb826ac28c89a742bbf8395313386",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_connect.py::test_reconnect_cannot_extend_budget_cancel_or_released_custody",
+      "function_ast_sha256": "25761018957f55c3e5b4a20e4659d733ec76ed540f6410afc5f2373fd92d28db",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_connect.py::test_single_resource_budget_cannot_abort_the_whole_browser_or_open_a_second_connection",
+      "function_ast_sha256": "b7e7434ddc9fc1b773d9a6c14af08c239dcf473f715512aa5805c1fc5efa41e0",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_latest_attempt_is_required_and_old_documents_or_late_queries_cannot_complete_it",
+      "function_ast_sha256": "69cc64ef377a8dbf7ce08fb0f5e6017a4341901c1654d911244c2ed98aefd68c",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_query_path_attempts_revoke_old_success_before_parameter_authorization",
+      "function_ast_sha256": "753a9fbf0b69e0ea5aa12eaaecf765e49c2c4b9d7d1c6b2d77f4f84223caa63c",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_requirements_are_exact_same_origin_queries_in_the_source_frame",
+      "function_ast_sha256": "c404e8871591b7da8437420bfb4598883efdedc592e2af7334cfcb7def964da4",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_new_requirement_needs_versioned_capability_and_old_permission_bytes_remain_compatible",
+      "function_ast_sha256": "cf73952041485a4c29e7897e6fce42363fcc61330af462279f87261aab0c2592",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_public_static_cache_token_grammar_does_not_need_arbitrary_query_parameters",
+      "function_ast_sha256": "29fef3faddf3560e41d1bb621d9014dec2b6176664905445a0b7e26f0bfce298",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_public_cache_token_rejects_named_fields_escapes_extra_parameters_and_unbounded_values",
+      "function_ast_sha256": "b8a5bcfca74ca17be6ca55314d418b3f0fec5d7e225d69d7aec61e499ea549fe",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_static_cache_tokens_cannot_expand_authenticated_document_or_query_operations",
+      "function_ast_sha256": "cf51ee2e4e7fd7ff36ef37ca191c03cd47201ee0eb1a506dc03225154991217e",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_static_cache_token_requires_its_capability_before_installation",
+      "function_ast_sha256": "8aa247c58ca830e1fa26a78b3f693a8cc90e62cc33e6b13decf6ccdbcf704330",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_legacy_json_mime_still_checks_the_entire_signed_json_body",
+      "function_ast_sha256": "6171f15308d80cf26ee2b240b8e44a5ceff4dcbaa65f8a342157a59af0235dec",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_empty_form_without_content_type_is_empty_but_mandatory_values_still_cannot_be_omitted",
+      "function_ast_sha256": "09788968ec75639b9d0f23013ede86b1175c91ae89264b8448c745f3a411addb",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_alternate_json_content_type_cannot_be_used_for_forms_or_without_its_capability",
+      "function_ast_sha256": "e85fd8fb9f0b3e6e9ce553c6f1dc21fc4a2e5748c6555c694de54e3b026109db",
+      "decision": "reviewed_pure_memory_or_mock_transport",
+      "note": "No native browser or real network/session access. Bounded synthetic literals, mocked HTTP/CDP and local state validation only."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_context_blocks_service_workers_and_downloads_and_installs_routes_before_page",
+      "function_ast_sha256": "8a2ab99ce81f5b6a5ca3e0d7ee5320dbc9d346ae4ac27e3b9d71e930ed56ae7c",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_popup_first_request_and_service_worker_are_rejected_before_headers_or_transport",
+      "function_ast_sha256": "60900312e31835c2734217ce931514178b5c25bfdd4c99f5f32e57f08fae3663",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_only_host_response_is_fulfilled_preserving_duplicate_cookie_boundaries",
+      "function_ast_sha256": "d9f5a64613d3427e178c7d8fb1e18fa551e077bbafcb3dc8bb3cf39d8e294c59",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_document_sandbox_is_an_additional_policy_and_does_not_replace_source_restrictions",
+      "function_ast_sha256": "07459376e4d424defaaf99c8dd38702445c148bb8e39d188316a912832f05020",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_cancellation_during_https_discards_late_response_without_fulfillment",
+      "function_ast_sha256": "5fb018eaddc4ab0db00979a2b83bf3d503451a90e2e2e7d0f3aa466744004072",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_queue_is_bounded_and_transport_concurrency_never_exceeds_four",
+      "function_ast_sha256": "5b486b014e1e47287b37afbcd4635f0a16ce222c1c88c7979be81e85aa8162ea",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_background_channels_are_closed_without_connecting_upstream",
+      "function_ast_sha256": "862d24d03a1300a15fa4585871a31b3ff0a7f046d9bbee3efb5a4214046cded3",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_file_chooser_is_intercepted_without_setting_files_or_returning_a_handle",
+      "function_ast_sha256": "7352b6f752f754f052c4ef1ac2ca472dd9eaea43c7f293aee6b2bf9f265a492e",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_context_failure_and_failed_close_are_explicit_and_redacted",
+      "function_ast_sha256": "19c373c5b800edf494f4031e9455f9c07ac13843c0b1556090534b6e9661d31d",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_undeclared_storage_and_cancelled_run_never_create_a_context",
+      "function_ast_sha256": "836a198859c4de00ec6058cfbdc8105129ee7190806a3ee54b54ddc6e195ea0a",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_one_shot_container_document_and_sibling_frames_never_reach_upstream",
+      "function_ast_sha256": "7321282157a8894de9d7d5eff97b850fc7efcc73a73c5b188e81ec2c0fcc02d3",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_routes.py::test_container_or_source_frame_replacement_invalidates_reading",
+      "function_ast_sha256": "af66dea55b513c67cd00ed9d505d97c6720687e79feaf5cc72ba7a62417a9ddd",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_queued_query_revokes_old_success_before_headers_or_transport_and_bad_attempt_cannot_restore_it",
+      "function_ast_sha256": "a40a27620e6c5495e62921f0157c9195a2d82faa0403bfe671532f1490cc593c",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_responses.py::test_route_completion_after_source_navigation_never_satisfies_a_new_document",
+      "function_ast_sha256": "8fe7448720374ffaa85e84d37fa8b93bacbc57b6d721b4d5943ba0535136fc65",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_container.py::test_container_is_distinct_origin_same_site_static_and_never_allows_escape",
+      "function_ast_sha256": "d31201562a1ba64810ba847e8e9e6509cccde253fa97b13833c0473dfcee0b5a",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_container.py::test_container_rejects_missing_main_document_or_unrepresentable_host",
+      "function_ast_sha256": "a4b92be41871cef04dc13152a9afcac53a27aa8fe425de1edfebbafc006dea2a",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_process.py::test_navigation_uses_fixed_signed_page_and_validated_parameters",
+      "function_ast_sha256": "4104cc440a296ee1f9b26237c2cce7802e0f7de91e7339364c8bcc542b3da1a0",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_process.py::test_launch_settings_have_no_profile_or_proxy_escape",
+      "function_ast_sha256": "5bf2bbd9fa0b14203363c170e8c1a3cd5fcdc719fce58b250471e0855d9cd340",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_host_rebuilds_value_and_source_returns_against_independent_expected_values",
+      "function_ast_sha256": "eadf741fefa4f05875f85310235f4730b6b8ba8d0946674cfea401cf41375b09",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_all_unknown_returns_keep_labels_and_explicit_unavailable_instead_of_zero",
+      "function_ast_sha256": "51937c61d16df970127a35664b5118892fbe6bbea7d2e8effcc11ea256bff3d5",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_partial_duplicate_unknown_product_and_mislabelled_values_fail_whole_portfolio",
+      "function_ast_sha256": "1c4e38d9f820364fb7faec423cae7d6ed908a11e2898585bba267b59c0bf7a98",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_last_two_rounds_identity_document_and_post_read_barriers_cannot_be_ignored",
+      "function_ast_sha256": "a12062a618582637ef86669258d67bf74c56b6c1cca117662b34102ec12fb47c",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_empty_requires_count_marker_zero_total_and_explicit_signed_permission",
+      "function_ast_sha256": "64be311b2424d68c8628d5af1459894fa312b79cbe23c7c2d2a9a792d7c81bc8",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_masked_identity_does_not_become_stable_and_weak_is_not_upgraded",
+      "function_ast_sha256": "f28d9e1a55433849431518795db19d1af942e0986956accb845a877a421cc2ab",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_guest_cannot_change_amounts_or_invent_unknown_quantity_price_or_cost",
+      "function_ast_sha256": "d63a590ce12d7dd2daa7ff16317d7fcf37cf9560a4a111f9aafc4a29525fb9cf",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_guest_cannot_upgrade_weak_identity_or_change_source_return_values_and_labels",
+      "function_ast_sha256": "15c06e4a0d5a51253adfc13a30cffe1eafe92b1ebee2783d1ebe016afc113626",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_cancel_and_timeout_stop_verification",
+      "function_ast_sha256": "20eaafb353456bfad31ef7e81eff721d373651954e74b27c6d4249bd3acfebdf",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_evidence.py::test_invalid_proof_or_missing_capability_is_rejected_before_execution",
+      "function_ast_sha256": "9f3dda6e1559a48460de61eb6d88b9d56f22e9f7445a208f507623c50ec34413",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Finite two-row financial proof with normal bounded verifier subprocess where used; catastrophic-regex and runtime fixture excluded."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_encrypted_custody_reuses_only_in_memory_state_and_excludes_backups",
+      "function_ast_sha256": "02e04325af5adfaf79c16fdb9039cdfa13b0e05d93630645d1e0894eaff72bcf",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_os_lock_prevents_overlapping_managers_and_separate_vault_handles",
+      "function_ast_sha256": "93286466360243ca697c11f093f4f2ac5fb8915d71a67b09e631314fb0d7c3aa",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_distinct_accounts_have_distinct_sessions_and_can_run_together",
+      "function_ast_sha256": "244e5a4783be5507ceb59f29c0e0c5ab8a1d6ce364b9ce4c5341bbc0b79d1d7f",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_forged_connection_or_grant_cannot_create_session_authority",
+      "function_ast_sha256": "cfc1e5642b300a0b0b1efa9e561c503f96844bc5efef8b1fa61c33c309cb7271",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_relogin_and_logout_invalidate_old_preview_generation_and_late_save",
+      "function_ast_sha256": "f56b067d7ace00a33440aef829476ce8bca0c3681d3fa40f7073c7bd68e34c85",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_invalidation_by_another_manager_rejects_a_running_session_refresh",
+      "function_ast_sha256": "0a552bd592fe879db7a9ce05041ee3414067cb14ec9c09b3166d76c8752a8e60",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_changed_authority_prevents_refresh_and_preserves_holdings",
+      "function_ast_sha256": "cb0337482ceeb5f94efbce2447b5729e317b02590189cc08be3c619755581f0a",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_purpose_changes_discard_saved_session_even_with_same_connection_id",
+      "function_ast_sha256": "3a489a224ec3f1d0ce6fa7486b210242528ff25605bcf0db698cb1e9f7e25947",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_caller_cannot_change_custody_outside_signed_method",
+      "function_ast_sha256": "610d9aa70dee3c090e6f36b2fa9ba31430c302f246bf34d2c3e22b9c048ab7c0",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_shutdown_cancels_all_and_does_not_release_lock_before_browser_dies",
+      "function_ast_sha256": "818467115cef89295a69af3ef2134495666ffe1e6c1b3dee01205e75a354d636",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_storage_rejects_foreign_and_malformed_state_without_token_diagnostics",
+      "function_ast_sha256": "b00bd63a963aaac4568f0d9cf4a1f2e067f027fd2c9fe98f1c407686eebe287f",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_storage_policy_requires_exact_https_origins",
+      "function_ast_sha256": "cc1501d59fa6567515d6f584267afd6b8ebc5be43ad0397becde521d6b4d9689",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_policy_is_immutable_and_cannot_expand_to_unrelated_cookie_domains",
+      "function_ast_sha256": "9acdb9cd93e4a8e501e8dde7a37a059d2037fa45c6a0a0a70c1f61019c316f28",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_noninteractive_missing_expired_or_unconfirmed_session_requires_login",
+      "function_ast_sha256": "e53859ed764ec7d3f7f795c2c302be4c93496f5f451d027c99d4fdbda8e32023",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_bounded_wait_and_cancel_prevent_open_or_storage_refresh",
+      "function_ast_sha256": "ec46dbaf786d6c6d1d98c93eaebbdfdab203a090a78f91f8d5ac5c31ccd694b5",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_sessions.py::test_browser_custody_requires_supported_process_boundary",
+      "function_ast_sha256": "7882f18469726a2b638421b5d48872316a62d79099cfacfc760d3eb0151f9962",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Fake routes/CDP, pure declaration/state validation or a fresh synthetic test-key vault. No real browser, external network, user credentials, registry writes or process-termination experiment."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_signed_wasm_broker_proof_and_commit_keep_session_private_and_rebind_new_identity",
+      "function_ast_sha256": "9a35238100d03ed425956c02e7807ee990a7dd3924fa52f689a85b105e7f2b6d",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_no_checkbox_or_cancel_never_persists_new_session_and_does_not_clear_holdings",
+      "function_ast_sha256": "a6847105efc3b238a577b1072ff73ddcd16f49d8025f5e4a6d81d74a67a92d8e",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_cookie_and_financial_writes_roll_back_together_then_preview_can_retry",
+      "function_ast_sha256": "27e1285aae148a28c72df613c36fffb8d4dafb3e78eb4cf4bfafbec6d70ea925",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_changed_authority_or_account_cannot_commit_staged_login_or_finances",
+      "function_ast_sha256": "0e3eaa2cfd42748e29ea571c6952bf140c709ec8242ad6bc5fe5a65e6eddf006",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_unchecked_browser_actions_rejected_and_failed_close_retains_lease",
+      "function_ast_sha256": "c941badf67b14a6dcb8cfdf88260983298a319fd724e264e6532c931722bd66c",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_logout_requires_revision_and_preserves_finances_while_pausing_plan",
+      "function_ast_sha256": "83f1f068d9689ad519e573f6fa762f3943bc8ad26909ca7b6076940a1caf31b4",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_non_browser_authorization_serialization_keeps_existing_grants_compatible",
+      "function_ast_sha256": "fd32cdfce5ccaa012ddb0df0ff8b81514e04dc04588eba67737073bea2111043",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_repeated_read_reuses_confirmed_cookie_but_invalidates_earlier_staged_preview",
+      "function_ast_sha256": "b43087cdc28de1043eb4863c50bc768ddf8c35fc2654ad7a162d12508001ccfd",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_staged_material_cleared_by_expiry_shutdown_and_cancel_after_verification",
+      "function_ast_sha256": "eddecbc330b4b5fd3fb226b0bd7ea6a598b6b259eb073cb3fb60ed036ae0c04a",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_disconnect_and_shared_platform_data_cleanup_remove_staged_and_saved_login",
+      "function_ast_sha256": "aee52e889752015082987dd2664647c434f83e0bdc0f91b1861918f56912437d",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_failed_independent_proof_keeps_old_session_and_finances_without_new_stage",
+      "function_ast_sha256": "ea5b93848033530224ed6839851359fcb61102dad47f5ca2b8f59086820328d5",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_login_expiry_during_automatic_read_pauses_and_forgets_session_but_keeps_finances",
+      "function_ast_sha256": "84d44ac0e61ae39ef43e4c40fa7cdb4f7c13a345af19ca7872fa46595d89e440",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_public_browser_needs_no_cookie_consent_and_still_uses_the_same_commit_guards",
+      "function_ast_sha256": "a8235d3897e4a73d73778c3499780395b9eb21c676e803383b004cb2e85e0f7c",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_browser_endpoint_commit_consent_and_logout_use_generic_routes",
+      "function_ast_sha256": "83832bdef8de941b7003f3fdb46a08d3ef3d958c7c1efa4cc46f49a2cef364b0",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_driver_rejects_operations_outside_fixed_grant_before_opening_any_browser",
+      "function_ast_sha256": "b08367621e56204574b711d98c44764e6ac91d682ffb0faead36a90dc76ea525",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_browser_service.py::test_manager_expiry_clears_private_stage_even_without_a_new_preview",
+      "function_ast_sha256": "dfbe307f07387fb60a182aae5d72103711325ed7ada2277eba377c6a77e4b1e1",
+      "decision": "reviewed_ordinary_synthetic",
+      "note": "Normal signed finite Wasm sequence and mocked SyntheticWorker, plus synthetic vault and independent verifier. No native browser or actual authentication dialog. Only ephemeral test signing key."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_package_declarations_are_deterministic_and_used_by_the_development_web_method",
+      "function_ast_sha256": "2238a721021b1440ccdc166abd6b150fbe10208f8dd7b87be06ccfac4577d00d",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_package_proof_matches_frozen_baseline_with_fixed_amounts_and_unknown_quantity_cost",
+      "function_ast_sha256": "81ee4bede9cf29afa99cf8354aa8e5e24d2775d69aae64044fa28b62c9fe10fe",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_partial_unsupported_duplicate_or_changed_financial_lines_fail_in_both_readers",
+      "function_ast_sha256": "77a8765f8fc2569bf16646aa30bec2ab2e9a7fb94950f51ea31c22ef55d932d3",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_name_and_code_must_share_one_visible_line",
+      "function_ast_sha256": "5d86114e6cf3906a321c41351fe0d4dd0ad8f3d06536896ec2389ca4610a4c4f",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_unknown_returns_fullwidth_labels_and_whitespace_preserve_old_meaning",
+      "function_ast_sha256": "cef1ea6e947b3d6188d7a5849843cb228f7ad3bf2dbbdf18465946f029cf1d36",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_original_thousand_row_limit_is_preserved_in_the_bounded_independent_verifier",
+      "function_ast_sha256": "a87a66b17a8d57bdf0aa48819585811ab94b4a06f3933c67337f6f0eb8382991",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    },
+    {
+      "node": "tests/test_connector_v3_licaitong_web_source.py::test_guest_cannot_upgrade_nickname_invent_cost_or_replace_page_header_with_inventory_sum",
+      "function_ast_sha256": "01993b0a5d3e9b7c349e01e9b03ea9667cc25f908827357de589fbb7dacd94a3",
+      "decision": "reviewed_finite_financial_proof",
+      "note": "Synthetic proof compared to retained financial baseline; local files and normal bounded verifier only. Thousand-row legitimate bound is finite. No site/Edge/login access."
+    }
+  ],
+  "excluded_special_cases": {
+    "tests/test_connector_v3_browser_connect.py::test_real_proxy_tls_recovery_keeps_sni_certificate_validation_and_sends_post_once": "Local TLS/proxy integration remains deferred; no live proxy/certificate changes in this supplement.",
+    "tests/test_connector_v3_browser_responses.py::test_actual_source_query_controls_readiness_without_exporting_any_response_body": "Actual opt-in Edge fixture deferred.",
+    "tests/test_connector_v3_browser_evidence.py::test_publisher_regex_runs_under_verifier_process_deadline": "Catastrophic-regex resource probe deferred under the user constraint.",
+    "tests/test_connector_v3_browser_evidence.py::test_runtime_adds_private_monotonic_acquisition_metadata_instead_of_trusting_observation_data": "Foundation runtime helper usage remains outside this supplement.",
+    "tests/test_connector_v3_browser_sessions.py::test_os_releases_session_lock_after_worker_crash": "Explicit terminate/kill crash experiment deferred.",
+    "tests/test_connector_v3_browser_service.py::test_actual_bounded_edge_signed_wasm_service_preview_commit_and_automatic_reuse": "Actual Edge fixture deferred.",
+    "tests/test_connector_v3_licaitong_web_source.py::test_actual_dom_selectors_and_private_query_gate_feed_the_same_independent_proof": "Actual opt-in DOM/source fixture deferred."
+  },
+  "normal_123_selection_unchanged": true,
+  "real_credentials_used": false,
+  "real_network_or_native_sources_opened": false,
+  "new_offensive_experiments": false,
+  "p7_06_verified": false,
+  "source_program_commit": "400589392b0c15a645b91c19c29b53e26b2fb50e",
+  "review_revision": 2,
+  "initial_pure_cases": 61,
+  "ephemeral_test_signing_only": true,
+  "official_signing_keys_accessed": false
+}

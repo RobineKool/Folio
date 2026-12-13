@@ -1,0 +1,108 @@
+dialog.modal.wide.import-review-dialog {
+  width: min(840px, calc((100vw - 42px) / var(--uz, 1)));
+}
+
+.import-review-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 16px 18px;
+  border: 1px solid #658cd34d;
+  border-inline-start: 3px solid #63d9ec;
+  background: linear-gradient(105deg, #4388cc26, #527ece0a);
+}
+.import-review-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #8ee9f3;
+  background: #5ebadb18;
+  border: 1px solid #70cce03d;
+}
+dialog.modal .import-review-account h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+dialog.modal .import-review-account p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #b9cce7;
+  overflow-wrap: anywhere;
+}
+.import-review-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 3px 9px;
+  border: 1px solid #73d6e64d;
+  border-radius: 20px;
+  color: #a5edf4;
+  background: #63bbd510;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.import-review-list { margin-block: 16px; }
+.import-review-list-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.import-review-list-head span { color: #b9cce7; font-size: 12px; }
+.import-review-table { overflow-wrap: anywhere; }
+.import-review-mobile-label { display: none; }
+
+@media (max-width: 600px) {
+  .import-review-summary { grid-template-columns: auto minmax(0, 1fr); padding: 12px; gap: 8px 10px; }
+  .import-review-icon { width: 32px; height: 32px; }
+  .import-review-state { grid-column: 2; }
+  dialog.modal .import-review-table { max-height: none; }
+  .import-review-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  dialog.modal .import-review-table table,
+  .import-review-table tbody { display: block; width: 100%; min-width: 0; }
+  .import-review-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "asset risk" "type type" "quantity value";
+    gap: 4px 10px;
+    padding: 12px 10px;
+    border-top: 1px solid #7397d347;
+  }
+  dialog.modal .import-review-table td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+  }
+  .import-review-asset { grid-area: asset; }
+  .import-review-type { grid-area: type; color: #b9cce7; font-size: 12px; }
+  .import-review-risk { grid-area: risk; justify-self: end; }
+  .import-review-mobile-label { display: block; margin-top: 5px; font-size: 11px; color: #b9cce7; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .import-review-summary { animation: import-review-enter 200ms ease-out; }
+  .import-review-state svg > *,
+  .toast-ok .toast-ico svg path,
+  .toast > .lucide-check > * { animation: import-check-draw 300ms ease-out; }
+}
+@keyframes import-review-enter {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes import-check-draw {
+  from { stroke-dasharray: 28; stroke-dashoffset: 28; }
+  to { stroke-dasharray: 28; stroke-dashoffset: 0; }
+}

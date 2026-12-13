@@ -1,0 +1,19 @@
+[package]
+name = "folio-connector-example"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "connector.rs"
+
+[dependencies]
+folio-connector-sdk = { path = "../../sdk" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true

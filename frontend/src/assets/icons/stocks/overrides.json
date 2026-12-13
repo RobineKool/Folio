@@ -1,0 +1,176 @@
+{
+  "APTV": {
+    "text_only": true
+  },
+  "ASX": {
+    "source": "https://logoapi.sh/aseglobal.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "B": {
+    "source": "https://logoapi.sh/barrick.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "BEKE": {
+    "source": "https://logoapi.sh/ke.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "BN": {
+    "source": "https://logoapi.sh/brookfield.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "BNS": {
+    "source": "https://logoapi.sh/scotiabank.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "BRK.A": {
+    "source": "https://upload.wikimedia.org/wikipedia/commons/2/23/Berkshire_Hathaway.svg",
+    "note": "Replaces an invisible or unsuitable thumbnail after visual review; issuer artwork.",
+    "license": "Public domain (PD-textlogo); trademark retained",
+    "attribution": "https://commons.wikimedia.org/wiki/File:Berkshire_Hathaway.svg"
+  },
+  "BRK.B": {
+    "source": "https://upload.wikimedia.org/wikipedia/commons/2/23/Berkshire_Hathaway.svg",
+    "note": "Replaces an invisible or unsuitable thumbnail after visual review; issuer artwork.",
+    "license": "Public domain (PD-textlogo); trademark retained",
+    "attribution": "https://commons.wikimedia.org/wiki/File:Berkshire_Hathaway.svg"
+  },
+  "CBOE": {
+    "source": "https://logoapi.sh/cboe.com.svg",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "CCEP": {
+    "source": "https://logoapi.sh/cocacolaep.com.svg",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "CDNS": {
+    "text_only": true
+  },
+  "CHD": {
+    "text_only": true
+  },
+  "CRH": {
+    "text_only": true
+  },
+  "DLTR": {
+    "text_only": true
+  },
+  "DOC": {
+    "text_only": true
+  },
+  "DVN": {
+    "text_only": true
+  },
+  "FE": {
+    "text_only": true
+  },
+  "FER": {
+    "source": "https://logoapi.sh/ferrovial.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "FIS": {
+    "source": "https://logoapi.sh/fisglobal.com.svg",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "GDS": {
+    "source": "https://logoapi.sh/gds-services.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "GFL": {
+    "source": "https://logoapi.sh/gflenv.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "KHC": {
+    "source": "https://logoapi.sh/kraftheinz.com.svg",
+    "note": "Kraft Heinz issuer domain."
+  },
+  "LITE": {
+    "source": "https://logoapi.sh/lumentum.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "LVMUY": {
+    "source": "https://logoapi.sh/lvmh.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "MAR": {
+    "source": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Marriott_International.svg",
+    "license": "Public domain; trademark retained",
+    "attribution": "https://commons.wikimedia.org/wiki/File:Marriott_International.svg",
+    "note": "Corporate wordmark replaces unsuitable site thumbnail."
+  },
+  "MUFG": {
+    "source": "https://logoapi.sh/mufg.jp",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "NCLH": {
+    "source": "https://logoapi.sh/nclhltd.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "NSRGY": {
+    "source": "https://logoapi.sh/nestle.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "NTES": {
+    "text_only": true
+  },
+  "P": {
+    "source": "https://logoapi.sh/everpuredata.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "PBR.A": {
+    "source": "https://logoapi.sh/ticker/PBR.svg",
+    "note": "Same issuer as PBR; preferred share class."
+  },
+  "PCG": {
+    "source": "https://logoapi.sh/pge.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "PDD": {
+    "source": "https://logoapi.sh/pinduoduo.com.svg",
+    "note": "PDD Holdings operating brand Pinduoduo website favicon."
+  },
+  "RACE": {
+    "source": "https://logoapi.sh/ferrari.com.svg",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "RELX": {
+    "source": "https://logoapi.sh/relx.com.svg",
+    "note": "RELX issuer domain."
+  },
+  "RHHBY": {
+    "source": "https://logoapi.sh/roche.com.svg",
+    "note": "Roche issuer domain; US OTC ADR."
+  },
+  "RKLB": {
+    "source": "https://logoapi.sh/rocketlabcorp.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "SLF": {
+    "text_only": true
+  },
+  "SPOT": {
+    "source": "https://logoapi.sh/spotify.com.svg",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "STM": {
+    "source": "https://logoapi.sh/st.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "TIGR": {
+    "source": "https://logoapi.sh/itiger.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "VYLR": {
+    "text_only": true
+  },
+  "WEC": {
+    "source": "https://logoapi.sh/wecenergygroup.com",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  },
+  "WMB": {
+    "text_only": true
+  },
+  "WPM": {
+    "source": "https://logoapi.sh/wheatonpm.com.svg",
+    "note": "Issuer domain resolves a missing or unsuitable ticker endpoint."
+  }
+}

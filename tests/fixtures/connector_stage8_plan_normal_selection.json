@@ -1,0 +1,826 @@
+{
+  "schema": 1,
+  "date": "2026-11-01",
+  "purpose": "Current PLAN reviewed ordinary source subset. Collection is not execution or P7-06 acceptance.",
+  "program_source_commit": "e3a37d6b81618a89209680d0598045d5668cc0fa",
+  "peer_equivalent_commit": "b112f194a79cf773a2446f4b3d690d33f0c1d06e",
+  "source_review_head": "5c7cec273a74411ddd7909b540a0b558e0bf006e",
+  "parent_selection": "tests/fixtures/connector_stage8_tree_normal_selection.json",
+  "parent_sha256": "ef7968050f1d16d2516a5d0da1ffbd684ccd5d158d8549659ba64eb7fc307798",
+  "changed_and_added_modules_reviewed": {
+    "tests/test_connector_v3_desktop_service.py": "Synthetic desktop stand-ins: manual-only schedules, old plan startup/tick/queued pause and unchanged financial state; no native actions.",
+    "tests/test_connector_v3_mail.py": "Existing mocked mail scheduling now asserts one-minute due time and success; no real mailbox.",
+    "tests/test_connector_pdf_password_save.py": "Prior assertion-only correction selects public connection by ID instead of unordered row position.",
+    "tests/test_connector_http_reason.py": "Four ordinary test functions / ten parameters: synthetic fixed transport labels, worker serialization, whitelist rejection, service/history message; no external requests or native actions."
+  },
+  "files": [
+    "tests/test_adapter_cleanup.py",
+    "tests/test_adapter_compatibility.py",
+    "tests/test_adapter_gateway.py",
+    "tests/test_adapter_native_gates.py",
+    "tests/test_adapter_transport.py",
+    "tests/test_adapters_v2.py",
+    "tests/test_amount_allocation.py",
+    "tests/test_api_connectors.py",
+    "tests/test_asset_visibility.py",
+    "tests/test_backup.py",
+    "tests/test_binance_clock.py",
+    "tests/test_binance_network.py",
+    "tests/test_browser_return.py",
+    "tests/test_bybit_accounts.py",
+    "tests/test_bybit_release_build.py",
+    "tests/test_bybit_timing.py",
+    "tests/test_certificate_mail.py",
+    "tests/test_connection_removal.py",
+    "tests/test_connector_baseline.py",
+    "tests/test_connector_cost_projection.py",
+    "tests/test_connector_lab_freeze.py",
+    "tests/test_connector_lab_sources.py",
+    "tests/test_connector_migration_choices.py",
+    "tests/test_connector_migration_coverage.py",
+    "tests/test_connector_migration_families.py",
+    "tests/test_connector_migration_partition_audit.py",
+    "tests/test_connector_migration_removal.py",
+    "tests/test_connector_migration_tasks.py",
+    "tests/test_connector_migration_temporal.py",
+    "tests/test_connector_migration_unknown_history.py",
+    "tests/test_connector_partitions.py",
+    "tests/test_connector_release_resources.py",
+    "tests/test_connector_v3_acceptance.py",
+    "tests/test_connector_v3_api_credentials.py",
+    "tests/test_connector_v3_baselines.py",
+    "tests/test_connector_v3_binance.py",
+    "tests/test_connector_v3_binance_activities.py",
+    "tests/test_connector_v3_binance_baseline.py",
+    "tests/test_connector_v3_binance_cost_history.py",
+    "tests/test_connector_v3_binance_migration.py",
+    "tests/test_connector_v3_binance_stocks.py",
+    "tests/test_connector_v3_bundled.py",
+    "tests/test_connector_v3_bybit.py",
+    "tests/test_connector_v3_checkpoints.py",
+    "tests/test_connector_v3_cost_carry.py",
+    "tests/test_connector_v3_cost_pools.py",
+    "tests/test_connector_v3_coverage.py",
+    "tests/test_connector_v3_desktop.py",
+    "tests/test_connector_v3_desktop_evidence.py",
+    "tests/test_connector_v3_desktop_service.py",
+    "tests/test_connector_v3_http.py",
+    "tests/test_connector_v3_http_accrual.py",
+    "tests/test_connector_v3_http_activity.py",
+    "tests/test_connector_v3_http_activity_pages.py",
+    "tests/test_connector_v3_http_activity_split.py",
+    "tests/test_connector_v3_http_activity_transforms.py",
+    "tests/test_connector_v3_http_clock_pacing.py",
+    "tests/test_connector_v3_http_clock_service.py",
+    "tests/test_connector_v3_http_evidence.py",
+    "tests/test_connector_v3_http_external_clock.py",
+    "tests/test_connector_v3_http_numbered_pages.py",
+    "tests/test_connector_v3_http_quantity_service.py",
+    "tests/test_connector_v3_http_quantity_sources.py",
+    "tests/test_connector_v3_http_structure.py",
+    "tests/test_connector_v3_instrument_coverage.py",
+    "tests/test_connector_v3_instrument_service.py",
+    "tests/test_connector_v3_instruments.py",
+    "tests/test_connector_v3_integration.py",
+    "tests/test_connector_v3_licaitong.py",
+    "tests/test_connector_v3_licaitong_migration.py",
+    "tests/test_connector_v3_licaitong_web.py",
+    "tests/test_connector_v3_lifecycle_recovery.py",
+    "tests/test_connector_v3_mail.py",
+    "tests/test_connector_v3_manual.py",
+    "tests/test_connector_v3_migration.py",
+    "tests/test_connector_v3_paged_evidence.py",
+    "tests/test_connector_v3_pooled_temporal.py",
+    "tests/test_connector_v3_position_quotes.py",
+    "tests/test_connector_v3_position_reconstruction.py",
+    "tests/test_connector_v3_positions_evidence.py",
+    "tests/test_connector_v3_representation_service.py",
+    "tests/test_connector_v3_representations.py",
+    "tests/test_connector_v3_scaffold.py",
+    "tests/test_connector_v3_sdk_api.py",
+    "tests/test_connector_v3_sdk_compare.py",
+    "tests/test_connector_v3_sdk_diagnostics.py",
+    "tests/test_connector_v3_sdk_surfaces.py",
+    "tests/test_connector_v3_service.py",
+    "tests/test_connector_v3_text_evidence.py",
+    "tests/test_connector_v3_usmart.py",
+    "tests/test_connector_v3_usmart_statement.py",
+    "tests/test_connector_v3_valuation.py",
+    "tests/test_connector_v3_visibility.py",
+    "tests/test_cost_automation.py",
+    "tests/test_desktop_feedback.py",
+    "tests/test_earn_receipts.py",
+    "tests/test_finance.py",
+    "tests/test_historical_costs.py",
+    "tests/test_holding_pnl.py",
+    "tests/test_import_management.py",
+    "tests/test_installation.py",
+    "tests/test_launcher.py",
+    "tests/test_legacy_archive_compatibility.py",
+    "tests/test_legacy_entry_retirement.py",
+    "tests/test_legacy_package_fixtures.py",
+    "tests/test_licaitong.py",
+    "tests/test_licaitong_web.py",
+    "tests/test_market_upgrade.py",
+    "tests/test_microsoft.py",
+    "tests/test_pooled_cost_transactions.py",
+    "tests/test_pooled_costs.py",
+    "tests/test_profit_overrides.py",
+    "tests/test_public_market_isolation.py",
+    "tests/test_reported_returns.py",
+    "tests/test_scheduler_v3_only.py",
+    "tests/test_shared_core_services.py",
+    "tests/test_sync_history.py",
+    "tests/test_sync_privacy.py",
+    "tests/test_tags.py",
+    "tests/test_usmart_desktop.py",
+    "tests/test_usmart_desktop_cash_reader.py",
+    "tests/test_usmart_desktop_split.py",
+    "tests/test_usmart_rounding.py",
+    "tests/test_binance_wallet_followup.py",
+    "tests/test_holding_source_labels.py",
+    "tests/test_connector_representation_declarations.py",
+    "tests/test_connector_desktop_readiness.py",
+    "tests/test_connector_desktop_provider_diagnostic.py",
+    "tests/test_connector_desktop_scan_retry.py",
+    "tests/test_connector_pdf_password_save.py",
+    "tests/test_empty_account_removal.py",
+    "tests/test_connector_http_reason.py"
+  ],
+  "module_top_level_test_function_counts": {
+    "tests/test_adapter_cleanup.py": 12,
+    "tests/test_adapter_compatibility.py": 3,
+    "tests/test_adapter_gateway.py": 18,
+    "tests/test_adapter_native_gates.py": 3,
+    "tests/test_adapter_transport.py": 9,
+    "tests/test_adapters_v2.py": 6,
+    "tests/test_amount_allocation.py": 6,
+    "tests/test_api_connectors.py": 11,
+    "tests/test_asset_visibility.py": 9,
+    "tests/test_backup.py": 2,
+    "tests/test_binance_clock.py": 5,
+    "tests/test_binance_network.py": 8,
+    "tests/test_browser_return.py": 14,
+    "tests/test_bybit_accounts.py": 21,
+    "tests/test_bybit_release_build.py": 1,
+    "tests/test_bybit_timing.py": 9,
+    "tests/test_certificate_mail.py": 8,
+    "tests/test_connection_removal.py": 14,
+    "tests/test_connector_baseline.py": 2,
+    "tests/test_connector_cost_projection.py": 5,
+    "tests/test_connector_lab_freeze.py": 4,
+    "tests/test_connector_lab_sources.py": 6,
+    "tests/test_connector_migration_choices.py": 11,
+    "tests/test_connector_migration_coverage.py": 6,
+    "tests/test_connector_migration_families.py": 13,
+    "tests/test_connector_migration_partition_audit.py": 16,
+    "tests/test_connector_migration_removal.py": 16,
+    "tests/test_connector_migration_tasks.py": 9,
+    "tests/test_connector_migration_temporal.py": 8,
+    "tests/test_connector_migration_unknown_history.py": 4,
+    "tests/test_connector_partitions.py": 15,
+    "tests/test_connector_release_resources.py": 5,
+    "tests/test_connector_v3_acceptance.py": 11,
+    "tests/test_connector_v3_api_credentials.py": 9,
+    "tests/test_connector_v3_baselines.py": 26,
+    "tests/test_connector_v3_binance.py": 16,
+    "tests/test_connector_v3_binance_activities.py": 6,
+    "tests/test_connector_v3_binance_baseline.py": 8,
+    "tests/test_connector_v3_binance_cost_history.py": 6,
+    "tests/test_connector_v3_binance_migration.py": 18,
+    "tests/test_connector_v3_binance_stocks.py": 6,
+    "tests/test_connector_v3_bundled.py": 4,
+    "tests/test_connector_v3_bybit.py": 10,
+    "tests/test_connector_v3_checkpoints.py": 5,
+    "tests/test_connector_v3_cost_carry.py": 7,
+    "tests/test_connector_v3_cost_pools.py": 21,
+    "tests/test_connector_v3_coverage.py": 6,
+    "tests/test_connector_v3_desktop.py": 14,
+    "tests/test_connector_v3_desktop_evidence.py": 9,
+    "tests/test_connector_v3_desktop_service.py": 8,
+    "tests/test_connector_v3_http.py": 19,
+    "tests/test_connector_v3_http_accrual.py": 7,
+    "tests/test_connector_v3_http_activity.py": 14,
+    "tests/test_connector_v3_http_activity_pages.py": 9,
+    "tests/test_connector_v3_http_activity_split.py": 6,
+    "tests/test_connector_v3_http_activity_transforms.py": 8,
+    "tests/test_connector_v3_http_clock_pacing.py": 2,
+    "tests/test_connector_v3_http_clock_service.py": 1,
+    "tests/test_connector_v3_http_evidence.py": 8,
+    "tests/test_connector_v3_http_external_clock.py": 23,
+    "tests/test_connector_v3_http_numbered_pages.py": 9,
+    "tests/test_connector_v3_http_quantity_service.py": 1,
+    "tests/test_connector_v3_http_quantity_sources.py": 13,
+    "tests/test_connector_v3_http_structure.py": 14,
+    "tests/test_connector_v3_instrument_coverage.py": 1,
+    "tests/test_connector_v3_instrument_service.py": 1,
+    "tests/test_connector_v3_instruments.py": 8,
+    "tests/test_connector_v3_integration.py": 4,
+    "tests/test_connector_v3_licaitong.py": 12,
+    "tests/test_connector_v3_licaitong_migration.py": 11,
+    "tests/test_connector_v3_licaitong_web.py": 12,
+    "tests/test_connector_v3_lifecycle_recovery.py": 3,
+    "tests/test_connector_v3_mail.py": 12,
+    "tests/test_connector_v3_manual.py": 9,
+    "tests/test_connector_v3_migration.py": 12,
+    "tests/test_connector_v3_paged_evidence.py": 12,
+    "tests/test_connector_v3_pooled_temporal.py": 7,
+    "tests/test_connector_v3_position_quotes.py": 7,
+    "tests/test_connector_v3_position_reconstruction.py": 15,
+    "tests/test_connector_v3_positions_evidence.py": 6,
+    "tests/test_connector_v3_representation_service.py": 2,
+    "tests/test_connector_v3_representations.py": 13,
+    "tests/test_connector_v3_scaffold.py": 5,
+    "tests/test_connector_v3_sdk_api.py": 5,
+    "tests/test_connector_v3_sdk_compare.py": 9,
+    "tests/test_connector_v3_sdk_diagnostics.py": 11,
+    "tests/test_connector_v3_sdk_surfaces.py": 3,
+    "tests/test_connector_v3_service.py": 23,
+    "tests/test_connector_v3_text_evidence.py": 7,
+    "tests/test_connector_v3_usmart.py": 20,
+    "tests/test_connector_v3_usmart_statement.py": 11,
+    "tests/test_connector_v3_valuation.py": 9,
+    "tests/test_connector_v3_visibility.py": 8,
+    "tests/test_cost_automation.py": 21,
+    "tests/test_desktop_feedback.py": 14,
+    "tests/test_earn_receipts.py": 7,
+    "tests/test_finance.py": 15,
+    "tests/test_historical_costs.py": 9,
+    "tests/test_holding_pnl.py": 3,
+    "tests/test_import_management.py": 18,
+    "tests/test_installation.py": 3,
+    "tests/test_launcher.py": 2,
+    "tests/test_legacy_archive_compatibility.py": 5,
+    "tests/test_legacy_entry_retirement.py": 13,
+    "tests/test_legacy_package_fixtures.py": 2,
+    "tests/test_licaitong.py": 12,
+    "tests/test_licaitong_web.py": 18,
+    "tests/test_market_upgrade.py": 21,
+    "tests/test_microsoft.py": 14,
+    "tests/test_pooled_cost_transactions.py": 3,
+    "tests/test_pooled_costs.py": 20,
+    "tests/test_profit_overrides.py": 5,
+    "tests/test_public_market_isolation.py": 3,
+    "tests/test_reported_returns.py": 8,
+    "tests/test_scheduler_v3_only.py": 4,
+    "tests/test_shared_core_services.py": 8,
+    "tests/test_sync_history.py": 2,
+    "tests/test_sync_privacy.py": 2,
+    "tests/test_tags.py": 6,
+    "tests/test_usmart_desktop.py": 22,
+    "tests/test_usmart_desktop_cash_reader.py": 8,
+    "tests/test_usmart_desktop_split.py": 8,
+    "tests/test_usmart_rounding.py": 4,
+    "tests/test_binance_wallet_followup.py": 4,
+    "tests/test_holding_source_labels.py": 2,
+    "tests/test_connector_representation_declarations.py": 3,
+    "tests/test_connector_desktop_readiness.py": 9,
+    "tests/test_connector_desktop_provider_diagnostic.py": 4,
+    "tests/test_connector_desktop_scan_retry.py": 6,
+    "tests/test_connector_pdf_password_save.py": 4,
+    "tests/test_empty_account_removal.py": 10,
+    "tests/test_connector_http_reason.py": 4
+  },
+  "module_sources": [
+    {
+      "path": "tests/test_adapter_cleanup.py",
+      "sha256": "89cece87e51c3cdffd8d9eb59f62e4e4552f66836395387d65ffc7d1cee1ca8b"
+    },
+    {
+      "path": "tests/test_adapter_compatibility.py",
+      "sha256": "d44b135e24bfa1699de1653d6c5e974a3e4836e512773d9f9d0d8015a0d65b07"
+    },
+    {
+      "path": "tests/test_adapter_gateway.py",
+      "sha256": "119a80b28821c3d025f6fb6b569ef45ad4ade5ab38f38b06ca8f95f254944b7b"
+    },
+    {
+      "path": "tests/test_adapter_native_gates.py",
+      "sha256": "4d16c214d53f349d5ff25d10a11d0791039d127dcefebaaa9403cdb16d044d42"
+    },
+    {
+      "path": "tests/test_adapter_transport.py",
+      "sha256": "93d4a3371dfb04b74d0180951aff74799998ebee87c201f2a224a08c9ecc8921"
+    },
+    {
+      "path": "tests/test_adapters_v2.py",
+      "sha256": "d6862da63f9ccfd4b5a3ba51a44a4b355f94a72ea2f67c1eae860b0703d87aba"
+    },
+    {
+      "path": "tests/test_amount_allocation.py",
+      "sha256": "bb756de03f340ea9e5a3569d24449a855e1caa442938d3996bc7625f225167ca"
+    },
+    {
+      "path": "tests/test_api_connectors.py",
+      "sha256": "0fed6e278ab94d14d82ab4a8f5394378597247eeaba2be15fb67ae6327593c67"
+    },
+    {
+      "path": "tests/test_asset_visibility.py",
+      "sha256": "6dab4b3b074c97a7fdfb5b21f1b3f37d0f50339675a499a296773584d452e1b0"
+    },
+    {
+      "path": "tests/test_backup.py",
+      "sha256": "53dd4896750a8bcf76e83b4a25d9a247c9979f978545c2ebf0fdb513174cc7d6"
+    },
+    {
+      "path": "tests/test_binance_clock.py",
+      "sha256": "32e8db841afc060df3664b4d6c860a2748ce30cef9075afa885f89e84df2fb50"
+    },
+    {
+      "path": "tests/test_binance_network.py",
+      "sha256": "64a887b6c4eed3ecf1813dc2fc57174ae13c6ab61fc96f68af2c280d1d0d0644"
+    },
+    {
+      "path": "tests/test_browser_return.py",
+      "sha256": "2bcfa1ec93a74fcc1bc60bbca44cd8808ee9d8747f18e907e32993827cfa51a1"
+    },
+    {
+      "path": "tests/test_bybit_accounts.py",
+      "sha256": "0b8eccfe055cd4c3983db7d5a23c04955bfd1d08c741a84115117087989c743f"
+    },
+    {
+      "path": "tests/test_bybit_release_build.py",
+      "sha256": "8c6e1fb4b613bf11673b7eed17792099bd0c39506be2a770336892740d1fe550"
+    },
+    {
+      "path": "tests/test_bybit_timing.py",
+      "sha256": "9db161514058adcdd6cd0122181ee6428f853662b31ce3b225504b5f588a6ffb"
+    },
+    {
+      "path": "tests/test_certificate_mail.py",
+      "sha256": "554668520f6a202008ee5b803bbeb622a7dc53ae8601e5124ffcaefea54589b3"
+    },
+    {
+      "path": "tests/test_connection_removal.py",
+      "sha256": "18ff8ad7555215644a11dca50acdb7155f40cf25982315393ef8e4c66628eef4"
+    },
+    {
+      "path": "tests/test_connector_baseline.py",
+      "sha256": "0f98b653f88c400540a4716e66431df577cf2a13426457927b5d458b6a02ddac"
+    },
+    {
+      "path": "tests/test_connector_cost_projection.py",
+      "sha256": "b45c7f8a19051e9705c6f10d62638c6fb6e4ed53a8d9adbd0fe8b61d7f4322f6"
+    },
+    {
+      "path": "tests/test_connector_lab_freeze.py",
+      "sha256": "70a69f5eddd778b03f3351b7bfa491b6a96b9e1f369ce953e531fa8471f596d8"
+    },
+    {
+      "path": "tests/test_connector_lab_sources.py",
+      "sha256": "3b607234476a197b37be6685b789a72f0d8e13584d9eb28beca4767ba2fd4737"
+    },
+    {
+      "path": "tests/test_connector_migration_choices.py",
+      "sha256": "d765e8dce2b82d7b71dc47603a92d9a9323f6a0b02682bb51199abc8363d116f"
+    },
+    {
+      "path": "tests/test_connector_migration_coverage.py",
+      "sha256": "29443d790ccff5365a6efb3f34da9f6970fefcd5ebff42f997568c6d995938c5"
+    },
+    {
+      "path": "tests/test_connector_migration_families.py",
+      "sha256": "54f5f2eca3cf3f809a0d5e2d726f2f84fff6346a14148e630372162dbf5dbbd2"
+    },
+    {
+      "path": "tests/test_connector_migration_partition_audit.py",
+      "sha256": "f53b606cc28d70458afba64f8bbc7a16abd30321d78fc2ef9a0b1ef51befce61"
+    },
+    {
+      "path": "tests/test_connector_migration_removal.py",
+      "sha256": "abcfad9e5a1d9b0fb3753abff3d53dc26c6e3cdfc7509415dfa63893d30af34b"
+    },
+    {
+      "path": "tests/test_connector_migration_tasks.py",
+      "sha256": "ca416a00730325149d18536b269cf1c1b1ce20f0f1838fdcc5804e36ba12fe4e"
+    },
+    {
+      "path": "tests/test_connector_migration_temporal.py",
+      "sha256": "ca165fe1dddc89bd14f3105f2fc7f48dc8ad1b7456e11fa5257ad87b87e07bf1"
+    },
+    {
+      "path": "tests/test_connector_migration_unknown_history.py",
+      "sha256": "8beb09f25a5d31b2d16c53297f25460d7922b67052173777b124f699a4cd8b1b"
+    },
+    {
+      "path": "tests/test_connector_partitions.py",
+      "sha256": "5e53811a37f3cac9a8e3c18d79cc0edde89f1b6a8fd1c0d5b5cdabf496c24eed"
+    },
+    {
+      "path": "tests/test_connector_release_resources.py",
+      "sha256": "b5f44cec982045324804695a32937d46d2e711043c8ca97b1de0f13f36f281cf"
+    },
+    {
+      "path": "tests/test_connector_v3_acceptance.py",
+      "sha256": "fcaa07eabaaa4ac2639ccf4e81021408b22e55a3751390105efd215059649508"
+    },
+    {
+      "path": "tests/test_connector_v3_api_credentials.py",
+      "sha256": "2c51bdf351d17cd66a363fd7e669f106fc251c5a4a611add231da69b241a3bcb"
+    },
+    {
+      "path": "tests/test_connector_v3_baselines.py",
+      "sha256": "2b1c9170a5320ba50af9ef52cb086f2efead82270f9fd0bcbf451602fa9b4770"
+    },
+    {
+      "path": "tests/test_connector_v3_binance.py",
+      "sha256": "b966ebe4f1eb50c323f9e5512479a955038e4734ff626d55e09ab7fa07e9a377"
+    },
+    {
+      "path": "tests/test_connector_v3_binance_activities.py",
+      "sha256": "bbf1d6a4411c574a937777479264019bcdc9e0b0a25c0a62114587ebcf338dc0"
+    },
+    {
+      "path": "tests/test_connector_v3_binance_baseline.py",
+      "sha256": "1c951f16520c02416714f3b64d6e0340c07e0cbb9fd764fc494124285a02979e"
+    },
+    {
+      "path": "tests/test_connector_v3_binance_cost_history.py",
+      "sha256": "ffe3f58565a3795a36da77dbf5cba55d14e677ca8452830b69e9e5e133dca5f6"
+    },
+    {
+      "path": "tests/test_connector_v3_binance_migration.py",
+      "sha256": "61b26e7af79fdcc354c3169b085ae6e897e54fb6e2864d95f8061a2541b1fcd7"
+    },
+    {
+      "path": "tests/test_connector_v3_binance_stocks.py",
+      "sha256": "54fd9db982648ed3703f61ec50a2eb7eb200d02998943a96da63117a5e6d12b4"
+    },
+    {
+      "path": "tests/test_connector_v3_bundled.py",
+      "sha256": "7532d777c72ec96a0e9210460f9968714c9c23f466bea3078f7b8a66638a7828"
+    },
+    {
+      "path": "tests/test_connector_v3_bybit.py",
+      "sha256": "8c41ccb7fd6e321980390d7a2986c23d7542120d4a4659bf33193c8c35e1ffed"
+    },
+    {
+      "path": "tests/test_connector_v3_checkpoints.py",
+      "sha256": "8cd9dedf8238cd74b3a0d7fc5acf39f1b3771379737ec73f011182548d7e3578"
+    },
+    {
+      "path": "tests/test_connector_v3_cost_carry.py",
+      "sha256": "209e9a19e3819273d8bb8805f8edd674d206147db71d3a36291a57a1ad59837a"
+    },
+    {
+      "path": "tests/test_connector_v3_cost_pools.py",
+      "sha256": "ad715b4a09498fd46f2307917d5045fabf0cc0b89a4d3a47ca70838e741d6351"
+    },
+    {
+      "path": "tests/test_connector_v3_coverage.py",
+      "sha256": "7ac2b9bd0d582ff1367eca262dfd776b88bb59881ee145d5c79f1f90d1e508e5"
+    },
+    {
+      "path": "tests/test_connector_v3_desktop.py",
+      "sha256": "d23891a71b13f421a1ee43ffe186f66201b273990b3322996d5191931b49024f"
+    },
+    {
+      "path": "tests/test_connector_v3_desktop_evidence.py",
+      "sha256": "caf52ab1be41ad9b937f82c48e2ca01a365d23164fd29b860ae6145e52875125"
+    },
+    {
+      "path": "tests/test_connector_v3_desktop_service.py",
+      "sha256": "580d87cfc3fbe107867337fb15998caf0710a0ec9b829c729edd99feabea4b17"
+    },
+    {
+      "path": "tests/test_connector_v3_http.py",
+      "sha256": "7d1a748685a741c792e3d8e15c9c0075f2ca36cf5ee7ae6e23ada47763189850"
+    },
+    {
+      "path": "tests/test_connector_v3_http_accrual.py",
+      "sha256": "db33e8fee163d857fde9f5d70f860e6e6ea17fd02ae2ca538fa029e8b080653d"
+    },
+    {
+      "path": "tests/test_connector_v3_http_activity.py",
+      "sha256": "44a7ec2f8038a920e738a21243f5004e0ec2023e2a516ace2f82af13bff66cad"
+    },
+    {
+      "path": "tests/test_connector_v3_http_activity_pages.py",
+      "sha256": "8c8eac70208627ffe42d07bb9f4718e6ccce5fac50a769d47cd3df61730e9fd6"
+    },
+    {
+      "path": "tests/test_connector_v3_http_activity_split.py",
+      "sha256": "6ca75513723cd6f27c5e825dab234093a25162b4b4e209d99739bb5acba95798"
+    },
+    {
+      "path": "tests/test_connector_v3_http_activity_transforms.py",
+      "sha256": "13e69b425ada754858d243f120c753253a524716e7534e83b36952bac50f3489"
+    },
+    {
+      "path": "tests/test_connector_v3_http_clock_pacing.py",
+      "sha256": "ab01b2f8d60021a6898c3a40886a34fe97dfb9d89db5600b7e4a290bb1d194ac"
+    },
+    {
+      "path": "tests/test_connector_v3_http_clock_service.py",
+      "sha256": "2bf3b4697bdd12f38d616dec6e33de6171e4b3d7db3cdad33ecfb901e86b9ad2"
+    },
+    {
+      "path": "tests/test_connector_v3_http_evidence.py",
+      "sha256": "c67ec6125ee225a97d5e04179929091d6f9a7896fef4baba70dcacd92c0be1fd"
+    },
+    {
+      "path": "tests/test_connector_v3_http_external_clock.py",
+      "sha256": "544fc2144b3b5eec7f3fad386b78af0a3e77ba3f9fdac3e4925768cf47573f29"
+    },
+    {
+      "path": "tests/test_connector_v3_http_numbered_pages.py",
+      "sha256": "f2b9494eaf9bbd16a4ba40d0829dadb8ef3b9009e5fbe516f689d38cd181f918"
+    },
+    {
+      "path": "tests/test_connector_v3_http_quantity_service.py",
+      "sha256": "04846fd97125da7d2a4f1585faa9710561db52a6da783d781a448fd9224414ac"
+    },
+    {
+      "path": "tests/test_connector_v3_http_quantity_sources.py",
+      "sha256": "81483cacaf06565509485893b582ba9b4a373e8694a2bf1eaf066e6cc6bae878"
+    },
+    {
+      "path": "tests/test_connector_v3_http_structure.py",
+      "sha256": "852fb8aaadf29e3884a5b4981ac28921c95030a0c29dd69107b24ccfdc0959bd"
+    },
+    {
+      "path": "tests/test_connector_v3_instrument_coverage.py",
+      "sha256": "82e840a67f3077eb79a056efccbf4997918b72fb6f910b0d82724bc71880161a"
+    },
+    {
+      "path": "tests/test_connector_v3_instrument_service.py",
+      "sha256": "ea92fc575ac99e4a6f532dc1faf88ec6401dbb992727ad4701add54e28e15b23"
+    },
+    {
+      "path": "tests/test_connector_v3_instruments.py",
+      "sha256": "45c0f4d93e4f12ef076edbf1eedf835d397d6bb3c0297f873837618d463f34e5"
+    },
+    {
+      "path": "tests/test_connector_v3_integration.py",
+      "sha256": "5dc6aa530e9f523a0fb95ea3cb11b4074884b69ccd720da06f38c0ef332243d2"
+    },
+    {
+      "path": "tests/test_connector_v3_licaitong.py",
+      "sha256": "36a569ae3bc279c60768c0fe6e8b8c7cbefe0154b1eba3ecf6fa0c79c84a0997"
+    },
+    {
+      "path": "tests/test_connector_v3_licaitong_migration.py",
+      "sha256": "d5e4e2369fb6047d1e2ceb8e89ace7fdd41a7b22cc16030abe830c2f82b80d80"
+    },
+    {
+      "path": "tests/test_connector_v3_licaitong_web.py",
+      "sha256": "30fbf0ee182fbf1c884f53e8628d4d33dab7352a2d3600c017e64d4b9d468043"
+    },
+    {
+      "path": "tests/test_connector_v3_lifecycle_recovery.py",
+      "sha256": "2d1fc47dd10500918cc8d3280ec4034dedc024f12676239ce52abda85e9bd039"
+    },
+    {
+      "path": "tests/test_connector_v3_mail.py",
+      "sha256": "f2a843db5a433206cbf1bc1e5f4091b1fcd40c5f95bde28bf100d0c608c791d1"
+    },
+    {
+      "path": "tests/test_connector_v3_manual.py",
+      "sha256": "b6b8a93dfcc44bf4339f68884d10303569bbcf99dd29b3cb41812a8a2ab1b2f3"
+    },
+    {
+      "path": "tests/test_connector_v3_migration.py",
+      "sha256": "ade713dcd6eabf1f215a6a1c3988bf6e37d93547c2e4b261f8323901de4e8766"
+    },
+    {
+      "path": "tests/test_connector_v3_paged_evidence.py",
+      "sha256": "35c8c8fe7fb74972ef40b5b489a93902c01a8e5082d3e1b138264d8ba4bea76e"
+    },
+    {
+      "path": "tests/test_connector_v3_pooled_temporal.py",
+      "sha256": "cdea60a9c50514287337c86f8de061678f0f63f2a4e37b58fbc6f6a095e7c27f"
+    },
+    {
+      "path": "tests/test_connector_v3_position_quotes.py",
+      "sha256": "814638f40236e58ed27f1433fda99b90a1c91a5c70a5e974e05037170015b130"
+    },
+    {
+      "path": "tests/test_connector_v3_position_reconstruction.py",
+      "sha256": "4685d0e1a22a49247b6a0bc2939ac8d824f734c00893914685ca00b4fe3405bb"
+    },
+    {
+      "path": "tests/test_connector_v3_positions_evidence.py",
+      "sha256": "5f301c00be2af650aad1264b336bd55ecf2ad993a1b6bb17a0626c5c1d25f59d"
+    },
+    {
+      "path": "tests/test_connector_v3_representation_service.py",
+      "sha256": "65edf8d27b08fb4d53e15128ed711393f949f30e18caf0237ff59bd9ab9e84fb"
+    },
+    {
+      "path": "tests/test_connector_v3_representations.py",
+      "sha256": "c2f259935f99987cb986203d41867cd1c9cb44d877448e05235272c023a8bf5c"
+    },
+    {
+      "path": "tests/test_connector_v3_scaffold.py",
+      "sha256": "d72442db7d462f7b81980352fcfbe2375eefffece91adfb0948a97f62fdf29b2"
+    },
+    {
+      "path": "tests/test_connector_v3_sdk_api.py",
+      "sha256": "2f8f2c510c12bb44ed40bc462697330e29128362a1475332dfc2c190898a2fbd"
+    },
+    {
+      "path": "tests/test_connector_v3_sdk_compare.py",
+      "sha256": "3dfec7ca78fda8fc7ccb042bdaf30ce4fae98b5ea0611ec03bfba09749d1448f"
+    },
+    {
+      "path": "tests/test_connector_v3_sdk_diagnostics.py",
+      "sha256": "caf49148f3aebf041cafa77a0118bd61d60841884c6e66e691ad8df38d67a5dd"
+    },
+    {
+      "path": "tests/test_connector_v3_sdk_surfaces.py",
+      "sha256": "cb554e05811f4aadcd0cfcdbd8f7fd2523e11406d189ceaf05cf83a0d0d937c6"
+    },
+    {
+      "path": "tests/test_connector_v3_service.py",
+      "sha256": "66c1522ac21fe3904c0546f56b35845ce7cccdb6373559910f139fbfe5df1b48"
+    },
+    {
+      "path": "tests/test_connector_v3_text_evidence.py",
+      "sha256": "321bbd133772893ad2a88475da7b0754221741bc9e60fcec5fb1580c29299d60"
+    },
+    {
+      "path": "tests/test_connector_v3_usmart.py",
+      "sha256": "2bda4dcadbceb828433baa55c4f19421cc96a629071afecb90c336009693ad72"
+    },
+    {
+      "path": "tests/test_connector_v3_usmart_statement.py",
+      "sha256": "d42574476ec5eaa925b3a3a604f3a18d6aeabd3f172015f9586bd092c0a2968a"
+    },
+    {
+      "path": "tests/test_connector_v3_valuation.py",
+      "sha256": "573ba9cf8f418f90daab711d8ebed0817036498be7c84b66f577f2b85063b945"
+    },
+    {
+      "path": "tests/test_connector_v3_visibility.py",
+      "sha256": "e6febe797c13a05465e07aee4e0586a9d7beb31c97f3b828c0ac20df97f39268"
+    },
+    {
+      "path": "tests/test_cost_automation.py",
+      "sha256": "f069be246cef96dc909cf40f8b40963b864aca3e63e645b43334b8723e879b0b"
+    },
+    {
+      "path": "tests/test_desktop_feedback.py",
+      "sha256": "ad8b8d8f55a5f1089955816474fbdd66e83b7387afa7385a09fa8ccaa23bd575"
+    },
+    {
+      "path": "tests/test_earn_receipts.py",
+      "sha256": "07f23e39d45aa28d084513893eb31bfced4f50c2ae5cde10bb1bac0df70f3ddb"
+    },
+    {
+      "path": "tests/test_finance.py",
+      "sha256": "596c19988ad17a3743181a21cf7dc41970eee564cedb88afacd731aa042df3cf"
+    },
+    {
+      "path": "tests/test_historical_costs.py",
+      "sha256": "4f1e970578838bc37a88a73fb779d0888cd8fff948ed666a5e735f501503e71e"
+    },
+    {
+      "path": "tests/test_holding_pnl.py",
+      "sha256": "56cb25c4fb61c1ceee2ff82486fc3615506494e09a775d1fa160c2b422aaff00"
+    },
+    {
+      "path": "tests/test_import_management.py",
+      "sha256": "31f77422ceffc19e7bd5993f313b82ec636bb8852caeba311c2ee90e4e1814a0"
+    },
+    {
+      "path": "tests/test_installation.py",
+      "sha256": "b337a53c70507aee4bba9bafb1a1cd88a181f2c9de062ffebd5a32bc6355ced4"
+    },
+    {
+      "path": "tests/test_launcher.py",
+      "sha256": "cd225920ce0170ba74c7a762fef2ca14e54f6eb0c65409a6f895bc5ed65995a5"
+    },
+    {
+      "path": "tests/test_legacy_archive_compatibility.py",
+      "sha256": "67573f4d3648b7797030c7feb5b14c12242c9a00354ad0325fb5999578a8c26c"
+    },
+    {
+      "path": "tests/test_legacy_entry_retirement.py",
+      "sha256": "c282cad2e157af12737fb729fcaccf92794fbda2b4d5b67c9b3b2b583603c30b"
+    },
+    {
+      "path": "tests/test_legacy_package_fixtures.py",
+      "sha256": "ad8c5368a9454bbe12cebefa9b814760fac7fb34b75e620282aff07fcb2d1f8e"
+    },
+    {
+      "path": "tests/test_licaitong.py",
+      "sha256": "1637e5962c90c6a80b8a29e6fdf01f31d463d60ac75bfe4f0dd8585401cf607c"
+    },
+    {
+      "path": "tests/test_licaitong_web.py",
+      "sha256": "d69a50ac19ac59743bad1115e2b37b9a9a986fe1d234713c1eb1d454eeeb2fcd"
+    },
+    {
+      "path": "tests/test_market_upgrade.py",
+      "sha256": "8f7a708ef96ade72891c044cc6a9bc582e391872619f7694e4cb0e8349f891f2"
+    },
+    {
+      "path": "tests/test_microsoft.py",
+      "sha256": "fe58ebe056ff4b28da36caa17013e7cf2b091e3713277b95a45832bd215fe3c5"
+    },
+    {
+      "path": "tests/test_pooled_cost_transactions.py",
+      "sha256": "be9d586de55e5ede2a26b111a8168d36beda265fa4831c60df3d2d5e8837a411"
+    },
+    {
+      "path": "tests/test_pooled_costs.py",
+      "sha256": "475f16f27b63a7cae512d72defcf0f862f120da49ddf1881f3e77c20c030e6fa"
+    },
+    {
+      "path": "tests/test_profit_overrides.py",
+      "sha256": "40909bd5659b67a8079451c355766200b041bb5a4c6184b8b59d7b98f0e10f75"
+    },
+    {
+      "path": "tests/test_public_market_isolation.py",
+      "sha256": "77277913d823c31ee35a6d5c926df92d684cedaf2317ecb0290904ff37ebb969"
+    },
+    {
+      "path": "tests/test_reported_returns.py",
+      "sha256": "4f5a2037b37223d9ddbea0f142e3476486ee94d7464fac0e6f1e26a0a005a6df"
+    },
+    {
+      "path": "tests/test_scheduler_v3_only.py",
+      "sha256": "e34c4a5c39a141b09af0beec629df3cc841a71af739d189d6a23973558582211"
+    },
+    {
+      "path": "tests/test_shared_core_services.py",
+      "sha256": "bec10fbefac045a5307fe3cf29d8ceff16a8dfd655e8406784bc410dd1229ab2"
+    },
+    {
+      "path": "tests/test_sync_history.py",
+      "sha256": "1503a9353dfceca4f4f225148e6575f55319e66abfaa65ac14798b27a7842e0e"
+    },
+    {
+      "path": "tests/test_sync_privacy.py",
+      "sha256": "31d040cebf04faea533627ad2de12569fde2253c16c8038541def6451b49fc9f"
+    },
+    {
+      "path": "tests/test_tags.py",
+      "sha256": "07b13f785f8868a10fbcd721344d0c9e7e1757e382276b3894228c6d95b2b676"
+    },
+    {
+      "path": "tests/test_usmart_desktop.py",
+      "sha256": "0e35f61e4c6c0e353d307abb3c960f9d3478e878b047b4213694327ca24bef58"
+    },
+    {
+      "path": "tests/test_usmart_desktop_cash_reader.py",
+      "sha256": "92ade14f84befd1006db73c54e391d2498a9cf7f811a1c15f2e8ccbdf6d0c58f"
+    },
+    {
+      "path": "tests/test_usmart_desktop_split.py",
+      "sha256": "8b3290cb10f1442ad956086f870683968b626236ea0b41a1d9a5bcbf36657e1f"
+    },
+    {
+      "path": "tests/test_usmart_rounding.py",
+      "sha256": "0249b9ebe8129f0e6d4f32d0b2cfeb3574b905d59ca5e29c6cb8d51d2538e13b"
+    },
+    {
+      "path": "tests/test_binance_wallet_followup.py",
+      "sha256": "0ee9c8563a5104f8c7515d966026acc2c55f6b26a22ea9c47a6af7960ddef4e1"
+    },
+    {
+      "path": "tests/test_holding_source_labels.py",
+      "sha256": "93278c211ecc9b98401dad57b82fbf0caed73df6502de8262755b252ca339239"
+    },
+    {
+      "path": "tests/test_connector_representation_declarations.py",
+      "sha256": "3d399e87a89d103d0958b9eac7c6e7de58740d08f37cb475be500adf9c661b0f"
+    },
+    {
+      "path": "tests/test_connector_desktop_readiness.py",
+      "sha256": "85803174276ec718fca224b86a2348839946f51af443f9a3bbf7b9fd6d98c18c"
+    },
+    {
+      "path": "tests/test_connector_desktop_provider_diagnostic.py",
+      "sha256": "be6b9f8c2b4e61ba228752c07ec0f3f5c2dc6401e32ef2c566bd6a722c24fb00"
+    },
+    {
+      "path": "tests/test_connector_desktop_scan_retry.py",
+      "sha256": "bef1988ad4ac45ddbe33c8883a82ddaedbf086b549bcb9ce83a7c6ace1349397"
+    },
+    {
+      "path": "tests/test_connector_pdf_password_save.py",
+      "sha256": "1e839ea473cc617695ff3b5c960839b84762aa3fbf87fd1cb7c3ea93282a39a3"
+    },
+    {
+      "path": "tests/test_empty_account_removal.py",
+      "sha256": "8da15c81c6e566bd600a91f28225add51d014f2f99c320cc520b66506158f590"
+    },
+    {
+      "path": "tests/test_connector_http_reason.py",
+      "sha256": "0918c809b7b536c7a8715a35de0cc43e631999bff80aef25c22d1e6130b8c47b"
+    }
+  ],
+  "excluded": {
+    "tests/test_adapters.py": "Historical module also contains malicious Wasm/import and archive probes; not selected as a whole.",
+    "tests/test_upload_security.py": "Upload boundary and concurrency probe module deferred for a separate safe classification.",
+    "tests/test_connector_v3.py": "Protocol foundation also contains malicious Wasm/import/deadline/memory and archive probes; not selected as a whole.",
+    "tests/test_connector_v3_browser*.py": "Native/browser probing modules deferred for per-case safe classification.",
+    "tests/test_connector_v3_licaitong_web_source.py": "Actual browser source fixture deferred."
+  },
+  "mixed_reviewed_functions_remain_separate": true,
+  "full_suite_or_P7_06": false,
+  "live_source_or_VM_execution": false,
+  "actual_execution_pending": true,
+  "collection_evidence_phase": true
+}

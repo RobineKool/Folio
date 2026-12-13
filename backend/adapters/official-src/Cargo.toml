@@ -1,0 +1,21 @@
+[package]
+name = "folio-official-parsers"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde_json = "1"
+regex = "1"
+bigdecimal = "0.4"
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true

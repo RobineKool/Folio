@@ -1,0 +1,148 @@
+{
+  "author": "Example Developer",
+  "description": "固定窗口与 UIA 标签、独立汇总交叉核对、双次余额和前后身份；没有启动或控制源软件的权限。",
+  "entry": "connector.wasm",
+  "format_version": 2,
+  "id": "dev.example.desktop",
+  "license": "MIT",
+  "methods": {
+    "desktop": {
+      "default_scopes": [
+        "holdings"
+      ],
+      "kind": "desktop",
+      "label": "桌面只读",
+      "operations": [
+        "identity",
+        "balances"
+      ],
+      "progress": {
+        "checking": "重复余额并再次核对账户",
+        "reading": "读取固定窗口账户与现金"
+      },
+      "proof": {
+        "components": [
+          "available",
+          "frozen"
+        ],
+        "crosscheck": {
+          "net": 1,
+          "positions": -1
+        },
+        "currency": "USD",
+        "end": {
+          "kind": "TextControl",
+          "name": "Orders"
+        },
+        "equal_tolerance": "0",
+        "fields": {
+          "available": "Available",
+          "frozen": "Frozen",
+          "net": "Net assets",
+          "positions": "Positions"
+        },
+        "headers": [
+          "Assets",
+          "(USD)"
+        ],
+        "identity": {
+          "maximum_digits": 8,
+          "minimum_digits": 8,
+          "prefixes": [
+            "Account: "
+          ]
+        },
+        "identity_operation": "identity",
+        "kind": "desktop_balances",
+        "name": "合成美元现金",
+        "note": "合成桌面来源；可用现金与冻结现金之和，经净资产减证券市值交叉核对。",
+        "observation_operation": "balances",
+        "scope": "holdings",
+        "start": {
+          "kind": "TextControl",
+          "name": "Assets"
+        },
+        "tolerance": "0",
+        "warnings": [
+          "仅合成桌面源；未推算其他持仓或成本。"
+        ]
+      },
+      "scopes": [
+        "holdings"
+      ],
+      "start_page": "SDK 合成资产页"
+    }
+  },
+  "min_app": "0.5.0",
+  "name": "合成桌面现金模板",
+  "operations": {
+    "balances": {
+      "capability": "desktop.read",
+      "purpose": "读取同一窗口现金组成和独立资产汇总，两次对照。",
+      "spec": {
+        "max_depth": 8,
+        "max_nodes": 100,
+        "selector": {
+          "automation_id": "SyntheticPortfolioRoot",
+          "kind": "WindowControl"
+        },
+        "settle_ms": 500,
+        "target": {
+          "executable": "SyntheticPortfolio.exe",
+          "title": "Synthetic Portfolio SDK"
+        }
+      }
+    },
+    "identity": {
+      "capability": "desktop.read",
+      "purpose": "仅读取合成窗口的稳定八位账户编号。",
+      "spec": {
+        "max_depth": 8,
+        "max_nodes": 100,
+        "selector": {
+          "automation_id": "SyntheticPortfolioRoot",
+          "kind": "WindowControl"
+        },
+        "target": {
+          "executable": "SyntheticPortfolio.exe",
+          "title": "Synthetic Portfolio SDK"
+        }
+      }
+    }
+  },
+  "protocol_version": 3,
+  "required_host_capabilities": [
+    "workflow.v1",
+    "desktop.read"
+  ],
+  "scopes": {
+    "holdings": {
+      "description": "可用与冻结现金之和，源站独立汇总核对。",
+      "kind": "quantity_value",
+      "label": "美元现金"
+    }
+  },
+  "software": [
+    {
+      "environment": "Windows UI Automation；独立开发测试程序，不是用户真实软件。",
+      "methods": [
+        "desktop"
+      ],
+      "name": "Synthetic Portfolio SDK",
+      "verified_versions": [
+        "synthetic-v1"
+      ]
+    }
+  ],
+  "tests": [
+    "tests/cash.json",
+    "tests/zero.json",
+    "tests/precision.json",
+    "tests/account-changed.json",
+    "tests/balance-changed.json",
+    "tests/crosscheck.json",
+    "tests/hidden.json",
+    "tests/missing-field.json"
+  ],
+  "version": "0.1.0"
+}

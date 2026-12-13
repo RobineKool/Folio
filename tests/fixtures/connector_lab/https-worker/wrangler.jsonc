@@ -1,0 +1,12 @@
+{
+  "name": "folio-synthetic-connector-lab",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-03",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "vars": {
+    "LAB_API_VERSION": "v1",
+    "LAB_WEB_VERSION": "v1",
+    "LAB_IDENTITY": "same"
+  }
+}

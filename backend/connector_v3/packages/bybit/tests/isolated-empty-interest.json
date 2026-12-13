@@ -1,0 +1,1846 @@
+{
+  "context": {
+    "connection_id": "synthetic-api",
+    "account_id": "synthetic-account",
+    "method": "api",
+    "scopes": [
+      "unified"
+    ]
+  },
+  "transcript": [
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/user/query-api",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "uid": {
+              "path": "result.userID",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "read_only": {
+              "path": "result.readOnly",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "uid": 123456,
+            "read_only": 1
+          },
+          "response_hash": "f70536704186cf577d16f9fbd0629d068c2f4ff96292587ea3e083ac429e9c78"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/account/info",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "mode": {
+              "path": "result.marginMode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "version": {
+              "path": "result.unifiedMarginStatus",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f2": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f3": {
+              "path": "result.spotHedgingStatus",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "mode": "ISOLATED_MARGIN",
+            "version": 5,
+            "f2": 0,
+            "f3": "OFF"
+          },
+          "response_hash": "556c8769e7f063b4577ed5042d851398ccf31ea40dd2b0a9d381ece27ba8b5f5"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/market/instruments-info",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "linear",
+            "limit": 500
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {},
+          "auth": {
+            "kind": "none",
+            "key": null,
+            "secret": null,
+            "key_header": "",
+            "signature_header": "",
+            "signature_parameter": "",
+            "timestamp_header": "",
+            "timestamp_parameter": "",
+            "parts": [],
+            "digest_encoding": "hex",
+            "clock_recovery": null
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "settle": {
+                  "path": "settleCoin",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 5000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "cursor": "",
+            "items": [
+              {
+                "settle": "USDT",
+                "symbol": "BTCUSDT"
+              },
+              {
+                "settle": "USDC",
+                "symbol": "BTCPERP"
+              }
+            ]
+          },
+          "response_hash": "5268f494c1717967695ffcc8ed29561a993ecddeb131335270e6f2578c469711"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "inverse",
+            "limit": 200
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "inverse",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "4607e7667d6be5d13e6ace6bf3fb603d25c86a496f81097b15d3ff3e1e5ee5c6"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "linear",
+            "limit": 200,
+            "settleCoin": "USDC"
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "linear",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "3d8a9f4b99fbd97a73dd0df33d5623f400e4eb3c3651d11cb9f154f2cd3d206a"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "linear",
+            "limit": 200,
+            "settleCoin": "USDT"
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "linear",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "3d8a9f4b99fbd97a73dd0df33d5623f400e4eb3c3651d11cb9f154f2cd3d206a"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "option",
+            "limit": 200
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "option",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "4f93c5ca9a512f4e17ded25f52eb96557cebe82e0a5e806550948682c3da7f0b"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/account/wallet-balance",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "accountType": "UNIFIED"
+          },
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.list",
+              "optional": false,
+              "kind": "length"
+            },
+            "f2": {
+              "path": "result.list.0.accountType",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f3": {
+              "path": "result.list.0.totalPerpUPL",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f4": {
+              "path": "result.list.0.totalInitialMargin",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f5": {
+              "path": "result.list.0.totalMaintenanceMargin",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f6": {
+              "path": "result.list.0.totalEquity",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f7": {
+              "path": "result.list.0.totalWalletBalance",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list.0.coin",
+              "fields": {
+                "coin": {
+                  "path": "coin",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "quantity": {
+                  "path": "walletBalance",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f2": {
+                  "path": "borrowAmount",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f3": {
+                  "path": "spotBorrow",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f4": {
+                  "path": "accruedInterest",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f5": {
+                  "path": "bonus",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f6": {
+                  "path": "unrealisedPnl",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f7": {
+                  "path": "totalOrderIM",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f8": {
+                  "path": "totalPositionIM",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f9": {
+                  "path": "totalPositionMM",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f10": {
+                  "path": "spotHedgingQty",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f11": {
+                  "path": "equity",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": 1,
+            "f2": "UNIFIED",
+            "f3": "0",
+            "f4": "",
+            "f5": "",
+            "f6": "10000",
+            "f7": "10000",
+            "items": [
+              {
+                "coin": "BTC",
+                "quantity": "0.2",
+                "f2": "0",
+                "f3": "0",
+                "f4": "",
+                "f5": "0",
+                "f6": "0",
+                "f7": "0",
+                "f8": "0",
+                "f9": "0",
+                "f10": "0",
+                "f11": "0.2"
+              }
+            ]
+          },
+          "response_hash": "53b15a8d9e763983f1b392c07e1d2462afad20255b1eaca895ed9379137fcf28"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/account/info",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "mode": {
+              "path": "result.marginMode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "version": {
+              "path": "result.unifiedMarginStatus",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f2": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f3": {
+              "path": "result.spotHedgingStatus",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "mode": "ISOLATED_MARGIN",
+            "version": 5,
+            "f2": 0,
+            "f3": "OFF"
+          },
+          "response_hash": "556c8769e7f063b4577ed5042d851398ccf31ea40dd2b0a9d381ece27ba8b5f5"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/market/instruments-info",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "linear",
+            "limit": 500
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {},
+          "auth": {
+            "kind": "none",
+            "key": null,
+            "secret": null,
+            "key_header": "",
+            "signature_header": "",
+            "signature_parameter": "",
+            "timestamp_header": "",
+            "timestamp_parameter": "",
+            "parts": [],
+            "digest_encoding": "hex",
+            "clock_recovery": null
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "settle": {
+                  "path": "settleCoin",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 5000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "cursor": "",
+            "items": [
+              {
+                "settle": "USDT",
+                "symbol": "BTCUSDT"
+              },
+              {
+                "settle": "USDC",
+                "symbol": "BTCPERP"
+              }
+            ]
+          },
+          "response_hash": "5268f494c1717967695ffcc8ed29561a993ecddeb131335270e6f2578c469711"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "inverse",
+            "limit": 200
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "inverse",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "4607e7667d6be5d13e6ace6bf3fb603d25c86a496f81097b15d3ff3e1e5ee5c6"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "linear",
+            "limit": 200,
+            "settleCoin": "USDC"
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "linear",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "3d8a9f4b99fbd97a73dd0df33d5623f400e4eb3c3651d11cb9f154f2cd3d206a"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "linear",
+            "limit": 200,
+            "settleCoin": "USDT"
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "linear",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "3d8a9f4b99fbd97a73dd0df33d5623f400e4eb3c3651d11cb9f154f2cd3d206a"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/position/list",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "category": "option",
+            "limit": 200
+          },
+          "parameters": {
+            "cursor": "cursor"
+          },
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.category",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "cursor": {
+              "path": "result.nextPageCursor",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list",
+              "fields": {
+                "size": {
+                  "path": "size",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "symbol": {
+                  "path": "symbol",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {
+          "cursor": ""
+        }
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": "option",
+            "cursor": "",
+            "items": []
+          },
+          "response_hash": "4f93c5ca9a512f4e17ded25f52eb96557cebe82e0a5e806550948682c3da7f0b"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/account/wallet-balance",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {
+            "accountType": "UNIFIED"
+          },
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f1": {
+              "path": "result.list",
+              "optional": false,
+              "kind": "length"
+            },
+            "f2": {
+              "path": "result.list.0.accountType",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f3": {
+              "path": "result.list.0.totalPerpUPL",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f4": {
+              "path": "result.list.0.totalInitialMargin",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f5": {
+              "path": "result.list.0.totalMaintenanceMargin",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f6": {
+              "path": "result.list.0.totalEquity",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "f7": {
+              "path": "result.list.0.totalWalletBalance",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {
+            "items": {
+              "path": "result.list.0.coin",
+              "fields": {
+                "coin": {
+                  "path": "coin",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "quantity": {
+                  "path": "walletBalance",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f2": {
+                  "path": "borrowAmount",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f3": {
+                  "path": "spotBorrow",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f4": {
+                  "path": "accruedInterest",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f5": {
+                  "path": "bonus",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f6": {
+                  "path": "unrealisedPnl",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f7": {
+                  "path": "totalOrderIM",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f8": {
+                  "path": "totalPositionIM",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f9": {
+                  "path": "totalPositionMM",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f10": {
+                  "path": "spotHedgingQty",
+                  "optional": false,
+                  "kind": "scalar"
+                },
+                "f11": {
+                  "path": "equity",
+                  "optional": false,
+                  "kind": "scalar"
+                }
+              },
+              "optional": false,
+              "max_rows": 1000
+            }
+          },
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "f1": 1,
+            "f2": "UNIFIED",
+            "f3": "0",
+            "f4": "",
+            "f5": "",
+            "f6": "10000",
+            "f7": "10000",
+            "items": [
+              {
+                "coin": "BTC",
+                "quantity": "0.2",
+                "f2": "0",
+                "f3": "0",
+                "f4": "",
+                "f5": "0",
+                "f6": "0",
+                "f7": "0",
+                "f8": "0",
+                "f9": "0",
+                "f10": "0",
+                "f11": "0.2"
+              }
+            ]
+          },
+          "response_hash": "53b15a8d9e763983f1b392c07e1d2462afad20255b1eaca895ed9379137fcf28"
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/user/query-api",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "uid": {
+              "path": "result.userID",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "read_only": {
+              "path": "result.readOnly",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "uid": 123456,
+            "read_only": 1
+          },
+          "response_hash": "f70536704186cf577d16f9fbd0629d068c2f4ff96292587ea3e083ac429e9c78"
+        },
+        "complete": false,
+        "empty": false
+      }
+    }
+  ],
+  "expected": {
+    "identity": {
+      "kind": "stable",
+      "value": "123456",
+      "evidence": [
+        "r1",
+        "r16"
+      ]
+    },
+    "batches": [
+      {
+        "scope": "unified",
+        "kind": "quantity",
+        "as_of": "$acquired_at",
+        "timestamp_kind": "retrieved",
+        "holdings": [
+          {
+            "market": "crypto",
+            "symbol": "BTC",
+            "name": "BTC",
+            "category": "crypto",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "0.2",
+            "price": null,
+            "value": null,
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "",
+            "reported_returns": null
+          }
+        ],
+        "totals": {},
+        "liabilities": {},
+        "evidence": [
+          "r9",
+          "r10",
+          "r13",
+          "r12",
+          "r11",
+          "r14",
+          "r15"
+        ],
+        "empty_evidence": null,
+        "valuation": "market",
+        "warnings": [
+          "仅已核验的 UTA 2.0 普通全仓 / 逐仓纯现货余额；不支持借贷、合约、期权、组合保证金或现货对冲。"
+        ],
+        "cost_activity": null
+      }
+    ],
+    "history": []
+  }
+}

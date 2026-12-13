@@ -1,0 +1,2263 @@
+{
+  "format_version": 2,
+  "protocol_version": 3,
+  "id": "org.folio.binance",
+  "name": "币安",
+  "author": "持仓簿",
+  "description": "读取现货、资金钱包、Simple Earn 和真实美股持仓，支持从完整股票基线及后续成交重建股数。",
+  "license": "MIT",
+  "version": "3.0.0",
+  "min_app": "0.5.0",
+  "entry": "connector.wasm",
+  "required_host_capabilities": [
+    "workflow.v1",
+    "http.v1",
+    "http.request",
+    "http.structure.v1",
+    "auth.hmac_sha256.v1",
+    "auth.external_clock.v1",
+    "http.numbered_pages.v1",
+    "http.quantity_sources.v1",
+    "http.instruments.v1",
+    "portfolio.representations.v1",
+    "http.accrual.v1",
+    "portfolio.baseline.v1",
+    "portfolio.baseline.read",
+    "http.position_reconstruction.v1",
+    "http.position_quotes.v1",
+    "auth.header.v1",
+    "portfolio.scoped_coverage.v1",
+    "portfolio.representation_prefixes.v1",
+    "http.inventory_filters.v1",
+    "http.quantity_quotes.v1",
+    "portfolio.storage_partitions.v1"
+  ],
+  "scopes": {
+    "spot": {
+      "label": "现货钱包",
+      "description": "free + locked；保留明确的 LD 凭证原始份额。",
+      "kind": "quantity",
+      "covers": [
+        "spot"
+      ],
+      "identity_partition": "spot",
+      "representation_prefixes": [
+        {
+          "market": "binance_receipt",
+          "prefix": "LD",
+          "target_scope": "earn",
+          "target_market": "crypto",
+          "group": "flexible",
+          "label": "对应 Simple Earn 活期",
+          "min_suffix": 2,
+          "max_suffix": 28,
+          "max_age_seconds": 86400
+        }
+      ]
+    },
+    "funding": {
+      "label": "资金钱包（非股票）",
+      "description": "free + locked + freeze + withdrawing；EQ_ 股票数量单独识别。",
+      "kind": "quantity",
+      "covers": [
+        "funding"
+      ],
+      "identity_partition": "funding",
+      "storage_partition": "funding_balance"
+    },
+    "earn": {
+      "label": "Simple Earn",
+      "description": "完整分页读取活期与定期本金，分别保存数量分项。",
+      "kind": "quantity",
+      "covers": [
+        "earn"
+      ],
+      "identity_partition": "earn"
+    },
+    "stocks": {
+      "label": "真实美股（资金钱包）",
+      "description": "普通 API 直接读取 EQ_ 当前余额，无需基线；成交重建方式才需要完整时点基线。",
+      "kind": "quantity",
+      "covers": [
+        "equities"
+      ],
+      "identity_partition": "funding"
+    }
+  },
+  "coverage": {
+    "spot": {
+      "label": "现货钱包资产",
+      "holdings": [],
+      "remaining_holdings": true,
+      "liabilities": [],
+      "scopes": [
+        "spot"
+      ]
+    },
+    "earn": {
+      "label": "Simple Earn 资产",
+      "holdings": [],
+      "remaining_holdings": true,
+      "liabilities": [],
+      "scopes": [
+        "earn"
+      ]
+    },
+    "funding": {
+      "label": "资金钱包非股票资产",
+      "holdings": [],
+      "remaining_holdings": true,
+      "liabilities": [],
+      "scopes": [
+        "funding"
+      ]
+    },
+    "equities": {
+      "label": "美股持仓",
+      "holdings": [
+        {
+          "market": "us_stock",
+          "category": null,
+          "currency": null,
+          "symbol_prefix": null
+        }
+      ],
+      "remaining_holdings": false,
+      "liabilities": [],
+      "scopes": [
+        "stocks"
+      ]
+    }
+  },
+  "methods": {
+    "api": {
+      "start_page": "",
+      "label": "只读 API",
+      "kind": "api",
+      "identity_namespace": "uid",
+      "scopes": [
+        "spot",
+        "funding",
+        "earn",
+        "stocks"
+      ],
+      "default_scopes": [
+        "spot",
+        "funding",
+        "earn"
+      ],
+      "operations": [
+        "identity",
+        "authorization",
+        "spot",
+        "funding",
+        "flexible",
+        "locked",
+        "stock_quote"
+      ],
+      "config": {},
+      "progress": {
+        "identity": "核对来源账户",
+        "reading": "读取并独立核对所选钱包"
+      },
+      "proof": {
+        "kind": "http_portfolio",
+        "identity_operation": "identity",
+        "identity_field": "uid",
+        "identity_checks": [
+          {
+            "field": "account_type",
+            "kind": "one_of",
+            "values": [
+              "SPOT"
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          }
+        ],
+        "operations": {
+          "authorization": {
+            "rows": null,
+            "checks": [
+              {
+                "field": "shape",
+                "kind": "one_of",
+                "values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]",
+                  "[\"createTime\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_reading",
+                "kind": "one_of",
+                "values": [
+                  true
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_fix_read_only",
+                "kind": "one_of",
+                "values": [
+                  false,
+                  true
+                ],
+                "other": "",
+                "when_operation": "authorization",
+                "when_field": "shape",
+                "when_values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ]
+              },
+              {
+                "field": "enable_withdrawals",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_internal_transfer",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_margin",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_futures",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "permits_universal_transfer",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_vanilla_options",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_fix_api_trade",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": "authorization",
+                "when_field": "shape",
+                "when_values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ]
+              },
+              {
+                "field": "enable_spot_and_margin_trading",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_portfolio_margin_trading",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": "authorization",
+                "when_field": "shape",
+                "when_values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ]
+              }
+            ],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [],
+            "variable_fields": []
+          },
+          "spot": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "account_type",
+                "kind": "one_of",
+                "values": [
+                  "SPOT"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [],
+            "subject": "uid",
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "asset"
+            ],
+            "variable_fields": []
+          },
+          "funding": {
+            "rows": "items",
+            "checks": [],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "asset"
+            ],
+            "variable_fields": []
+          },
+          "flexible": {
+            "rows": "items",
+            "checks": [],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": {
+              "argument": "page",
+              "total_field": "total",
+              "size_parameter": "size",
+              "first": 1,
+              "page_field": null
+            },
+            "max_pages": 100,
+            "unique": [
+              "product_id"
+            ],
+            "variable_fields": [],
+            "accruals": [
+              {
+                "quantity": "total_amount",
+                "counter": "cumulative_total_rewards"
+              }
+            ]
+          },
+          "locked": {
+            "rows": "items",
+            "checks": [],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": {
+              "argument": "page",
+              "total_field": "total",
+              "size_parameter": "size",
+              "first": 1,
+              "page_field": null
+            },
+            "max_pages": 100,
+            "unique": [
+              "position_id"
+            ],
+            "variable_fields": []
+          }
+        },
+        "scopes": {
+          "spot": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "spot"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "spot",
+                "symbol": "asset",
+                "quantities": [
+                  "free",
+                  "locked"
+                ],
+                "catalog": null
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instruments": {
+              "USDT": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDC": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "FDUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "DAI": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "TUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDP": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              }
+            },
+            "instrument_prefixes": [
+              {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 1,
+                "max_length": 30
+              },
+              {
+                "market": "binance_receipt",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "LD",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 4,
+                "max_length": 30
+              }
+            ],
+            "warnings": [
+              "仅核对所选钱包的资产数量。"
+            ],
+            "catalog": null
+          },
+          "funding": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "funding"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "funding",
+                "symbol": "asset",
+                "quantities": [
+                  "free",
+                  "locked",
+                  "freeze",
+                  "withdrawing"
+                ],
+                "catalog": null
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instruments": {
+              "USDT": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDC": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "FDUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "DAI": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "TUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDP": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              }
+            },
+            "instrument_prefixes": [
+              {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 1,
+                "max_length": 30
+              },
+              {
+                "market": "binance_unknown",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "LD",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 4,
+                "max_length": 30
+              },
+              {
+                "market": "us_stock",
+                "category": "stock",
+                "currency": "USD",
+                "prefix": "EQ_",
+                "strip_prefix": true,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+                "min_length": 1,
+                "max_length": 20
+              }
+            ],
+            "warnings": [
+              "仅核对所选钱包的资产数量。",
+              "本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。"
+            ],
+            "catalog": null,
+            "exclude_markets": [
+              "us_stock"
+            ]
+          },
+          "earn": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "flexible",
+              "locked"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "flexible",
+                "symbol": "asset",
+                "quantities": [
+                  "total_amount"
+                ],
+                "catalog": null,
+                "group": "flexible"
+              },
+              {
+                "operation": "locked",
+                "symbol": "asset",
+                "quantities": [
+                  "amount"
+                ],
+                "catalog": null,
+                "group": "locked"
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instruments": {
+              "USDT": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDC": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "FDUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "DAI": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "TUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDP": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              }
+            },
+            "instrument_prefixes": [
+              {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 1,
+                "max_length": 30
+              },
+              {
+                "market": "binance_unknown",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "LD",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 4,
+                "max_length": 30
+              }
+            ],
+            "warnings": [
+              "仅核对所选钱包的资产数量。",
+              "Simple Earn 仅含活期与定期，不含双币、质押、RWUSD 等产品。"
+            ],
+            "catalog": null
+          },
+          "stocks": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "funding"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "funding",
+                "symbol": "asset",
+                "quantities": [
+                  "free",
+                  "locked",
+                  "freeze",
+                  "withdrawing"
+                ],
+                "catalog": null
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instrument_prefixes": [
+              {
+                "market": "us_stock",
+                "category": "stock",
+                "currency": "USD",
+                "prefix": "EQ_",
+                "strip_prefix": true,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+                "min_length": 1,
+                "max_length": 20
+              }
+            ],
+            "warnings": [
+              "直接读取资金钱包 EQ_ 股票当前数量，无需持仓基线；未知成本可在持仓中人工核对。",
+              "独立报价失败保留数量和未知估值；拆股、转入转出等变化须重新同步持仓。"
+            ],
+            "catalog": null,
+            "include_markets": [
+              "us_stock"
+            ],
+            "quote": {
+              "operation": "stock_quote",
+              "argument": "symbol",
+              "symbol": "symbol",
+              "bid": "bid_price",
+              "ask": "ask_price",
+              "timeout_seconds": 5,
+              "market": "us_stock"
+            }
+          }
+        },
+        "repeat_inventory": true
+      },
+      "browser": null
+    },
+    "stock_history": {
+      "start_page": "",
+      "label": "股票成交重建（高级）",
+      "kind": "api",
+      "identity_namespace": "uid",
+      "scopes": [
+        "spot",
+        "funding",
+        "earn",
+        "stocks"
+      ],
+      "default_scopes": [
+        "stocks"
+      ],
+      "operations": [
+        "identity",
+        "authorization",
+        "spot",
+        "funding",
+        "flexible",
+        "locked",
+        "stock_history",
+        "opening",
+        "stock_quote"
+      ],
+      "config": {},
+      "progress": {
+        "identity": "核对来源账户",
+        "reading": "从已确认的完整基线与后续成交重建持股"
+      },
+      "proof": {
+        "kind": "http_portfolio",
+        "identity_operation": "identity",
+        "identity_field": "uid",
+        "identity_checks": [
+          {
+            "field": "account_type",
+            "kind": "one_of",
+            "values": [
+              "SPOT"
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          }
+        ],
+        "operations": {
+          "authorization": {
+            "rows": null,
+            "checks": [
+              {
+                "field": "shape",
+                "kind": "one_of",
+                "values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]",
+                  "[\"createTime\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_reading",
+                "kind": "one_of",
+                "values": [
+                  true
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_fix_read_only",
+                "kind": "one_of",
+                "values": [
+                  false,
+                  true
+                ],
+                "other": "",
+                "when_operation": "authorization",
+                "when_field": "shape",
+                "when_values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ]
+              },
+              {
+                "field": "enable_withdrawals",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_internal_transfer",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_margin",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_futures",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "permits_universal_transfer",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_vanilla_options",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_fix_api_trade",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": "authorization",
+                "when_field": "shape",
+                "when_values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ]
+              },
+              {
+                "field": "enable_spot_and_margin_trading",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "enable_portfolio_margin_trading",
+                "kind": "one_of",
+                "values": [
+                  false
+                ],
+                "other": "",
+                "when_operation": "authorization",
+                "when_field": "shape",
+                "when_values": [
+                  "[\"createTime\",\"enableFixApiTrade\",\"enableFixReadOnly\",\"enableFutures\",\"enableInternalTransfer\",\"enableMargin\",\"enablePortfolioMarginTrading\",\"enableReading\",\"enableSpotAndMarginTrading\",\"enableVanillaOptions\",\"enableWithdrawals\",\"ipRestrict\",\"permitsUniversalTransfer\"]"
+                ]
+              }
+            ],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [],
+            "variable_fields": []
+          },
+          "spot": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "account_type",
+                "kind": "one_of",
+                "values": [
+                  "SPOT"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [],
+            "subject": "uid",
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "asset"
+            ],
+            "variable_fields": []
+          },
+          "funding": {
+            "rows": "items",
+            "checks": [],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "asset"
+            ],
+            "variable_fields": []
+          },
+          "flexible": {
+            "rows": "items",
+            "checks": [],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": {
+              "argument": "page",
+              "total_field": "total",
+              "size_parameter": "size",
+              "first": 1,
+              "page_field": null
+            },
+            "max_pages": 100,
+            "unique": [
+              "product_id"
+            ],
+            "variable_fields": [],
+            "accruals": [
+              {
+                "quantity": "total_amount",
+                "counter": "cumulative_total_rewards"
+              }
+            ]
+          },
+          "locked": {
+            "rows": "items",
+            "checks": [],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": {
+              "argument": "page",
+              "total_field": "total",
+              "size_parameter": "size",
+              "first": 1,
+              "page_field": null
+            },
+            "max_pages": 100,
+            "unique": [
+              "position_id"
+            ],
+            "variable_fields": []
+          },
+          "stock_history": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "size",
+                "kind": "one_of",
+                "values": [
+                  100
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": {
+              "argument": "page",
+              "total_field": "total",
+              "size_parameter": "size",
+              "first": 1,
+              "page_field": "page"
+            },
+            "max_pages": 100,
+            "unique": [
+              "execution_id",
+              "updated_at"
+            ],
+            "variable_fields": [],
+            "windows": {
+              "start_argument": "start",
+              "end_argument": "end",
+              "seconds": 604800
+            }
+          }
+        },
+        "scopes": {
+          "spot": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "spot"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "spot",
+                "symbol": "asset",
+                "quantities": [
+                  "free",
+                  "locked"
+                ],
+                "catalog": null
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instruments": {
+              "USDT": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDC": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "FDUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "DAI": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "TUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDP": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              }
+            },
+            "instrument_prefixes": [
+              {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 1,
+                "max_length": 30
+              },
+              {
+                "market": "binance_receipt",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "LD",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 4,
+                "max_length": 30
+              }
+            ],
+            "warnings": [
+              "仅核对所选钱包的资产数量。"
+            ],
+            "catalog": null
+          },
+          "funding": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "funding"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "funding",
+                "symbol": "asset",
+                "quantities": [
+                  "free",
+                  "locked",
+                  "freeze",
+                  "withdrawing"
+                ],
+                "catalog": null
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instruments": {
+              "USDT": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDC": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "FDUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "DAI": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "TUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDP": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              }
+            },
+            "instrument_prefixes": [
+              {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 1,
+                "max_length": 30
+              },
+              {
+                "market": "binance_unknown",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "LD",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 4,
+                "max_length": 30
+              },
+              {
+                "market": "us_stock",
+                "category": "stock",
+                "currency": "USD",
+                "prefix": "EQ_",
+                "strip_prefix": true,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+                "min_length": 1,
+                "max_length": 20
+              }
+            ],
+            "warnings": [
+              "仅核对所选钱包的资产数量。",
+              "本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。"
+            ],
+            "catalog": null,
+            "exclude_markets": [
+              "us_stock"
+            ]
+          },
+          "earn": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "flexible",
+              "locked"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [
+              {
+                "operation": "flexible",
+                "symbol": "asset",
+                "quantities": [
+                  "total_amount"
+                ],
+                "catalog": null,
+                "group": "flexible"
+              },
+              {
+                "operation": "locked",
+                "symbol": "asset",
+                "quantities": [
+                  "amount"
+                ],
+                "catalog": null,
+                "group": "locked"
+              }
+            ],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "binance_unknown",
+            "category": "crypto",
+            "assets": {},
+            "instruments": {
+              "USDT": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDC": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "FDUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "DAI": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "TUSD": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USDP": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              }
+            },
+            "instrument_prefixes": [
+              {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 1,
+                "max_length": 30
+              },
+              {
+                "market": "binance_unknown",
+                "category": "crypto",
+                "currency": "USD",
+                "prefix": "LD",
+                "strip_prefix": false,
+                "first_characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "characters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                "min_length": 4,
+                "max_length": 30
+              }
+            ],
+            "warnings": [
+              "仅核对所选钱包的资产数量。",
+              "Simple Earn 仅含活期与定期，不含双币、质押、RWUSD 等产品。"
+            ],
+            "catalog": null
+          },
+          "stocks": {
+            "operation": null,
+            "evidence": [
+              "authorization",
+              "stock_history"
+            ],
+            "symbol": null,
+            "quantity": null,
+            "unique": [],
+            "sources": [],
+            "aggregate": false,
+            "market": "us_stock",
+            "unknown_market": "binance_unknown",
+            "category": "stock",
+            "assets": {},
+            "warnings": [
+              "从已确认的完整时点基线与其后成交重建；拆股、转入转出等非成交变化须重新核对基线。",
+              "发生后续成交的资产成本未知；报价失败保留数量，不假设手续费或价格为零。"
+            ],
+            "catalog": null,
+            "positions": {
+              "operation": "stock_history",
+              "baseline_operation": "opening",
+              "id": "execution_id",
+              "symbol": "symbol",
+              "side": "side",
+              "quantity": "qty",
+              "executed_at": "execution_at",
+              "updated_at": "updated_at",
+              "buy": "BUY",
+              "sell": "SELL",
+              "currency": "USD",
+              "quote": {
+                "operation": "stock_quote",
+                "argument": "symbol",
+                "symbol": "symbol",
+                "bid": "bid_price",
+                "ask": "ask_price",
+                "timeout_seconds": 5
+              }
+            }
+          }
+        },
+        "repeat_inventory": true
+      },
+      "browser": null,
+      "baseline": {
+        "scope": "stocks",
+        "label": "股票成交重建的起始持仓",
+        "description": "用于从其后的成交重建股数，不仅用于成本；普通余额同步请选择“只读 API”。",
+        "market": "us_stock",
+        "currency": "USD",
+        "categories": [
+          "stock",
+          "etf"
+        ],
+        "max_age_days": 366,
+        "max_holdings": 1000
+      }
+    }
+  },
+  "operations": {
+    "identity": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/api/v3/account",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/api/v3/account",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000
+        },
+        "parameters": {},
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {
+          "uid": {
+            "path": "uid",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "account_type": {
+            "path": "accountType",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {},
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "authorization": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/sapi/v1/account/apiRestrictions",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/sapi/v1/account/apiRestrictions",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000
+        },
+        "parameters": {},
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {
+          "ip_restrict": {
+            "path": "ipRestrict",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "create_time": {
+            "path": "createTime",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_reading": {
+            "path": "enableReading",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_withdrawals": {
+            "path": "enableWithdrawals",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_internal_transfer": {
+            "path": "enableInternalTransfer",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_margin": {
+            "path": "enableMargin",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_futures": {
+            "path": "enableFutures",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "permits_universal_transfer": {
+            "path": "permitsUniversalTransfer",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_vanilla_options": {
+            "path": "enableVanillaOptions",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_fix_api_trade": {
+            "path": "enableFixApiTrade",
+            "optional": true,
+            "kind": "scalar"
+          },
+          "enable_spot_and_margin_trading": {
+            "path": "enableSpotAndMarginTrading",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "enable_portfolio_margin_trading": {
+            "path": "enablePortfolioMarginTrading",
+            "optional": true,
+            "kind": "scalar"
+          },
+          "enable_fix_read_only": {
+            "path": "enableFixReadOnly",
+            "optional": true,
+            "kind": "scalar"
+          },
+          "shape": {
+            "path": "$",
+            "optional": false,
+            "kind": "keys"
+          }
+        },
+        "rows": {},
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "spot": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/api/v3/account",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/api/v3/account",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000
+        },
+        "parameters": {},
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {
+          "uid": {
+            "path": "uid",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "account_type": {
+            "path": "accountType",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "balances",
+            "fields": {
+              "asset": {
+                "path": "asset",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "free": {
+                "path": "free",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "locked": {
+                "path": "locked",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 10000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "funding": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/sapi/v1/asset/get-funding-asset",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/sapi/v1/asset/get-funding-asset",
+        "method": "POST",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000
+        },
+        "parameters": {},
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {},
+        "rows": {
+          "items": {
+            "path": "$",
+            "fields": {
+              "asset": {
+                "path": "asset",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "free": {
+                "path": "free",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "locked": {
+                "path": "locked",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "freeze": {
+                "path": "freeze",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "withdrawing": {
+                "path": "withdrawing",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 10000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "flexible": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/sapi/v1/simple-earn/flexible/position",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/sapi/v1/simple-earn/flexible/position",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000,
+          "size": 100
+        },
+        "parameters": {
+          "current": "page"
+        },
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {
+          "total": {
+            "path": "total",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "rows",
+            "fields": {
+              "asset": {
+                "path": "asset",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "product_id": {
+                "path": "productId",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "total_amount": {
+                "path": "totalAmount",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "cumulative_total_rewards": {
+                "path": "cumulativeTotalRewards",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 100
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "page": {
+          "label": "页码",
+          "description": "",
+          "type": "integer",
+          "required": true,
+          "default": null,
+          "choices": [],
+          "max_length": 300,
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "locked": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/sapi/v1/simple-earn/locked/position",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/sapi/v1/simple-earn/locked/position",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000,
+          "size": 100
+        },
+        "parameters": {
+          "current": "page"
+        },
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {
+          "total": {
+            "path": "total",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "rows",
+            "fields": {
+              "asset": {
+                "path": "asset",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "position_id": {
+                "path": "positionId",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "amount": {
+                "path": "amount",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 100
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "page": {
+          "label": "页码",
+          "description": "",
+          "type": "integer",
+          "required": true,
+          "default": null,
+          "choices": [],
+          "max_length": 300,
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "stock_history": {
+      "capability": "http.request",
+      "purpose": "只读账户查询：/sapi/v1/equity/trade/history",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/sapi/v1/equity/trade/history",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "recvWindow": 20000,
+          "size": 100
+        },
+        "parameters": {
+          "current": "page",
+          "startTime": "start",
+          "endTime": "end"
+        },
+        "headers": {},
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "signature",
+          "timestamp_header": "",
+          "timestamp_parameter": "timestamp",
+          "parts": [
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": null,
+          "external_clock": {
+            "path": "/api/v3/time",
+            "server_time": "serverTime",
+            "error": "code",
+            "equals": -1021,
+            "status": 400,
+            "max_bytes": 65536
+          }
+        },
+        "fields": {
+          "total": {
+            "path": "total",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "page": {
+            "path": "page",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "size": {
+            "path": "size",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "rows",
+            "fields": {
+              "execution_id": {
+                "path": "executionId",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "symbol": {
+                "path": "symbol",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "side": {
+                "path": "side",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "qty": {
+                "path": "qty",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "execution_at": {
+                "path": "executionAt",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "updated_at": {
+                "path": "updatedAt",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 100
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "page": {
+          "label": "页码",
+          "description": "",
+          "type": "integer",
+          "required": true,
+          "default": null,
+          "choices": [],
+          "max_length": 300,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "start": {
+          "label": "窗口起点",
+          "description": "",
+          "type": "integer",
+          "required": true,
+          "default": null,
+          "choices": [],
+          "max_length": 300,
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "end": {
+          "label": "窗口终点",
+          "description": "",
+          "type": "integer",
+          "required": true,
+          "default": null,
+          "choices": [],
+          "max_length": 300,
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "opening": {
+      "capability": "portfolio.baseline.read",
+      "purpose": "读取本连接用户确认的完整股票基线",
+      "spec": {
+        "scope": "stocks"
+      },
+      "parameters": {}
+    },
+    "stock_quote": {
+      "capability": "http.request",
+      "purpose": "持仓独立核验后，仅按股票代码读取最新买卖报价",
+      "spec": {
+        "origin": "https://api.binance.com",
+        "path": "/sapi/v1/equity/market/quote",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {},
+        "parameters": {
+          "symbol": "symbol"
+        },
+        "headers": {},
+        "auth": {
+          "kind": "header",
+          "key": "api_key",
+          "secret": null,
+          "key_header": "X-MBX-APIKEY",
+          "signature_header": "",
+          "signature_parameter": "",
+          "timestamp_header": "",
+          "timestamp_parameter": "",
+          "parts": [],
+          "digest_encoding": "hex",
+          "clock_recovery": null
+        },
+        "fields": {
+          "symbol": {
+            "path": "symbol",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "bid_price": {
+            "path": "bidPrice",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "ask_price": {
+            "path": "askPrice",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {},
+        "max_bytes": 65536
+      },
+      "parameters": {
+        "symbol": {
+          "label": "已核验股票代码",
+          "description": "",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "choices": [],
+          "max_length": 80,
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    }
+  },
+  "credentials": {
+    "api_key": {
+      "label": "API Key",
+      "description": "本人账户的只读 HMAC Key，须关闭交易、划转、提现等权限。"
+    },
+    "api_secret": {
+      "label": "API Secret",
+      "description": "仅由本机宿主在签名声明的只读目标使用，不交给适配包。"
+    }
+  },
+  "software": [],
+  "tests": [
+    "tests/spot.json",
+    "tests/funding.json",
+    "tests/earn.json",
+    "tests/stocks.json",
+    "tests/all.json",
+    "tests/all-with-stocks.json",
+    "tests/empty.json",
+    "tests/permission-rejected.json",
+    "tests/identity-changed.json",
+    "tests/accrual.json"
+  ],
+  "source_url": "",
+  "update_url": null,
+  "changes": "移除三钱包流水与合并成本核对。可分别同步钱包资产、读取美股余额或使用股票成交重建。"
+}

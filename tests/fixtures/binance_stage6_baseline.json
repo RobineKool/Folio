@@ -1,0 +1,117 @@
+{
+  "description": "Synthetic 0.4.0 migration oracle. Expected values are fixed from existing tests and explicit arithmetic, never generated from a new connector.",
+  "legacy_package": {
+    "path": "backend/adapters/bundled/org.folio.binance.folio-adapter",
+    "version": "1.0.0",
+    "digest": "298b2b3e61153d1ba42ef71496416559374dacc24149d9c23063b8b07c361149"
+  },
+  "known_legacy_limits": {
+    "pooled_allocation": {
+      "description": "Legacy Decimal(prec=28) rounds each 80 * quantity / 4.01 independently. A future generic allocator must conserve the confirmed 80 USDT exactly; this records the old behavior, not its acceptance as the target.",
+      "confirmed_cost": "80",
+      "wallet_costs": {
+        "binance_spot": "19.95012468827930174563591022",
+        "binance_earn": "40.09975062344139650872817955",
+        "binance_funding": "19.95012468827930174563591022"
+      },
+      "allocated_total": "79.99999999999999999999999999",
+      "unallocated": "0.00000000000000000000000001"
+    }
+  },
+  "wallets": [
+    {
+      "name": "spot_actual_usdt_usd_rate",
+      "responses": {"service": "spot", "as_of": "2026-09-01T00:00:00+00:00", "account": {"balances": [{"asset": "BTC", "free": "1", "locked": "0"}]}},
+      "prices": {"BTCUSDT": "100"}, "usdt_usd": "0.998",
+      "expected": {"source": "binance_spot", "holdings": [{"symbol": "BTC", "quantity": "1", "price": "99.8", "value": "99.8", "cost": null}], "flexible_amounts": null}
+    },
+    {
+      "name": "spot_unknown_fx_is_not_peg",
+      "responses": {"service": "spot", "as_of": "2026-09-01T00:00:00+00:00", "account": {"balances": [{"asset": "BTC", "free": "1", "locked": "0"}]}},
+      "prices": {"BTCUSDT": "100"}, "usdt_usd": null,
+      "expected": {"source": "binance_spot", "holdings": [{"symbol": "BTC", "quantity": "1", "price": null, "value": null, "cost": null}], "flexible_amounts": null}
+    },
+    {
+      "name": "funding_four_balance_components",
+      "responses": {"service": "funding", "as_of": "2026-09-01T00:00:00+00:00", "funding": [{"asset": "USDC", "free": "10", "locked": "1", "freeze": "2", "withdrawing": "3"}]},
+      "prices": {"USDCUSDT": "0.999"}, "usdt_usd": "0.998",
+      "expected": {"source": "binance_funding", "holdings": [{"symbol": "USDC", "quantity": "16", "price": "0.997002", "value": "15.952032", "cost": null}], "flexible_amounts": null}
+    },
+    {
+      "name": "earn_flexible_partition_and_locked_principal",
+      "responses": {"service": "earn", "as_of": "2026-09-01T00:00:00+00:00", "flexible": [{"asset": "BTC", "totalAmount": "2"}, {"asset": "BTC", "totalAmount": "0.125"}], "locked": [{"asset": "BTC", "amount": "0.375"}]},
+      "prices": {"BTCUSDT": "100"}, "usdt_usd": "1",
+      "expected": {"source": "binance_earn", "holdings": [{"symbol": "BTC", "quantity": "2.500", "price": "100", "value": "250", "cost": null}], "flexible_amounts": {"BTC": "2.125"}}
+    }
+  ],
+  "costs": [
+    {
+      "name": "base_fee_quote_fee_partial_sale_reward_and_duplicate",
+      "asset": "AAA", "closing": "9", "basis": null,
+      "events": [
+        {"id": "buy-base-fee", "time": 1, "asset": "AAA", "kind": "buy", "quantity": "10", "amount": "100", "fee": "1", "fee_asset": "AAA"},
+        {"id": "buy-base-fee", "time": 1, "asset": "AAA", "kind": "buy", "quantity": "10", "amount": "100", "fee": "1", "fee_asset": "AAA"},
+        {"id": "buy-quote-fee", "time": 2, "asset": "AAA", "kind": "buy", "quantity": "1", "amount": "20", "fee": "1", "fee_asset": "USDT"},
+        {"id": "partial-sale", "time": 3, "asset": "AAA", "kind": "sell", "quantity": "2", "amount": "50", "fee": "0", "fee_asset": ""},
+        {"id": "reward:locked:synthetic", "time": 4, "asset": "AAA", "kind": "reward", "quantity": "1", "amount": "0", "fee": "0", "fee_asset": ""}
+      ],
+      "expected": {"reconstructed_quantity": "9", "candidate_cost": "96.8", "trades": 3, "rewards": "1", "fees": {"AAA": "1", "USDT": "1"}, "continued": false}
+    },
+    {
+      "name": "third_currency_fee_remains_unknown",
+      "asset": "AAA", "closing": "1", "basis": null,
+      "events": [{"id": "buy-with-bnb-fee", "time": 1, "asset": "AAA", "kind": "buy", "quantity": "1", "amount": "100", "fee": "1", "fee_asset": "BNB"}],
+      "expected": {"reconstructed_quantity": "0", "candidate_cost": null, "trades": 1, "rewards": "0", "fees": {"BNB": "1"}, "continued": false}
+    },
+    {
+      "name": "external_deposit_has_no_known_cost",
+      "asset": "AAA", "closing": "1", "basis": null,
+      "events": [{"id": "external-deposit", "time": 1, "asset": "AAA", "kind": "deposit", "quantity": "1", "amount": "0", "fee": "0", "fee_asset": ""}],
+      "expected": {"reconstructed_quantity": "0", "candidate_cost": null, "trades": 0, "rewards": "0", "fees": {}, "continued": false}
+    },
+    {
+      "name": "quantity_gap_has_no_rounding_tolerance",
+      "asset": "AAA", "closing": "1.00000001", "basis": null,
+      "events": [{"id": "known-buy", "time": 1, "asset": "AAA", "kind": "buy", "quantity": "1", "amount": "100", "fee": "0", "fee_asset": ""}],
+      "expected": {"reconstructed_quantity": "1", "candidate_cost": null, "trades": 1, "rewards": "0", "fees": {}, "continued": false}
+    },
+    {
+      "name": "confirmed_basis_ignores_already_covered_trade",
+      "asset": "AAA", "closing": "3", "basis": {"quantity": "2", "cost": "70", "through": 2},
+      "events": [
+        {"id": "pre-baseline-buy", "time": 1, "asset": "AAA", "kind": "buy", "quantity": "100", "amount": "1000", "fee": "0", "fee_asset": ""},
+        {"id": "post-baseline-buy", "time": 3, "asset": "AAA", "kind": "buy", "quantity": "1", "amount": "29", "fee": "1", "fee_asset": "USDT"}
+      ],
+      "expected": {"reconstructed_quantity": "3", "candidate_cost": "100", "trades": 1, "rewards": "0", "fees": {"USDT": "1"}, "continued": true}
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "same_product_cumulative_delta_replaces_posted_flexible_reward",
+      "asset": "AAA", "closing": "3.07", "end": 6,
+      "basis": {"quantity": "2", "cost": "80", "through": 2, "flexible_rewards": {"AAA001": "0.1"}},
+      "meters": {"AAA001": "0.15"},
+      "events": [
+        {"id": "reward:flexible:posted", "time": 3, "asset": "AAA", "kind": "reward", "quantity": "0.01", "amount": "0", "fee": "0", "fee_asset": ""},
+        {"id": "reward:locked:other", "time": 4, "asset": "AAA", "kind": "reward", "quantity": "0.02", "amount": "0", "fee": "0", "fee_asset": ""},
+        {"id": "new-buy", "time": 5, "asset": "AAA", "kind": "buy", "quantity": "1", "amount": "39", "fee": "1", "fee_asset": "USDT"}
+      ],
+      "expected": {"used_checkpoint": true, "reconstructed_quantity": "3.07", "candidate_cost": "120", "trades": 1, "rewards": "0.07", "fees": {"USDT": "1"}, "continued": true}
+    }
+  ],
+  "stocks": [
+    {
+      "name": "baseline_close_dedup_latest_revision_partial_fill",
+      "after_ms": 1000,
+      "baseline": [{"symbol": "AAPL", "name": "Apple", "category": "stock", "risk": "high", "currency": "USD", "quantity": "1", "cost": "100"}],
+      "fills": [
+        {"executionId": "included-at-close", "symbol": "AAPL", "side": "BUY", "qty": "99", "executionAt": 1000, "updatedAt": 1000},
+        {"executionId": "a", "symbol": "AAPL", "side": "BUY", "qty": "0.3", "executionAt": 1001, "updatedAt": 1002},
+        {"executionId": "a", "symbol": "AAPL", "side": "BUY", "qty": "0.2", "executionAt": 1001, "updatedAt": 1003},
+        {"executionId": "b", "symbol": "AAPL", "side": "SELL", "qty": "0.1", "executionAt": 1004, "updatedAt": 1005},
+        {"executionId": "b", "symbol": "AAPL", "side": "SELL", "qty": "0.1", "executionAt": 1004, "updatedAt": 1005}
+      ],
+      "expected": [{"symbol": "AAPL", "quantity": "1.1", "cost": null}]
+    }
+  ]
+}

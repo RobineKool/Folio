@@ -1,0 +1,118 @@
+.items {
+  --highlight-motion: 200ms cubic-bezier(.24, .68, .28, 1);
+  --row-shift: 12px;
+  --card-shift: -4px;
+}
+.items[data-moving="false"] { --row-shift: 0px; --card-shift: 0px; }
+.highlight-options { align-items: center; margin: 0 0 18px; }
+.highlight-options > span { margin-right: 4px; color: var(--text-2); font-size: 12px; }
+
+/* The artwork is clipped independently so controls keep their hit areas and focus rings. */
+.holding-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  opacity: var(--highlight-visible, 0);
+  transition: opacity 110ms ease-out;
+}
+.row .holding-highlight {
+  --stamp-x: calc(100% - 279px);
+  --stamp-y: 50%;
+  --stamp-size: clamp(36px, 7cqi, 58px);
+  --wave-w: clamp(140px, 35cqi, 230px);
+  --wave-h: clamp(152px, 36cqi, 212px);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.card .holding-highlight {
+  --stamp-x: 78%;
+  --stamp-y: 39%;
+  --stamp-size: clamp(55px, 26cqi, 100px);
+  --wave-w: 115cqi;
+  --wave-h: 130cqi;
+  clip-path: var(--card-shape);
+}
+.row.is-sel, .card-grid > li:hover > .card { --highlight-visible: 1; --wave-scale: 1; --cut-edge: 103%; }
+.row.is-sel .holding-highlight, .card-grid > li:hover .holding-highlight { transition-duration: 105ms; }
+.highlight-stamp {
+  position: absolute;
+  left: var(--stamp-x);
+  top: var(--stamp-y);
+  translate: -50% -50%;
+  width: var(--stamp-size);
+  height: var(--stamp-size);
+}
+.asset-imprint {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  rotate: 18deg;
+  opacity: .38;
+  color: #6684bf;
+  font: 900 var(--stamp-size)/1 var(--f-zh);
+}
+.asset-imprint svg, .asset-imprint img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(1) contrast(.5) sepia(.8) hue-rotate(170deg);
+}
+.asset-imprint.ticker, .asset-imprint .stock-logo-fallback { font: 800 calc(var(--stamp-size) * .34)/1 var(--f-num); }
+
+/* Paper slides beneath the existing content. Buttons and tags retain their identity. */
+[data-highlight="cut"] .card .holding-highlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  clip-path: polygon(0 0, calc(var(--cut-edge, -30%) + 26%) 0, var(--cut-edge, -30%) 100%, 0 100%);
+  transition: clip-path var(--highlight-motion);
+}
+[data-highlight="cut"] .card-grid > li:hover > .card {
+  --text-2: #344875;
+  --text-3: #405782;
+  color: var(--ink);
+}
+[data-highlight="cut"] .card-grid > li:hover .cd-value strong { color: #192fab; text-shadow: none; }
+[data-highlight="cut"] .card-grid > li:hover .tg-risk { color: color-mix(in srgb, var(--tc) 35%, #132456); }
+[data-highlight="cut"] .card-grid > li:hover .cd-weight { background: #d4dff2; }
+[data-highlight="cut"] .card-grid > li:hover .cd-weight::after { background: #304dcc; box-shadow: none; }
+[data-highlight="cut"] .card-grid > li:hover .cd-pnl { --text-2: #c4d6f4; --text-3: #adc1ea; }
+[data-highlight="cut"] .card-grid > li:hover .cd-pnl::before { background: #0a1237; }
+[data-highlight="cut"] .card-grid > li:hover .cd-act { color: #124686; }
+[data-highlight="cut"] .card-grid > li:hover :is(.cd-act.is-hot, .cd-foot .stale, .cd-note) { color: #845400; }
+
+[data-highlight="tide"] .row.is-sel::before, [data-highlight="tide"] .card .holding-highlight { background: #182986; }
+[data-highlight="tide"] .card .highlight-stamp { left: 92%; }
+[data-highlight="tide"] .asset-imprint { color: #ade3ff; opacity: .49; }
+[data-highlight="tide"] .asset-imprint :is(svg, img) { filter: grayscale(1) contrast(.35) sepia(.55) hue-rotate(162deg) brightness(1.65); }
+/* The rings expand about the same center as the stationary, tilted imprint. */
+[data-highlight="tide"] .highlight-stamp::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: var(--wave-w);
+  height: var(--wave-h);
+  background: radial-gradient(ellipse closest-side, #233fb0 0 48%, #81e6f3 48.4% 49.5%, #2a48b8 49.9% 55%,
+    transparent 55.4% 67%, #354ebc 67.4% 73%, transparent 73.4% 84%, #3045a5 84.5% 86%, transparent 86.5%);
+  scale: var(--wave-scale, .78);
+  transition: scale var(--highlight-motion);
+}
+[data-highlight="tide"] .row .highlight-stamp::before { mask-image: linear-gradient(90deg, #0006, #000 30% 64%, #0005 87%); }
+[data-highlight="tide"] .highlight-stamp::after {
+  content: '';
+  position: absolute;
+  right: 110%;
+  top: 76%;
+  width: 22px;
+  height: 26px;
+  background: radial-gradient(circle at 5px 20px, transparent 0 2.6px, #8edce9 3px 3.8px, transparent 4.2px),
+    radial-gradient(circle at 15px 7px, transparent 0 1px, #88daea 1.4px 2px, transparent 2.4px);
+}

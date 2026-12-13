@@ -1,0 +1,3791 @@
+{
+  "date": "2026-11-17",
+  "sources": {
+    "sp500": {
+      "url": "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
+      "retrieved": "2026-11-17",
+      "revision": "1384572480",
+      "sha256": "2423ac6a511d43713fb9b13dadc6990f8e8f025a925c4ed724a3ed0a65cad45d",
+      "count": 503
+    },
+    "nasdaq100": {
+      "url": "https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",
+      "retrieved": "2026-11-17",
+      "revision": "1381716526",
+      "sha256": "cb1f2f4bfd0507b3466f000f0a4e1a5121788a9150fb574b66ea1f7f633c9f13",
+      "count": 101
+    }
+  },
+  "entries": {
+    "A": {
+      "name": "Agilent Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AAPL": {
+      "name": "Apple Inc.",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ABBV": {
+      "name": "AbbVie",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ABNB": {
+      "name": "Airbnb",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ABT": {
+      "name": "Abbott Laboratories",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ACGL": {
+      "name": "Arch Capital Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ACN": {
+      "name": "Accenture",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ADBE": {
+      "name": "Adobe Inc.",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ADI": {
+      "name": "Analog Devices",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ADM": {
+      "name": "Archer Daniels Midland",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ADP": {
+      "name": "Automatic Data Processing",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ADSK": {
+      "name": "Autodesk",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AEE": {
+      "name": "Ameren",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AEM": {
+      "name": "AEM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "AEP": {
+      "name": "American Electric Power",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AES": {
+      "name": "AES Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AFL": {
+      "name": "Aflac",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AIG": {
+      "name": "American International Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AIZ": {
+      "name": "Assurant",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AJG": {
+      "name": "Arthur J. Gallagher & Co.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AKAM": {
+      "name": "Akamai Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ALAB": {
+      "name": "Astera Labs",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "ALB": {
+      "name": "Albemarle Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ALGN": {
+      "name": "Align Technology",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ALL": {
+      "name": "Allstate",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ALLE": {
+      "name": "Allegion",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ALNY": {
+      "name": "Alnylam Pharmaceuticals",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "AMAT": {
+      "name": "Applied Materials",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AMCR": {
+      "name": "Amcor",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AMD": {
+      "name": "Advanced Micro Devices",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AME": {
+      "name": "Ametek",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AMGN": {
+      "name": "Amgen",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AMP": {
+      "name": "Ameriprise Financial",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AMT": {
+      "name": "American Tower",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AMZN": {
+      "name": "Amazon",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ANET": {
+      "name": "Arista Networks",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AON": {
+      "name": "Aon plc",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AOS": {
+      "name": "A. O. Smith",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "APA": {
+      "name": "APA Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "APD": {
+      "name": "Air Products",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "APH": {
+      "name": "Amphenol",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "APO": {
+      "name": "Apollo Global Management",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "APP": {
+      "name": "AppLovin",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "APTV": {
+      "name": "Aptiv",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ARE": {
+      "name": "Alexandria Real Estate Equities",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ARES": {
+      "name": "Ares Management",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ARM": {
+      "name": "Arm Holdings",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "ASML": {
+      "name": "ASML Holding",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "ASTS": {
+      "name": "ASTS",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ASX": {
+      "name": "ASX",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ATO": {
+      "name": "Atmos Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AVGO": {
+      "name": "Broadcom",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AVY": {
+      "name": "Avery Dennison",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AWK": {
+      "name": "American Water Works",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AXON": {
+      "name": "Axon Enterprise",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "AXP": {
+      "name": "American Express",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "AZN": {
+      "name": "AZN",
+      "groups": [
+        "additional"
+      ]
+    },
+    "AZO": {
+      "name": "AutoZone",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "B": {
+      "name": "Barrick Mining Corporation",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BA": {
+      "name": "Boeing",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BABA": {
+      "name": "BABA",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BAC": {
+      "name": "Bank of America",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BALL": {
+      "name": "Ball Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BAM": {
+      "name": "BAM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BAX": {
+      "name": "Baxter International",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BBVA": {
+      "name": "BBVA",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BBY": {
+      "name": "Best Buy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BCS": {
+      "name": "BCS",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BDX": {
+      "name": "Becton Dickinson",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BE": {
+      "name": "Bloom Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BEKE": {
+      "name": "BEKE",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BEN": {
+      "name": "Franklin Resources",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BF.B": {
+      "name": "Brown鈥揊orman",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BG": {
+      "name": "Bunge Global",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BHP": {
+      "name": "BHP",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BIDU": {
+      "name": "BIDU",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BIIB": {
+      "name": "Biogen",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BKNG": {
+      "name": "Booking Holdings",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "BKR": {
+      "name": "Baker Hughes",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "BLK": {
+      "name": "BlackRock",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BMO": {
+      "name": "BMO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BMY": {
+      "name": "Bristol Myers Squibb",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BN": {
+      "name": "BN",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BNS": {
+      "name": "BNS",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BNY": {
+      "name": "BNY Mellon",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BP": {
+      "name": "BP",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BR": {
+      "name": "Broadridge Financial Solutions",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BRK.A": {
+      "name": "BRK.A",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BRK.B": {
+      "name": "Berkshire Hathaway",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BRO": {
+      "name": "Brown & Brown",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BSX": {
+      "name": "Boston Scientific",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BTI": {
+      "name": "BTI",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BUD": {
+      "name": "BUD",
+      "groups": [
+        "additional"
+      ]
+    },
+    "BX": {
+      "name": "Blackstone Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "BXP": {
+      "name": "BXP, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "C": {
+      "name": "Citigroup",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CAH": {
+      "name": "Cardinal Health",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CARR": {
+      "name": "Carrier Global",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CASY": {
+      "name": "Casey's",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CAT": {
+      "name": "Caterpillar Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CB": {
+      "name": "Chubb Limited",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CBOE": {
+      "name": "Cboe Global Markets",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CBRE": {
+      "name": "CBRE Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CCEP": {
+      "name": "Coca-Cola Europacific Partners",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "CCI": {
+      "name": "Crown Castle",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CCL": {
+      "name": "Carnival Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CDNS": {
+      "name": "Cadence Design Systems",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CDW": {
+      "name": "CDW Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CEG": {
+      "name": "Constellation Energy",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CF": {
+      "name": "CF Industries",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CFG": {
+      "name": "Citizens Financial Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CHD": {
+      "name": "Church & Dwight",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CHRW": {
+      "name": "C.H. Robinson",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CHTR": {
+      "name": "Charter Communications",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CI": {
+      "name": "Cigna",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CIEN": {
+      "name": "Ciena",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CINF": {
+      "name": "Cincinnati Financial",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CL": {
+      "name": "Colgate-Palmolive",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CLX": {
+      "name": "Clorox",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CM": {
+      "name": "CM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "CMCSA": {
+      "name": "Comcast",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CME": {
+      "name": "CME Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CMG": {
+      "name": "Chipotle Mexican Grill",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CMI": {
+      "name": "Cummins",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CMS": {
+      "name": "CMS Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CNC": {
+      "name": "Centene Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CNI": {
+      "name": "CNI",
+      "groups": [
+        "additional"
+      ]
+    },
+    "CNP": {
+      "name": "CenterPoint Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CNQ": {
+      "name": "CNQ",
+      "groups": [
+        "additional"
+      ]
+    },
+    "COF": {
+      "name": "Capital One",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "COHR": {
+      "name": "Coherent Corp.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "COIN": {
+      "name": "Coinbase",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "COO": {
+      "name": "Cooper Companies (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "COP": {
+      "name": "ConocoPhillips",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "COR": {
+      "name": "Cencora",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "COST": {
+      "name": "Costco",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CP": {
+      "name": "CP",
+      "groups": [
+        "additional"
+      ]
+    },
+    "CPAY": {
+      "name": "Corpay",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CPRT": {
+      "name": "Copart",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CPT": {
+      "name": "Camden Property Trust",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CRH": {
+      "name": "CRH plc",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CRL": {
+      "name": "Charles River Laboratories",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CRM": {
+      "name": "Salesforce",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CRWD": {
+      "name": "CrowdStrike",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CRWV": {
+      "name": "CoreWeave",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "CSCO": {
+      "name": "Cisco",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CSGP": {
+      "name": "CoStar Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CSX": {
+      "name": "CSX Corporation",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CTAS": {
+      "name": "Cintas",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "CTSH": {
+      "name": "Cognizant",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CVNA": {
+      "name": "Carvana",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CVS": {
+      "name": "CVS Health",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "CVX": {
+      "name": "Chevron Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "D": {
+      "name": "Dominion Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DAL": {
+      "name": "Delta Air Lines",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DASH": {
+      "name": "DoorDash",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "DB": {
+      "name": "DB",
+      "groups": [
+        "additional"
+      ]
+    },
+    "DD": {
+      "name": "DuPont",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DDOG": {
+      "name": "Datadog",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "DE": {
+      "name": "Deere & Company",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DECK": {
+      "name": "Deckers Brands",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DELL": {
+      "name": "Dell Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DEO": {
+      "name": "DEO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "DG": {
+      "name": "Dollar General",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DGX": {
+      "name": "Quest Diagnostics",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DHI": {
+      "name": "D. R. Horton",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DHR": {
+      "name": "Danaher Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DIS": {
+      "name": "Walt Disney Company (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DLR": {
+      "name": "Digital Realty",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DLTR": {
+      "name": "Dollar Tree",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DOC": {
+      "name": "Healthpeak Properties",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DOV": {
+      "name": "Dover Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DOW": {
+      "name": "Dow Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DPZ": {
+      "name": "Domino's",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DRI": {
+      "name": "Darden Restaurants",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DTE": {
+      "name": "DTE Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DUK": {
+      "name": "Duke Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DVA": {
+      "name": "DaVita",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DVN": {
+      "name": "Devon Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "DXCM": {
+      "name": "Dexcom",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "E": {
+      "name": "E",
+      "groups": [
+        "additional"
+      ]
+    },
+    "EBAY": {
+      "name": "eBay Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ECHO": {
+      "name": "EchoStar",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ECL": {
+      "name": "Ecolab",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ED": {
+      "name": "Consolidated Edison",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EFX": {
+      "name": "Equifax",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EG": {
+      "name": "Everest Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EIX": {
+      "name": "Edison International",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EL": {
+      "name": "Est茅e Lauder Companies (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ELV": {
+      "name": "Elevance Health",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EME": {
+      "name": "Emcor",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EMR": {
+      "name": "Emerson Electric",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ENB": {
+      "name": "ENB",
+      "groups": [
+        "additional"
+      ]
+    },
+    "EOG": {
+      "name": "EOG Resources",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EQIX": {
+      "name": "Equinix",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EQNR": {
+      "name": "EQNR",
+      "groups": [
+        "additional"
+      ]
+    },
+    "EQT": {
+      "name": "EQT Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ERIC": {
+      "name": "ERIC",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ERIE": {
+      "name": "Erie Indemnity",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ES": {
+      "name": "Eversource Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ESS": {
+      "name": "Essex Property Trust",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ETN": {
+      "name": "Eaton Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ETR": {
+      "name": "Entergy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EVRG": {
+      "name": "Evergy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EW": {
+      "name": "Edwards Lifesciences",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EXC": {
+      "name": "Exelon",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "EXE": {
+      "name": "Expand Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EXPD": {
+      "name": "Expeditors International",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EXPE": {
+      "name": "Expedia Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "EXR": {
+      "name": "Extra Space Storage",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "F": {
+      "name": "Ford Motor Company",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FANG": {
+      "name": "Diamondback Energy",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "FAST": {
+      "name": "Fastenal",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "FCX": {
+      "name": "Freeport-McMoRan",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FDS": {
+      "name": "FactSet",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FDX": {
+      "name": "FedEx",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FDXF": {
+      "name": "FedEx Freight",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FE": {
+      "name": "FirstEnergy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FER": {
+      "name": "Ferrovial",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "FERG": {
+      "name": "Ferguson Enterprises",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FFIV": {
+      "name": "F5, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FICO": {
+      "name": "Fair Isaac",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FIG": {
+      "name": "FIG",
+      "groups": [
+        "additional"
+      ]
+    },
+    "FIS": {
+      "name": "Fidelity National Information Services",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FISV": {
+      "name": "Fiserv",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FITB": {
+      "name": "Fifth Third Bancorp",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FIX": {
+      "name": "Comfort Systems USA",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FLEX": {
+      "name": "Flex Ltd.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FNV": {
+      "name": "FNV",
+      "groups": [
+        "additional"
+      ]
+    },
+    "FOX": {
+      "name": "Fox Corporation (Class B)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FOXA": {
+      "name": "Fox Corporation (Class A)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FRT": {
+      "name": "Federal Realty Investment Trust",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FSLR": {
+      "name": "First Solar",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FTNT": {
+      "name": "Fortinet",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "FTV": {
+      "name": "Fortive",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "FUTU": {
+      "name": "FUTU",
+      "groups": [
+        "additional"
+      ]
+    },
+    "GD": {
+      "name": "General Dynamics",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GDDY": {
+      "name": "GoDaddy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GDS": {
+      "name": "GDS",
+      "groups": [
+        "additional"
+      ]
+    },
+    "GE": {
+      "name": "GE Aerospace",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GEHC": {
+      "name": "GE HealthCare",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "GEN": {
+      "name": "Gen Digital",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GEV": {
+      "name": "GE Vernova",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GFL": {
+      "name": "GFL",
+      "groups": [
+        "additional"
+      ]
+    },
+    "GILD": {
+      "name": "Gilead Sciences",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "GIS": {
+      "name": "General Mills",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GL": {
+      "name": "Globe Life",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GLW": {
+      "name": "Corning Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GM": {
+      "name": "General Motors",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GNRC": {
+      "name": "Generac",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GOOG": {
+      "name": "Alphabet Inc. (Class C)",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "GOOGL": {
+      "name": "Alphabet Inc. (Class A)",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "GPC": {
+      "name": "Genuine Parts Company",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GPN": {
+      "name": "Global Payments",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GRAB": {
+      "name": "GRAB",
+      "groups": [
+        "additional"
+      ]
+    },
+    "GRMN": {
+      "name": "Garmin",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GS": {
+      "name": "Goldman Sachs",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "GSK": {
+      "name": "GSK",
+      "groups": [
+        "additional"
+      ]
+    },
+    "GWW": {
+      "name": "W. W. Grainger",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HAL": {
+      "name": "Halliburton",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HAS": {
+      "name": "Hasbro",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HBAN": {
+      "name": "Huntington Bancshares",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HCA": {
+      "name": "HCA Healthcare",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HD": {
+      "name": "Home Depot (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HDB": {
+      "name": "HDB",
+      "groups": [
+        "additional"
+      ]
+    },
+    "HIG": {
+      "name": "Hartford (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HII": {
+      "name": "Huntington Ingalls Industries",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HLT": {
+      "name": "Hilton Worldwide",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HMC": {
+      "name": "HMC",
+      "groups": [
+        "additional"
+      ]
+    },
+    "HON": {
+      "name": "Honeywell Technologies",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "HONA": {
+      "name": "Honeywell Aerospace",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "HOOD": {
+      "name": "Robinhood Markets",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HPE": {
+      "name": "Hewlett Packard Enterprise",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HPQ": {
+      "name": "HP Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HRL": {
+      "name": "Hormel Foods",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HSBC": {
+      "name": "HSBC",
+      "groups": [
+        "additional"
+      ]
+    },
+    "HSIC": {
+      "name": "Henry Schein",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HST": {
+      "name": "Host Hotels & Resorts",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HSY": {
+      "name": "Hershey Company (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HUBB": {
+      "name": "Hubbell Incorporated",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HUM": {
+      "name": "Humana",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "HWM": {
+      "name": "Howmet Aerospace",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IBKR": {
+      "name": "Interactive Brokers",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IBM": {
+      "name": "IBM",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IBN": {
+      "name": "IBN",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ICE": {
+      "name": "Intercontinental Exchange",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IDXX": {
+      "name": "Idexx Laboratories",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "IEX": {
+      "name": "IDEX Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IFF": {
+      "name": "International Flavors & Fragrances",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ILMN": {
+      "name": "Illumina, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "INCY": {
+      "name": "Incyte",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ING": {
+      "name": "ING",
+      "groups": [
+        "additional"
+      ]
+    },
+    "INTC": {
+      "name": "Intel",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "INTU": {
+      "name": "Intuit",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "INVH": {
+      "name": "Invitation Homes",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IP": {
+      "name": "International Paper",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IQV": {
+      "name": "IQVIA",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IR": {
+      "name": "Ingersoll Rand",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IREN": {
+      "name": "IREN",
+      "groups": [
+        "additional"
+      ]
+    },
+    "IRM": {
+      "name": "Iron Mountain",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ISRG": {
+      "name": "Intuitive Surgical",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "IT": {
+      "name": "Gartner",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ITUB": {
+      "name": "ITUB",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ITW": {
+      "name": "Illinois Tool Works",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "IVZ": {
+      "name": "Invesco",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "J": {
+      "name": "Jacobs Solutions",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "JBHT": {
+      "name": "J.B. Hunt",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "JBL": {
+      "name": "Jabil",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "JCI": {
+      "name": "Johnson Controls",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "JD": {
+      "name": "JD",
+      "groups": [
+        "additional"
+      ]
+    },
+    "JKHY": {
+      "name": "Jack Henry & Associates",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "JNJ": {
+      "name": "Johnson & Johnson",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "JPM": {
+      "name": "JPMorgan Chase",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KDP": {
+      "name": "Keurig Dr Pepper",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "KEY": {
+      "name": "KeyCorp",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KEYS": {
+      "name": "Keysight Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KHC": {
+      "name": "Kraft Heinz",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KIM": {
+      "name": "Kimco Realty",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KKR": {
+      "name": "KKR & Co.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KLAC": {
+      "name": "KLA Corporation",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "KMB": {
+      "name": "Kimberly-Clark",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KMI": {
+      "name": "Kinder Morgan",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KO": {
+      "name": "Coca-Cola Company (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "KR": {
+      "name": "Kroger",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "L": {
+      "name": "Loews Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LDOS": {
+      "name": "Leidos",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LEN": {
+      "name": "Lennar",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LH": {
+      "name": "Labcorp",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LHX": {
+      "name": "L3Harris",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LI": {
+      "name": "LI",
+      "groups": [
+        "additional"
+      ]
+    },
+    "LII": {
+      "name": "Lennox International",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LIN": {
+      "name": "Linde plc",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "LITE": {
+      "name": "Lumentum",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "LLY": {
+      "name": "Lilly (Eli)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LMT": {
+      "name": "Lockheed Martin",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LNT": {
+      "name": "Alliant Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LOW": {
+      "name": "Lowe's",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LRCX": {
+      "name": "Lam Research",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "LULU": {
+      "name": "Lululemon Athletica",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LUV": {
+      "name": "Southwest Airlines",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LVMUY": {
+      "name": "LVMUY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "LVS": {
+      "name": "Las Vegas Sands",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LYB": {
+      "name": "LyondellBasell",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "LYV": {
+      "name": "Live Nation Entertainment",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MA": {
+      "name": "Mastercard",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MAA": {
+      "name": "Mid-America Apartment Communities",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MAR": {
+      "name": "Marriott International",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MAS": {
+      "name": "Masco",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MCD": {
+      "name": "McDonald's",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MCHP": {
+      "name": "Microchip Technology",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MCK": {
+      "name": "McKesson",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MCO": {
+      "name": "Moody's Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MDLZ": {
+      "name": "Mondelez International",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MDT": {
+      "name": "Medtronic",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MELI": {
+      "name": "Mercado Libre",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "MET": {
+      "name": "MetLife",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "META": {
+      "name": "Meta Platforms",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MFC": {
+      "name": "MFC",
+      "groups": [
+        "additional"
+      ]
+    },
+    "MFG": {
+      "name": "MFG",
+      "groups": [
+        "additional"
+      ]
+    },
+    "MGM": {
+      "name": "MGM Resorts",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MKC": {
+      "name": "McCormick & Company",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MLM": {
+      "name": "Martin Marietta Materials",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MMM": {
+      "name": "3M",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MNST": {
+      "name": "Monster Beverage",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MO": {
+      "name": "Altria",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MOS": {
+      "name": "Mosaic Company (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MPC": {
+      "name": "Marathon Petroleum",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MPWR": {
+      "name": "Monolithic Power Systems",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MRK": {
+      "name": "Merck & Co.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MRNA": {
+      "name": "Moderna",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MRSH": {
+      "name": "Marsh McLennan",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MRVL": {
+      "name": "Marvell Technology",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MS": {
+      "name": "Morgan Stanley",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MSCI": {
+      "name": "MSCI",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MSFT": {
+      "name": "Microsoft",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MSI": {
+      "name": "Motorola Solutions",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MSTR": {
+      "name": "MicroStrategy",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "MTB": {
+      "name": "M&T Bank",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MTD": {
+      "name": "Mettler Toledo",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "MU": {
+      "name": "Micron Technology",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "MUFG": {
+      "name": "MUFG",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NBIS": {
+      "name": "Nebius Group",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "NCLH": {
+      "name": "Norwegian Cruise Line Holdings",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NDAQ": {
+      "name": "Nasdaq, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NDSN": {
+      "name": "Nordson Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NEE": {
+      "name": "NextEra Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NEM": {
+      "name": "Newmont",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NET": {
+      "name": "NET",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NFLX": {
+      "name": "Netflix",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "NI": {
+      "name": "NiSource",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NIO": {
+      "name": "NIO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NKE": {
+      "name": "Nike, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NOC": {
+      "name": "Northrop Grumman",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NOK": {
+      "name": "NOK",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NOW": {
+      "name": "ServiceNow",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NRG": {
+      "name": "NRG Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NSC": {
+      "name": "Norfolk Southern",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NSRGY": {
+      "name": "NSRGY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NTAP": {
+      "name": "NetApp",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NTES": {
+      "name": "NTES",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NTR": {
+      "name": "NTR",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NTRS": {
+      "name": "Northern Trust",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NU": {
+      "name": "NU",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NUE": {
+      "name": "Nucor",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NVDA": {
+      "name": "Nvidia",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "NVO": {
+      "name": "NVO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NVR": {
+      "name": "NVR, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NVS": {
+      "name": "NVS",
+      "groups": [
+        "additional"
+      ]
+    },
+    "NWS": {
+      "name": "News Corp (Class B)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NWSA": {
+      "name": "News Corp (Class A)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "NXPI": {
+      "name": "NXP Semiconductors",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "O": {
+      "name": "Realty Income",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ODFL": {
+      "name": "Old Dominion",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "OKE": {
+      "name": "Oneok",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "OKTA": {
+      "name": "Okta, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "OMC": {
+      "name": "Omnicom Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ON": {
+      "name": "ON Semiconductor",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ORCL": {
+      "name": "Oracle Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ORLY": {
+      "name": "O'Reilly Automotive",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "OTIS": {
+      "name": "Otis Worldwide",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "OXY": {
+      "name": "Occidental Petroleum",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "P": {
+      "name": "Everpure",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PANW": {
+      "name": "Palo Alto Networks",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "PAYX": {
+      "name": "Paychex",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "PBR": {
+      "name": "PBR",
+      "groups": [
+        "additional"
+      ]
+    },
+    "PBR.A": {
+      "name": "PBR.A",
+      "groups": [
+        "additional"
+      ]
+    },
+    "PCAR": {
+      "name": "Paccar",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "PCG": {
+      "name": "PG&E Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PDD": {
+      "name": "PDD Holdings",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "PEG": {
+      "name": "Public Service Enterprise Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PEP": {
+      "name": "PepsiCo",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "PFE": {
+      "name": "Pfizer",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PFG": {
+      "name": "Principal Financial Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PG": {
+      "name": "Procter & Gamble",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PGR": {
+      "name": "Progressive Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PH": {
+      "name": "Parker Hannifin",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PHM": {
+      "name": "PulteGroup",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PKG": {
+      "name": "Packaging Corporation of America",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PLD": {
+      "name": "Prologis",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PLTR": {
+      "name": "Palantir Technologies",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "PM": {
+      "name": "Philip Morris International",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PNC": {
+      "name": "PNC Financial Services",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PNR": {
+      "name": "Pentair",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PNW": {
+      "name": "Pinnacle West Capital",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PODD": {
+      "name": "Insulet Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PPG": {
+      "name": "PPG Industries",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PPL": {
+      "name": "PPL Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PRU": {
+      "name": "Prudential Financial",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PSA": {
+      "name": "Public Storage",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PSX": {
+      "name": "Phillips 66",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PTC": {
+      "name": "PTC Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PWR": {
+      "name": "Quanta Services",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "PYPL": {
+      "name": "PayPal",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "Q": {
+      "name": "Qnity Electronics",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "QCOM": {
+      "name": "Qualcomm",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "RACE": {
+      "name": "RACE",
+      "groups": [
+        "additional"
+      ]
+    },
+    "RBLX": {
+      "name": "RBLX",
+      "groups": [
+        "additional"
+      ]
+    },
+    "RCL": {
+      "name": "Royal Caribbean Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RDDT": {
+      "name": "Reddit",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "REG": {
+      "name": "Regency Centers",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "REGN": {
+      "name": "Regeneron Pharmaceuticals",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "RELX": {
+      "name": "RELX",
+      "groups": [
+        "additional"
+      ]
+    },
+    "RF": {
+      "name": "Regions Financial Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RHHBY": {
+      "name": "RHHBY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "RIO": {
+      "name": "RIO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "RJF": {
+      "name": "Raymond James Financial",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RKLB": {
+      "name": "Rocket Lab",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "RL": {
+      "name": "Ralph Lauren Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RMD": {
+      "name": "ResMed",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ROK": {
+      "name": "Rockwell Automation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ROL": {
+      "name": "Rollins, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ROP": {
+      "name": "Roper Technologies",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "ROST": {
+      "name": "Ross Stores",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "RSG": {
+      "name": "Republic Services",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RTX": {
+      "name": "RTX Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RVTY": {
+      "name": "Revvity",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "RY": {
+      "name": "RY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SAN": {
+      "name": "SAN",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SAP": {
+      "name": "SAP",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SBAC": {
+      "name": "SBA Communications",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SBUX": {
+      "name": "Starbucks",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "SCCO": {
+      "name": "SCCO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SCHW": {
+      "name": "Charles Schwab Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SE": {
+      "name": "SE",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SHEL": {
+      "name": "SHEL",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SHOP": {
+      "name": "Shopify",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "SHW": {
+      "name": "Sherwin-Williams",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SJM": {
+      "name": "J.M. Smucker Company (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SKYD": {
+      "name": "Skydance",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SLB": {
+      "name": "Schlumberger",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SLF": {
+      "name": "SLF",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SMCI": {
+      "name": "Supermicro",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SMFG": {
+      "name": "SMFG",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SNA": {
+      "name": "Snap-on",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SNDK": {
+      "name": "Sandisk",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "SNOW": {
+      "name": "SNOW",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SNPS": {
+      "name": "Synopsys",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "SNY": {
+      "name": "SNY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SO": {
+      "name": "Southern Company",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SOFI": {
+      "name": "SOFI",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SOLV": {
+      "name": "Solventum",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SONY": {
+      "name": "SONY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SPCX": {
+      "name": "SpaceX",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "SPG": {
+      "name": "Simon Property Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SPGI": {
+      "name": "S&P Global",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SPOT": {
+      "name": "SPOT",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SRE": {
+      "name": "Sempra",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "STE": {
+      "name": "Steris",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "STLA": {
+      "name": "STLA",
+      "groups": [
+        "additional"
+      ]
+    },
+    "STLD": {
+      "name": "Steel Dynamics",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "STM": {
+      "name": "STM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "STT": {
+      "name": "State Street Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "STX": {
+      "name": "Seagate Technology",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "STZ": {
+      "name": "Constellation Brands",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SU": {
+      "name": "SU",
+      "groups": [
+        "additional"
+      ]
+    },
+    "SW": {
+      "name": "Smurfit Westrock",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SWK": {
+      "name": "Stanley Black & Decker",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SWKS": {
+      "name": "Skyworks Solutions",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SYF": {
+      "name": "Synchrony Financial",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SYK": {
+      "name": "Stryker Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "SYY": {
+      "name": "Sysco",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "T": {
+      "name": "AT&T",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TCEHY": {
+      "name": "TCEHY",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TCOM": {
+      "name": "TCOM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TD": {
+      "name": "TD",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TDG": {
+      "name": "TransDigm Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TDY": {
+      "name": "Teledyne Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TECH": {
+      "name": "Bio-Techne",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TEL": {
+      "name": "TE Connectivity",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TER": {
+      "name": "Teradyne",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "TFC": {
+      "name": "Truist Financial",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TGT": {
+      "name": "Target Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TIGR": {
+      "name": "TIGR",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TJX": {
+      "name": "TJX Companies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TKO": {
+      "name": "TKO Group Holdings",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TM": {
+      "name": "TM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TMO": {
+      "name": "Thermo Fisher Scientific",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TMUS": {
+      "name": "T-Mobile US",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "TPL": {
+      "name": "Texas Pacific Land Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TPR": {
+      "name": "Tapestry, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TRGP": {
+      "name": "Targa Resources",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TRI": {
+      "name": "Thomson Reuters",
+      "groups": [
+        "nasdaq100"
+      ]
+    },
+    "TRMB": {
+      "name": "Trimble Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TROW": {
+      "name": "T. Rowe Price",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TRP": {
+      "name": "TRP",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TRV": {
+      "name": "Travelers Companies (The)",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TSCO": {
+      "name": "Tractor Supply",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TSLA": {
+      "name": "Tesla, Inc.",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "TSM": {
+      "name": "TSM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TSN": {
+      "name": "Tyson Foods",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TT": {
+      "name": "Trane Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TTE": {
+      "name": "TTE",
+      "groups": [
+        "additional"
+      ]
+    },
+    "TTWO": {
+      "name": "Take-Two Interactive",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "TWLO": {
+      "name": "Twilio",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TXN": {
+      "name": "Texas Instruments",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "TXT": {
+      "name": "Textron",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "TYL": {
+      "name": "Tyler Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UAL": {
+      "name": "United Airlines Holdings",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UBER": {
+      "name": "Uber",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UBS": {
+      "name": "UBS",
+      "groups": [
+        "additional"
+      ]
+    },
+    "UDR": {
+      "name": "UDR, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UHS": {
+      "name": "Universal Health Services",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UL": {
+      "name": "UL",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ULTA": {
+      "name": "Ulta Beauty",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UMC": {
+      "name": "UMC",
+      "groups": [
+        "additional"
+      ]
+    },
+    "UNH": {
+      "name": "UnitedHealth Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UNP": {
+      "name": "Union Pacific Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "UPS": {
+      "name": "United Parcel Service",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "URI": {
+      "name": "United Rentals",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "USB": {
+      "name": "U.S. Bancorp",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "V": {
+      "name": "Visa Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VALE": {
+      "name": "VALE",
+      "groups": [
+        "additional"
+      ]
+    },
+    "VEEV": {
+      "name": "Veeva Systems",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VICI": {
+      "name": "Vici Properties",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VLO": {
+      "name": "Valero Energy",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VLTO": {
+      "name": "Veralto",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VMC": {
+      "name": "Vulcan Materials Company",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VMRK": {
+      "name": "Vivmark Residential",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VRSK": {
+      "name": "Verisk Analytics",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VRSN": {
+      "name": "Verisign",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VRT": {
+      "name": "Vertiv",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VRTX": {
+      "name": "Vertex Pharmaceuticals",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "VST": {
+      "name": "Vistra Corp.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VTR": {
+      "name": "Ventas",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VTRS": {
+      "name": "Viatris",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VYLR": {
+      "name": "Vylor",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "VZ": {
+      "name": "Verizon",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WAB": {
+      "name": "Wabtec",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WAT": {
+      "name": "Waters Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WDAY": {
+      "name": "Workday, Inc.",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "WDC": {
+      "name": "Western Digital",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "WEC": {
+      "name": "WEC Energy Group",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WELL": {
+      "name": "Welltower",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WFC": {
+      "name": "Wells Fargo",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WM": {
+      "name": "Waste Management",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WMB": {
+      "name": "Williams Companies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WMT": {
+      "name": "Walmart",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "WPM": {
+      "name": "WPM",
+      "groups": [
+        "additional"
+      ]
+    },
+    "WRB": {
+      "name": "W. R. Berkley Corporation",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WSM": {
+      "name": "Williams-Sonoma, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WST": {
+      "name": "West Pharmaceutical Services",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WTW": {
+      "name": "Willis Towers Watson",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WY": {
+      "name": "Weyerhaeuser",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "WYNN": {
+      "name": "Wynn Resorts",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "XEL": {
+      "name": "Xcel Energy",
+      "groups": [
+        "sp500",
+        "nasdaq100"
+      ]
+    },
+    "XOM": {
+      "name": "ExxonMobil",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "XPEV": {
+      "name": "XPEV",
+      "groups": [
+        "additional"
+      ]
+    },
+    "XYL": {
+      "name": "Xylem Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "XYZ": {
+      "name": "Block, Inc.",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "YUM": {
+      "name": "Yum! Brands",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ZBH": {
+      "name": "Zimmer Biomet",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ZBRA": {
+      "name": "Zebra Technologies",
+      "groups": [
+        "sp500"
+      ]
+    },
+    "ZTO": {
+      "name": "ZTO",
+      "groups": [
+        "additional"
+      ]
+    },
+    "ZTS": {
+      "name": "Zoetis",
+      "groups": [
+        "sp500"
+      ]
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "author": "Example Developer",
+  "description": "固定 DOM 规则、稳定账户 ID、两轮读取与汇总核对；没有平台脚本或真实账户。",
+  "entry": "connector.wasm",
+  "format_version": 2,
+  "id": "dev.example.browser",
+  "license": "MIT",
+  "methods": {
+    "web": {
+      "browser": {
+        "network": {
+          "rules": {
+            "page": {
+              "mime_types": [
+                "text/html"
+              ],
+              "origin": "https://account.example.test",
+              "path": "/assets",
+              "purpose": "读取独立合成 HTML 资产页。",
+              "resources": [
+                "document"
+              ]
+            }
+          }
+        },
+        "pages": {
+          "account": {
+            "guards": [
+              {
+                "error": "INCOMPLETE",
+                "selector": "#loaded",
+                "text": "loaded"
+              }
+            ],
+            "rule": "page"
+          }
+        },
+        "views": {
+          "identity": {
+            "fields": {
+              "subject": {
+                "required": true,
+                "selector": ".subject"
+              }
+            },
+            "max_rows": 1,
+            "page": "account",
+            "root": "#identity"
+          },
+          "inventory": {
+            "fields": {
+              "name": {
+                "selector": ".name"
+              },
+              "symbol": {
+                "selector": ".symbol"
+              },
+              "value": {
+                "selector": ".value"
+              }
+            },
+            "max_rows": 1000,
+            "page": "account",
+            "root": "#assets",
+            "rows": ".row"
+          },
+          "summary": {
+            "fields": {
+              "count": {
+                "required": true,
+                "selector": ".count"
+              },
+              "empty": {
+                "required": false,
+                "selector": ".empty"
+              },
+              "total": {
+                "required": true,
+                "selector": ".total"
+              }
+            },
+            "max_rows": 1,
+            "page": "account",
+            "root": "#summary"
+          }
+        }
+      },
+      "default_scopes": [
+        "holdings"
+      ],
+      "kind": "browser",
+      "label": "受控网页",
+      "operations": [
+        "identity",
+        "summary",
+        "inventory",
+        "navigate",
+        "waiting",
+        "settling"
+      ],
+      "progress": {
+        "checking": "等待稳定后重复核对",
+        "opening": "打开并等待合成页面",
+        "reading": "读取独立账户和完整资产表"
+      },
+      "proof": {
+        "allow_empty": true,
+        "count": {
+          "field": "count",
+          "scale": 0
+        },
+        "currency": "USD",
+        "empty": {
+          "cell": {
+            "field": "empty",
+            "optional": true
+          },
+          "values": [
+            "EMPTY"
+          ]
+        },
+        "groups": [
+          {
+            "category": "other",
+            "market": "unmapped_synthetic",
+            "name": {
+              "field": "name"
+            },
+            "symbol": {
+              "field": "symbol"
+            },
+            "value": {
+              "field": "value",
+              "scale": 2
+            }
+          }
+        ],
+        "identity": {
+          "field": "subject"
+        },
+        "identity_kind": "stable",
+        "identity_operation": "identity",
+        "kind": "browser_portfolio",
+        "scope": "holdings",
+        "summary_operation": "summary",
+        "table_operation": "inventory",
+        "total": {
+          "field": "total",
+          "scale": 2
+        },
+        "warnings": [
+          "合成网页市值；数量、价格与成本未知。"
+        ]
+      },
+      "scopes": [
+        "holdings"
+      ]
+    }
+  },
+  "min_app": "0.5.0",
+  "name": "合成网页资产模板",
+  "operations": {
+    "identity": {
+      "capability": "browser.read",
+      "purpose": "读取合成页面 identity 的固定字段。",
+      "spec": {
+        "view": "identity"
+      }
+    },
+    "inventory": {
+      "capability": "browser.read",
+      "purpose": "读取合成页面 inventory 的固定字段。",
+      "spec": {
+        "view": "inventory"
+      }
+    },
+    "navigate": {
+      "capability": "browser.navigate",
+      "purpose": "打开固定合成资产页面。",
+      "spec": {
+        "page": "account"
+      }
+    },
+    "settling": {
+      "capability": "browser.wait",
+      "purpose": "等待两轮读取间隔后再核对。",
+      "spec": {
+        "milliseconds": 1000,
+        "page": "account",
+        "settle_ms": 500
+      }
+    },
+    "summary": {
+      "capability": "browser.read",
+      "purpose": "读取合成页面 summary 的固定字段。",
+      "spec": {
+        "view": "summary"
+      }
+    },
+    "waiting": {
+      "capability": "browser.wait",
+      "purpose": "等待页面就绪；最多五次。",
+      "spec": {
+        "milliseconds": 100,
+        "page": "account"
+      }
+    }
+  },
+  "protocol_version": 3,
+  "required_host_capabilities": [
+    "workflow.v1",
+    "browser.v1",
+    "browser.portfolio.v1",
+    "browser.navigate",
+    "browser.wait",
+    "browser.read"
+  ],
+  "scopes": {
+    "holdings": {
+      "description": "来源市值，不推算份额、价格或成本。",
+      "kind": "value",
+      "label": "网页资产"
+    }
+  },
+  "tests": [
+    "tests/assets.json",
+    "tests/empty.json",
+    "tests/precision.json",
+    "tests/account-changed.json",
+    "tests/document-changed.json",
+    "tests/source-changed.json",
+    "tests/wrong-count.json",
+    "tests/wrong-total.json",
+    "tests/login-required.json"
+  ],
+  "version": "0.1.0"
+}

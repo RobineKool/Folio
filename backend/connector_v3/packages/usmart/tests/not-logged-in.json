@@ -1,0 +1,39 @@
+{
+  "context": {
+    "connection_id": "synthetic-link",
+    "account_id": "synthetic-account",
+    "method": "desktop_stocks",
+    "scopes": [
+      "desktop_us_equities"
+    ]
+  },
+  "desktop_navigation": true,
+  "transcript": [
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": []
+        },
+        "complete": false
+      }
+    }
+  ],
+  "error": "LOGIN_REQUIRED"
+}

@@ -1,0 +1,216 @@
+{
+  "author": "Example Developer",
+  "credentials": {
+    "api_key": {
+      "description": "只交给宿主注入固定请求头；Wasm 不接收原文。",
+      "label": "源站只读 API Key"
+    }
+  },
+  "description": "独立 API 项目模板；固定合成 HTTPS 地址和账户，不连接真实平台。",
+  "entry": "connector.wasm",
+  "format_version": 2,
+  "id": "dev.example.api",
+  "license": "MIT",
+  "methods": {
+    "api": {
+      "default_scopes": [
+        "holdings"
+      ],
+      "kind": "api",
+      "label": "只读 API",
+      "operations": [
+        "identity",
+        "inventory"
+      ],
+      "progress": {
+        "checking": "完成第二轮并核对身份",
+        "reading": "读取身份及有界分页"
+      },
+      "proof": {
+        "identity_checks": [
+          {
+            "field": "success",
+            "kind": "one_of",
+            "values": [
+              true
+            ]
+          },
+          {
+            "field": "read_only",
+            "kind": "one_of",
+            "values": [
+              true
+            ]
+          }
+        ],
+        "identity_field": "subject",
+        "identity_operation": "identity",
+        "kind": "http_portfolio",
+        "operations": {
+          "inventory": {
+            "checks": [
+              {
+                "field": "success",
+                "kind": "one_of",
+                "values": [
+                  true
+                ]
+              }
+            ],
+            "max_pages": 4,
+            "numbered_pages": {
+              "argument": "page",
+              "first": 1,
+              "page_field": "page",
+              "size_parameter": "limit",
+              "total_field": "total"
+            },
+            "rows": "items",
+            "subject": "subject",
+            "unique": [
+              "symbol"
+            ]
+          }
+        },
+        "scopes": {
+          "holdings": {
+            "category": "crypto",
+            "evidence": [
+              "inventory"
+            ],
+            "market": "unmapped_synthetic",
+            "sources": [
+              {
+                "operation": "inventory",
+                "quantities": [
+                  "quantity"
+                ],
+                "symbol": "symbol"
+              }
+            ],
+            "unknown_market": "unmapped_synthetic",
+            "warnings": [
+              "合成 API；数量来自源站，价格与成本未知。"
+            ]
+          }
+        }
+      },
+      "scopes": [
+        "holdings"
+      ]
+    }
+  },
+  "min_app": "0.5.0",
+  "name": "合成只读分页 API",
+  "operations": {
+    "identity": {
+      "capability": "http.request",
+      "purpose": "核对只读权限与稳定账户 ID。",
+      "spec": {
+        "auth": {
+          "key": "api_key",
+          "key_header": "X-Readonly-Key",
+          "kind": "header"
+        },
+        "fields": {
+          "read_only": {
+            "path": "readOnly"
+          },
+          "subject": {
+            "path": "accountId"
+          },
+          "success": {
+            "path": "success"
+          }
+        },
+        "max_bytes": 65536,
+        "origin": "https://broker.example",
+        "path": "/v1/identity"
+      }
+    },
+    "inventory": {
+      "capability": "http.request",
+      "parameters": {
+        "page": {
+          "label": "页码",
+          "maximum": 4,
+          "minimum": 1,
+          "required": true,
+          "type": "integer"
+        }
+      },
+      "purpose": "按固定每页两行读取完整账户资产。",
+      "spec": {
+        "auth": {
+          "key": "api_key",
+          "key_header": "X-Readonly-Key",
+          "kind": "header"
+        },
+        "constants": {
+          "limit": 2
+        },
+        "fields": {
+          "page": {
+            "path": "page"
+          },
+          "subject": {
+            "path": "accountId"
+          },
+          "success": {
+            "path": "success"
+          },
+          "total": {
+            "path": "total"
+          }
+        },
+        "max_bytes": 65536,
+        "origin": "https://broker.example",
+        "parameters": {
+          "page": "page"
+        },
+        "path": "/v1/holdings",
+        "rows": {
+          "items": {
+            "fields": {
+              "quantity": {
+                "path": "quantity"
+              },
+              "symbol": {
+                "path": "asset"
+              }
+            },
+            "max_rows": 2,
+            "path": "items"
+          }
+        }
+      }
+    }
+  },
+  "protocol_version": 3,
+  "required_host_capabilities": [
+    "workflow.v1",
+    "http.v1",
+    "http.request",
+    "auth.header.v1",
+    "http.numbered_pages.v1",
+    "http.quantity_sources.v1"
+  ],
+  "scopes": {
+    "holdings": {
+      "description": "仅读取源站持有数量，未知价格和成本保持空。",
+      "kind": "quantity",
+      "label": "完整合成资产"
+    }
+  },
+  "tests": [
+    "tests/pages.json",
+    "tests/empty.json",
+    "tests/precision.json",
+    "tests/read-only.json",
+    "tests/account-changed.json",
+    "tests/missing-page.json",
+    "tests/source-changed.json",
+    "tests/duplicate-row.json"
+  ],
+  "version": "0.1.0"
+}

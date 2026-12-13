@@ -1,0 +1,844 @@
+{
+  "kind": "http_portfolio",
+  "identity_operation": "identity",
+  "identity_field": "uid",
+  "identity_checks": [
+    {
+      "field": "f0",
+      "kind": "one_of",
+      "values": [
+        0
+      ],
+      "other": "",
+      "when_operation": null,
+      "when_field": "",
+      "when_values": []
+    },
+    {
+      "field": "read_only",
+      "kind": "one_of",
+      "values": [
+        1
+      ],
+      "other": "",
+      "when_operation": null,
+      "when_field": "",
+      "when_values": []
+    }
+  ],
+  "operations": {
+    "account": {
+      "rows": null,
+      "checks": [
+        {
+          "field": "f2",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "version",
+          "kind": "one_of",
+          "values": [
+            5,
+            6
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "mode",
+          "kind": "one_of",
+          "values": [
+            "REGULAR_MARGIN",
+            "ISOLATED_MARGIN"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f3",
+          "kind": "one_of",
+          "values": [
+            "OFF"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [],
+      "subject": null,
+      "cursor_field": null,
+      "cursor_argument": null,
+      "numbered_pages": null,
+      "max_pages": 1,
+      "unique": [],
+      "variable_fields": []
+    },
+    "earn_flexible": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "f3",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": null,
+      "cursor_argument": null,
+      "numbered_pages": null,
+      "max_pages": 1,
+      "unique": [
+        "product"
+      ],
+      "variable_fields": []
+    },
+    "earn_onchain": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "f4",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f5",
+          "kind": "one_of",
+          "values": [
+            "Active"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f6",
+          "kind": "one_of",
+          "values": [
+            ""
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f7",
+          "kind": "one_of",
+          "values": [
+            ""
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": null,
+      "cursor_argument": null,
+      "numbered_pages": null,
+      "max_pages": 1,
+      "unique": [
+        "position"
+      ],
+      "variable_fields": []
+    },
+    "fund": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f1",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "account_type",
+          "kind": "one_of",
+          "values": [
+            "FUND"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [],
+      "subject": "f2",
+      "cursor_field": null,
+      "cursor_argument": null,
+      "numbered_pages": null,
+      "max_pages": 1,
+      "unique": [
+        "coin"
+      ],
+      "variable_fields": []
+    },
+    "linear_catalog": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "settle",
+          "kind": "one_of",
+          "values": [
+            "USDT",
+            "USDC"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": "cursor",
+      "cursor_argument": "cursor",
+      "numbered_pages": null,
+      "max_pages": 30,
+      "unique": [
+        "symbol"
+      ],
+      "variable_fields": []
+    },
+    "onchain_products": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [],
+      "subject": null,
+      "cursor_field": null,
+      "cursor_argument": null,
+      "numbered_pages": null,
+      "max_pages": 1,
+      "unique": [
+        "product"
+      ],
+      "variable_fields": []
+    },
+    "positions_inverse": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f1",
+          "kind": "one_of",
+          "values": [
+            "inverse"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "size",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": "cursor",
+      "cursor_argument": "cursor",
+      "numbered_pages": null,
+      "max_pages": 30,
+      "unique": [
+        "symbol"
+      ],
+      "variable_fields": []
+    },
+    "positions_linear_usdc": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f1",
+          "kind": "one_of",
+          "values": [
+            "linear"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "size",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": "cursor",
+      "cursor_argument": "cursor",
+      "numbered_pages": null,
+      "max_pages": 30,
+      "unique": [
+        "symbol"
+      ],
+      "variable_fields": []
+    },
+    "positions_linear_usdt": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f1",
+          "kind": "one_of",
+          "values": [
+            "linear"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "size",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": "cursor",
+      "cursor_argument": "cursor",
+      "numbered_pages": null,
+      "max_pages": 30,
+      "unique": [
+        "symbol"
+      ],
+      "variable_fields": []
+    },
+    "positions_option": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f1",
+          "kind": "one_of",
+          "values": [
+            "option"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "size",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": "cursor",
+      "cursor_argument": "cursor",
+      "numbered_pages": null,
+      "max_pages": 30,
+      "unique": [
+        "symbol"
+      ],
+      "variable_fields": []
+    },
+    "unified": {
+      "rows": "items",
+      "checks": [
+        {
+          "field": "f0",
+          "kind": "one_of",
+          "values": [
+            0
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f1",
+          "kind": "one_of",
+          "values": [
+            1
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f2",
+          "kind": "one_of",
+          "values": [
+            "UNIFIED"
+          ],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f3",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": "account",
+          "when_field": "mode",
+          "when_values": [
+            "REGULAR_MARGIN"
+          ]
+        },
+        {
+          "field": "f4",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": "account",
+          "when_field": "mode",
+          "when_values": [
+            "REGULAR_MARGIN"
+          ]
+        },
+        {
+          "field": "f5",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": "account",
+          "when_field": "mode",
+          "when_values": [
+            "REGULAR_MARGIN"
+          ]
+        },
+        {
+          "field": "f6",
+          "kind": "equal_decimal",
+          "values": [],
+          "other": "f7",
+          "when_operation": "account",
+          "when_field": "mode",
+          "when_values": [
+            "REGULAR_MARGIN"
+          ]
+        }
+      ],
+      "row_checks": [
+        {
+          "field": "f2",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f3",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f4",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": "account",
+          "when_field": "mode",
+          "when_values": [
+            "REGULAR_MARGIN"
+          ]
+        },
+        {
+          "field": "f4",
+          "kind": "zero_or_empty",
+          "values": [],
+          "other": "",
+          "when_operation": "account",
+          "when_field": "mode",
+          "when_values": [
+            "ISOLATED_MARGIN"
+          ]
+        },
+        {
+          "field": "f5",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f6",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f7",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f8",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f9",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f10",
+          "kind": "zero",
+          "values": [],
+          "other": "",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        },
+        {
+          "field": "f11",
+          "kind": "equal_decimal",
+          "values": [],
+          "other": "quantity",
+          "when_operation": null,
+          "when_field": "",
+          "when_values": []
+        }
+      ],
+      "subject": null,
+      "cursor_field": null,
+      "cursor_argument": null,
+      "numbered_pages": null,
+      "max_pages": 1,
+      "unique": [
+        "coin"
+      ],
+      "variable_fields": [
+        "f6",
+        "f7"
+      ]
+    }
+  },
+  "scopes": {
+    "earn_flexible": {
+      "operation": "earn_flexible",
+      "evidence": [
+        "earn_flexible"
+      ],
+      "symbol": "coin",
+      "quantity": "quantity",
+      "unique": [
+        "product"
+      ],
+      "sources": [],
+      "aggregate": true,
+      "market": "crypto",
+      "unknown_market": "unmapped_bybit",
+      "category": "crypto",
+      "assets": {
+        "BTC": "BTC",
+        "ETH": "ETH",
+        "SOL": "SOL",
+        "USDC": "USDC",
+        "USDT": "USDT"
+      },
+      "warnings": [
+        "活期理财仅计在投本金；待分配收益不计入，已发放收益随接收账户余额同步。"
+      ],
+      "catalog": null
+    },
+    "earn_onchain": {
+      "operation": "earn_onchain",
+      "evidence": [
+        "earn_onchain",
+        "onchain_products"
+      ],
+      "symbol": "coin",
+      "quantity": "quantity",
+      "unique": [
+        "position"
+      ],
+      "sources": [],
+      "aggregate": true,
+      "market": "crypto",
+      "unknown_market": "unmapped_bybit",
+      "category": "crypto",
+      "assets": {
+        "BTC": "BTC",
+        "ETH": "ETH",
+        "SOL": "SOL",
+        "USDC": "USDC",
+        "USDT": "USDT"
+      },
+      "warnings": [
+        "链上质押仅计已确认的非 LST 在投本金；不累加 totalPnl，避免重复计入已发放收益。"
+      ],
+      "catalog": {
+        "operation": "onchain_products",
+        "key": "product",
+        "row_key": "product",
+        "symbol": "coin",
+        "checks": [
+          {
+            "field": "category",
+            "kind": "one_of",
+            "values": [
+              "OnChain"
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          },
+          {
+            "field": "swap",
+            "kind": "one_of",
+            "values": [
+              ""
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          },
+          {
+            "field": "reward",
+            "kind": "one_of",
+            "values": [
+              "Simple",
+              "Compound"
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          }
+        ]
+      }
+    },
+    "fund": {
+      "operation": "fund",
+      "evidence": [
+        "fund"
+      ],
+      "symbol": "coin",
+      "quantity": "quantity",
+      "unique": [
+        "coin"
+      ],
+      "sources": [],
+      "aggregate": false,
+      "market": "crypto",
+      "unknown_market": "unmapped_bybit",
+      "category": "crypto",
+      "assets": {
+        "BTC": "BTC",
+        "ETH": "ETH",
+        "USDC": "USDC",
+        "USDT": "USDT"
+      },
+      "warnings": [],
+      "catalog": null
+    },
+    "unified": {
+      "operation": "unified",
+      "evidence": [
+        "account",
+        "linear_catalog",
+        "positions_linear_usdt",
+        "positions_linear_usdc",
+        "positions_inverse",
+        "positions_option",
+        "unified"
+      ],
+      "symbol": "coin",
+      "quantity": "quantity",
+      "unique": [
+        "coin"
+      ],
+      "sources": [],
+      "aggregate": false,
+      "market": "crypto",
+      "unknown_market": "unmapped_bybit",
+      "category": "crypto",
+      "assets": {
+        "BTC": "BTC",
+        "ETH": "ETH",
+        "SOL": "SOL",
+        "USDC": "USDC",
+        "USDT": "USDT"
+      },
+      "warnings": [
+        "仅已核验的 UTA 2.0 普通全仓 / 逐仓纯现货余额；不支持借贷、合约、期权、组合保证金或现货对冲。"
+      ],
+      "catalog": null
+    }
+  },
+  "repeat_inventory": true
+}

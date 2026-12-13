@@ -1,0 +1,27 @@
+/* One file receiver for backup, packages, holdings and baseline drafts. */
+.abyss-ui .file-drop-field { min-width: 0; margin: 18px 0 8px; }
+.abyss-ui .file-drop-field > label { display: block; margin-bottom: 10px; font: 700 12px/1.5 var(--f-zh); color: var(--text-2); }
+.abyss-ui .file-drop-zone { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 190px; padding: 22px 24px; border: 0; border-radius: 0; background: none; text-align: center; color: var(--text); box-shadow: none; transform: none; animation: none; }
+.abyss-ui .file-drop-zone::before { content: ''; position: absolute; inset: 0 8px; z-index: -1; transform: skewX(-4deg); border: 2px dashed var(--line-2); background: repeating-linear-gradient(-60deg, rgba(120, 170, 255, .05) 0 10px, transparent 10px 20px), rgba(3, 9, 38, .7); transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.abyss-ui .file-drop-zone strong { font: 900 16px/1.5 var(--f-zh); }
+.abyss-ui .file-drop-icon { display: flex; color: var(--cyan); animation: none; }
+.abyss-ui .file-drop-description { max-width: 100%; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.abyss-ui .file-drop-name { max-width: 100%; font-size: 13px; font-weight: 700; color: var(--cyan); overflow-wrap: anywhere; }
+.abyss-ui .file-drop-feedback { min-height: 36px; margin: 10px 8px 0; color: var(--text-2); font: 12px/1.7 var(--f-ui); }
+.abyss-ui .file-drop-feedback.danger { color: #ffbac7; }
+.abyss-ui .file-drop-input { position: absolute !important; width: 1px !important; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+.abyss-ui .file-drop-zone .secondary { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 22px; border: 0; border-radius: 0; background: none; color: var(--ink); font: 700 12px/1 var(--f-zh); }
+.abyss-ui .file-drop-zone .secondary::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: var(--paper); border: 0; box-shadow: 4px 4px 0 var(--cyan); }
+.abyss-ui .file-drop-zone .secondary:hover:not(:disabled)::before { background: #fff; }
+.abyss-ui .file-drop-zone:focus-within { outline: 0; }
+.abyss-ui .file-drop-zone:focus-within::before { border-color: var(--cyan); }
+.abyss-ui .file-drop-zone[data-state=dragging]::before { border-color: var(--cyan); background-color: rgba(26, 60, 255, .32); box-shadow: inset 0 0 0 1px var(--cyan); }
+.abyss-ui .file-drop-zone[data-state=over]::before { border-color: var(--gain); border-style: solid; background-color: rgba(39, 227, 242, .18); box-shadow: inset 0 0 0 2px rgba(93, 240, 176, .24), 0 0 20px rgba(39, 227, 242, .16); }
+.abyss-ui .file-drop-zone[data-state=over] .file-drop-icon, .abyss-ui .file-drop-zone[data-state=over] strong { color: var(--gain); }
+.abyss-ui .file-drop-zone[data-state=selected]::before { border-style: solid; border-color: var(--cyan); }
+.abyss-ui .file-drop-zone[data-state=error]::before { border-color: var(--loss); background-color: rgba(255, 56, 100, .12); }
+.abyss-ui .file-drop-zone[aria-disabled=true] { opacity: .55; }
+@media (max-width: 600px) {
+  .abyss-ui .file-drop-zone { padding: 20px 18px; }
+  .abyss-ui .file-drop-zone::before { transform: none; inset: 0; }
+}

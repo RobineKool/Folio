@@ -1,0 +1,24 @@
+.allocation-label-tooltip {
+  position: fixed; z-index: 70;
+  left: var(--allocation-tooltip-x, -10000px); top: var(--allocation-tooltip-y, -10000px);
+  display: flex; flex-direction: column; max-height: calc(100vh - 24px);
+  overflow: auto; overscroll-behavior: contain; transition-property: none;
+  --tip-x: -7px; --tip-y: 3px;
+}
+.allocation-label-tooltip[data-edge="left"] { --tip-x: 7px; }
+.allocation-label-tooltip[data-edge="below"] { --tip-x: -3px; --tip-y: -7px; }
+.allocation-label-tooltip[data-edge="above"] { --tip-x: 3px; --tip-y: 7px; }
+.allocation-label-tooltip[data-leaving="true"] { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .allocation-label-tooltip[data-moving="true"] {
+    opacity: 1; transform: none;
+    transition: opacity 180ms ease-out, transform 180ms cubic-bezier(.16, 1, .3, 1);
+  }
+  @starting-style {
+    .allocation-label-tooltip[data-moving="true"] { opacity: 0; transform: translate(var(--tip-x), var(--tip-y)); }
+  }
+  .allocation-label-tooltip[data-moving="true"][data-leaving="true"] {
+    opacity: 0; transform: translate(var(--tip-x), var(--tip-y));
+    transition-duration: 130ms; transition-timing-function: ease-in;
+  }
+}

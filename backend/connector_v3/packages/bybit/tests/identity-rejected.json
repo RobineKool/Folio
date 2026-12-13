@@ -1,0 +1,95 @@
+{
+  "context": {
+    "connection_id": "synthetic-api",
+    "account_id": "synthetic-account",
+    "method": "api",
+    "scopes": [
+      "fund"
+    ]
+  },
+  "transcript": [
+    {
+      "request": {
+        "capability": "http.request",
+        "spec": {
+          "origin": "https://api.bybit.com",
+          "path": "/v5/user/query-api",
+          "method": "GET",
+          "encoding": "query",
+          "constants": {},
+          "parameters": {},
+          "headers": {
+            "X-BAPI-RECV-WINDOW": "20000"
+          },
+          "auth": {
+            "kind": "hmac_sha256",
+            "key": "api_key",
+            "secret": "api_secret",
+            "key_header": "X-BAPI-API-KEY",
+            "signature_header": "X-BAPI-SIGN",
+            "signature_parameter": "",
+            "timestamp_header": "X-BAPI-TIMESTAMP",
+            "timestamp_parameter": "",
+            "parts": [
+              {
+                "source": "timestamp",
+                "value": ""
+              },
+              {
+                "source": "key",
+                "value": ""
+              },
+              {
+                "source": "literal",
+                "value": "20000"
+              },
+              {
+                "source": "query",
+                "value": ""
+              }
+            ],
+            "digest_encoding": "hex",
+            "clock_recovery": {
+              "error": "retCode",
+              "equals": 10002,
+              "server_time": "time"
+            }
+          },
+          "fields": {
+            "f0": {
+              "path": "retCode",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "uid": {
+              "path": "result.userID",
+              "optional": false,
+              "kind": "scalar"
+            },
+            "read_only": {
+              "path": "result.readOnly",
+              "optional": false,
+              "kind": "scalar"
+            }
+          },
+          "rows": {},
+          "max_bytes": 2097152
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "response": {
+            "f0": 0,
+            "uid": 123456,
+            "read_only": 0
+          },
+          "response_hash": "21feaf59ea64a031e81dac0cd558ff4d86842fbde436c07fc0cde1b713ecdfbc"
+        },
+        "complete": false,
+        "empty": false
+      }
+    }
+  ],
+  "error": "INCOMPLETE"
+}

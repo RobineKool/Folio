@@ -1,0 +1,55 @@
+/* Keep scroll controls visible against the deep-sea panels and cyan trim. */
+html.abyss-ui {
+  --scrollbar-size: 16px;
+  --scrollbar-track: #050d2d;
+  --scrollbar-thumb: #b3edff;
+  --scrollbar-hover: #fff;
+  --scrollbar-active: #27e3f2;
+  scrollbar-gutter: stable;
+}
+html.abyss-ui, html.abyss-ui * {
+  scrollbar-width: auto;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Chromium/WebView: explicit dimensions also prevent an auto-hidden overlay
+   rail. Use the standard colors above in browsers without these pseudo-elements. */
+@supports selector(::-webkit-scrollbar) {
+  html.abyss-ui, html.abyss-ui * { scrollbar-color: auto; }
+  html.abyss-ui::-webkit-scrollbar, html.abyss-ui *::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+  }
+  html.abyss-ui::-webkit-scrollbar-track, html.abyss-ui *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border: 1px solid #496796;
+    border-radius: 4px;
+  }
+  html.abyss-ui::-webkit-scrollbar-thumb, html.abyss-ui *::-webkit-scrollbar-thumb {
+    min-width: 44px;
+    min-height: 44px;
+    background: var(--scrollbar-thumb);
+    border: 2px solid var(--scrollbar-track);
+    border-radius: 4px;
+  }
+  html.abyss-ui::-webkit-scrollbar-thumb:hover, html.abyss-ui *::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
+  html.abyss-ui::-webkit-scrollbar-thumb:active, html.abyss-ui *::-webkit-scrollbar-thumb:active { background: var(--scrollbar-active); }
+  html.abyss-ui::-webkit-scrollbar-corner, html.abyss-ui *::-webkit-scrollbar-corner { background: var(--scrollbar-track); }
+}
+
+/* Reused dialogs stretch to their painted edge; inset the rail so it cannot
+   blend into the decorative cyan stripe. Keep the text's existing alignment. */
+html.abyss-ui dialog.modal > .modal-body { margin-right: 28px; padding-right: 16px; }
+@media (max-width: 720px) {
+  html.abyss-ui dialog.modal > .modal-body { margin-right: 18px; padding-right: 8px; }
+}
+
+/* Fade the content at scroll edges, while keeping both scrollbar rails opaque. */
+html.abyss-ui .is-clipped {
+  mask: linear-gradient(#000 0 0) right top / var(--scrollbar-size) 100% no-repeat,
+        linear-gradient(#000 0 0) left bottom / 100% var(--scrollbar-size) no-repeat,
+        linear-gradient(transparent, #000 var(--fu, 0px), #000 calc(100% - var(--fd, 0px)), transparent);
+}
+@media (forced-colors: active) {
+  html.abyss-ui { --scrollbar-track: Canvas; --scrollbar-thumb: CanvasText; --scrollbar-hover: Highlight; --scrollbar-active: Highlight; }
+}

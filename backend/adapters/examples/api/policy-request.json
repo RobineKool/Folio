@@ -1,0 +1,1 @@
+{"auth":{"header":"X-Api-Key","kind":"header"},"id":"dev.example.positions.v1","operations":{"positions":{"method":"GET","pagination":{"kind":"page","parameter":"page","rows":"rows","total":"total"},"path":"/v1/positions"},"summary":{"method":"GET","path":"/v1/summary"}},"origin":"https://broker.example","read_only_basis":"合成接口，仅供模拟测试；真实接口需维护者核验券商文档与权限后签发。","version":1}

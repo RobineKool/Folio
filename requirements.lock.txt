@@ -1,0 +1,36 @@
+annotated-doc==0.0.5
+wasmtime==49.0.0
+annotated-types==0.8.0
+anyio==4.15.1
+certifi==2026.10.23
+cffi==2.1.1
+click==8.5.0
+colorama==0.4.6
+cryptography==50.0.2
+fastapi==0.141.1
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.19
+iniconfig==2.3.0
+packaging==26.3
+pillow==13.0.0
+pluggy==1.6.0
+pycparser==3.0
+pydantic==2.13.5
+pydantic_core==2.46.5
+Pygments==2.21.0
+pypdf==6.21.4
+pystray==0.19.5
+pytest==9.1.1
+python-multipart==0.0.32
+six==1.17.0
+starlette==1.6.0
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+tzdata==2026.4
+uvicorn==0.53.0
+playwright==1.65.2
+greenlet==3.5.6
+uiautomation==2.0.29; sys_platform == "win32"
+comtypes==1.4.17; sys_platform == "win32"

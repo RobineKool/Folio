@@ -1,0 +1,78 @@
+{
+  "pages": {
+    "account": {
+      "rule": "account",
+      "responses": [
+        "assets"
+      ],
+      "guards": [
+        {
+          "selector": ".js-login-out",
+          "text": "退出",
+          "error": "LOGIN_REQUIRED"
+        },
+        {
+          "selector": ".btn-login",
+          "present": false,
+          "error": "LOGIN_REQUIRED"
+        },
+        {
+          "selector": ".js-data-product_balance",
+          "error": "INCOMPLETE"
+        }
+      ]
+    }
+  },
+  "views": {
+    "identity": {
+      "page": "account",
+      "root": "#account_info_wrap",
+      "max_rows": 1,
+      "fields": {
+        "subject": {
+          "selector": ".name",
+          "max_chars": 100
+        }
+      }
+    },
+    "summary": {
+      "page": "account",
+      "root": ".js-show-right-account-info .property-box",
+      "max_rows": 1,
+      "fields": {
+        "total": {
+          "selector": ".js-data-product_balance",
+          "max_chars": 40
+        },
+        "yesterday": {
+          "selector": ".js-data-html_yesterday_profit var",
+          "required": false,
+          "max_chars": 40
+        },
+        "cumulative": {
+          "selector": ".js-data-html_sum_profit var",
+          "required": false,
+          "max_chars": 40
+        }
+      }
+    },
+    "inventory": {
+      "page": "account",
+      "root": "#my_fund_list",
+      "rows": ".c-box",
+      "max_rows": 1000,
+      "fields": {
+        "section": {
+          "selector": ":scope",
+          "attribute": "id",
+          "parent": true
+        },
+        "lines": {
+          "selector": ":scope",
+          "max_chars": 2000
+        }
+      }
+    }
+  },
+  "controls": {}
+}

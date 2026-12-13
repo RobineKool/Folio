@@ -1,0 +1,17 @@
+.task-drag-instructions { display:flex; gap:6px; align-items:center; color:#aac5e8; font-size:12px; margin:0 0 22px; }
+.task-drag-instructions svg { flex-shrink:0; }
+.connections-workspace { position:relative; overflow-anchor:none; }
+.sync-task-shell { min-width:0; }
+.sync-task-shell>.sync-task { height:100%; box-sizing:border-box; }
+.sync-task-shell[draggable=true] { cursor:grab; }
+.sync-task-shell .asset-drag-grip { margin-right:3px; }
+.sync-task-shell.task-removing { pointer-events:none; }
+.sync-task-shell.task-removing>.sync-task { animation:task-remove 280ms ease-in both; }
+.task-delete-list { display:grid; gap:12px; margin-top:20px; }
+.task-delete-list>button { display:flex; justify-content:space-between; text-align:left; gap:16px; }
+.task-delete-list strong,.task-delete-list small { display:block; }
+.task-delete-list small { margin-top:8px; color:#acc6e9; }
+.task-toolbar { display:flex; gap:22px; align-items:center; }
+@keyframes task-remove { to { opacity:0; transform:translateY(12px) scale(.94); } }
+.motion-paused .task-removing>.sync-task { animation:none; }
+@media(prefers-reduced-motion:reduce) { .task-removing>.sync-task { animation:none!important; } }

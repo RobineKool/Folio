@@ -1,0 +1,1 @@
+{"expect_error":true,"input":{"acquired_at":"2026-01-01T00:00:00+00:00","responses":{"fund":{"complete":true,"inventories":{"fund":[{"category":"crypto","currency":"USD","market":"crypto","quantity":"-1","symbol":"BTC"}]}}}}}

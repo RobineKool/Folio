@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="580" viewBox="0 0 1600 580" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="800" y1="0" x2="800" y2="580" gradientUnits="userSpaceOnUse"><stop stop-color="#061753"/><stop offset=".37" stop-color="#145bd2"/><stop offset=".44" stop-color="#57e7ed"/><stop offset=".46" stop-color="#087ac6"/><stop offset="1" stop-color="#062365"/></linearGradient>
+    <radialGradient id="light" cx="0" cy="0" r="1" gradientTransform="translate(430 235) scale(500 270)" gradientUnits="userSpaceOnUse"><stop stop-color="#84ffed" stop-opacity=".55"/><stop offset="1" stop-color="#37caff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="256" x2="0" y2="600" gradientUnits="userSpaceOnUse"><stop stop-color="white" stop-opacity=".12"/><stop offset="1" stop-color="white" stop-opacity=".85"/></linearGradient>
+    <linearGradient id="shade" x1="350" y1="240" x2="1550" y2="240" gradientUnits="userSpaceOnUse"><stop stop-color="#072268" stop-opacity="0"/><stop offset=".8" stop-color="#071947" stop-opacity=".65"/></linearGradient>
+    <mask id="depth"><path fill="url(#fade)" d="M0 248h1600v332H0z"/></mask>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v580H0z"/>
+  <path fill="url(#light)" d="M0 0h1600v580H0z"/>
+  <g stroke="#8efaf8" stroke-opacity=".13"><path d="M0 78h1600M0 154h1600M200 0v239M400 0v239M600 0v239M800 0v239M1000 0v239M1200 0v239M1400 0v239"/><circle cx="430" cy="239" r="181"/><circle cx="430" cy="239" r="143"/></g>
+  <path d="M0 248c225-12 336 2 501-1s309-8 481-3 399-3 618 3" stroke="#b9fffa" stroke-opacity=".8" stroke-width="2"/>
+  <g mask="url(#depth)" stroke="#39d8f2" stroke-width="1.3">
+    <path d="M-50 260q160-9 310 0t310 0 310 0 310 0 310 0M-60 271q160-12 320 0t320 0 320 0 320 0 320 0M-40 286q180-14 330 0t330 0 330 0 330 0 330 0M-90 308q190-18 350 0t350 0 350 0 350 0 350 0M-70 339q190-22 370 0t370 0 370 0 370 0 370 0M-130 381q210-29 390 0t390 0 390 0 390 0 390 0M-90 437q210-36 410 0t410 0 410 0 410 0 410 0M-120 507q230-43 440 0t440 0 440 0 440 0 440 0M-130 590q230-51 460 0t460 0 460 0 460 0 460 0"/>
+    <path d="m420 249-730 370m740-370-430 370m442-370-110 370m123-370 230 370m-215-370 560 370m-543-370 890 370m-870-370 1180 370" stroke-opacity=".5"/>
+  </g>
+  <g stroke="#a4fff2" stroke-linecap="round" opacity=".45"><path d="M321 275h42m60 0h22m-144 22h87m23 0h22m-127 34h56m28 0h58m-182 49h69m43 0h74m-149 56h107m32 0h63m-289 81h110m55 0h155"/></g>
+  <path fill="url(#shade)" d="M0 0h1600v580H0z"/>
+</svg>

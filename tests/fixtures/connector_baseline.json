@@ -1,0 +1,1037 @@
+{
+  "baseline_commit": "71e1fc2",
+  "synthetic_only": true,
+  "packages": [
+    {
+      "id": "org.folio.binance",
+      "version": "1.0.0",
+      "source": "backend/adapters/bundled/org.folio.binance.folio-adapter",
+      "sha256": "298b2b3e61153d1ba42ef71496416559374dacc24149d9c23063b8b07c361149",
+      "samples": {
+        "tests/golden.json": {
+          "expected": {
+            "account_key": "binance",
+            "as_of": "2026-01-01T00:00:00Z",
+            "complete": true,
+            "cost_activity": null,
+            "empty_confirmed": true,
+            "flexible_amounts": {},
+            "flexible_reward_meters": {},
+            "holdings": [
+              {
+                "category": "crypto",
+                "cost": null,
+                "currency": "USD",
+                "market": "",
+                "name": "BTC",
+                "note": "",
+                "price": null,
+                "price_as_of": null,
+                "quantity": "1",
+                "quote_approved": true,
+                "risk": "high",
+                "settled": null,
+                "symbol": "BTC",
+                "value": null
+              }
+            ],
+            "liabilities": {},
+            "totals": {},
+            "valuation": "host_quotes",
+            "warnings": []
+          },
+          "input": {
+            "responses": {
+              "account": {
+                "balances": [
+                  {
+                    "asset": "BTC",
+                    "free": "1",
+                    "locked": "0"
+                  }
+                ]
+              },
+              "as_of": "2026-01-01T00:00:00+00:00",
+              "service": "spot"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "org.folio.licaitong",
+      "version": "1.0.0",
+      "source": "backend/adapters/bundled/org.folio.licaitong.folio-adapter",
+      "sha256": "5dc79347e91f631e1657e14b41bba9b618274f5b948ceeb2ad01ce5ccfd34567",
+      "samples": {
+        "tests/golden.json": {
+          "expected": {
+            "account_key": "123456789012345678",
+            "as_of": "2026-09-01T10:02:03+08:00",
+            "complete": true,
+            "cost_activity": null,
+            "empty_confirmed": false,
+            "flexible_amounts": {},
+            "flexible_reward_meters": {},
+            "holdings": [
+              {
+                "category": "other",
+                "cost": null,
+                "currency": "CNY",
+                "market": "cn_fund",
+                "name": "测试指数ETF联接A",
+                "note": "",
+                "price": null,
+                "price_as_of": null,
+                "quantity": "2.50",
+                "quote_approved": true,
+                "risk": "unclassified",
+                "settled": null,
+                "symbol": "000001",
+                "value": "1234.56"
+              },
+              {
+                "category": "money_fund",
+                "cost": null,
+                "currency": "CNY",
+                "market": "cn_fund",
+                "name": "测试货币A",
+                "note": "",
+                "price": null,
+                "price_as_of": null,
+                "quantity": "100.00",
+                "quote_approved": true,
+                "risk": "unclassified",
+                "settled": null,
+                "symbol": "000002",
+                "value": "100.00"
+              }
+            ],
+            "liabilities": {},
+            "totals": {
+              "CNY": "1334.56"
+            },
+            "valuation": "statement",
+            "warnings": [
+              "仅包含已确认基金份额；不包含全部微信资产，未提供成本。"
+            ]
+          },
+          "input": {
+            "pages": [
+              "腾讯理财通\n基金资产持有明细\nLiCaiTong Details of fund assets holding\n截止2026年09月01日10时02分03秒，测试姓名(证件号码: 000000190001010000)\n其通过腾讯理财通账户 (账号:123456789012345678), 在本公司开立的基金交易账户中记录\n的基金资产合计人民币1,334.56元, 查询持有明细如下:\n序号\nNO.\n基金名称\nFund name\n基金代码\nFund code\n查询份额\nFund shares\n查询市值(元)\nMarket value(CNY)\n01 测试指数ETF联接A 000001 2.50 1,234.56\n02 测试货币A 000002 100.00 100.00\n注意事项\n查询份额是已确认份额。\n编号(NO.): 202609010000000001\n1 /\n2",
+              "腾安基金销售（深圳）有限公司\n未确认在途交易可能影响实际资产数额。\n编号(NO.): 202609010000000001\n2 / 2"
+            ],
+            "text": "腾讯理财通\n基金资产持有明细\nLiCaiTong Details of fund assets holding\n截止2026年09月01日10时02分03秒，测试姓名(证件号码: 000000190001010000)\n其通过腾讯理财通账户 (账号:123456789012345678), 在本公司开立的基金交易账户中记录\n的基金资产合计人民币1,334.56元, 查询持有明细如下:\n序号\nNO.\n基金名称\nFund name\n基金代码\nFund code\n查询份额\nFund shares\n查询市值(元)\nMarket value(CNY)\n01 测试指数ETF联接A 000001 2.50 1,234.56\n02 测试货币A 000002 100.00 100.00\n注意事项\n查询份额是已确认份额。\n编号(NO.): 202609010000000001\n1 /\n2\n腾安基金销售（深圳）有限公司\n未确认在途交易可能影响实际资产数额。\n编号(NO.): 202609010000000001\n2 / 2"
+          }
+        }
+      }
+    },
+    {
+      "id": "org.folio.usmart",
+      "version": "1.0.1",
+      "source": "backend/adapters/bundled/org.folio.usmart.folio-adapter",
+      "sha256": "f886b4845685f71617e1dd573f76dad7f75520e4cddafd0f5f98a134d3bc694f",
+      "samples": {
+        "tests/golden.json": {
+          "expected": {
+            "account_key": "12345678",
+            "as_of": "2026-09-08T00:00:00+08:00",
+            "complete": true,
+            "cost_activity": {
+              "complete": false,
+              "reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。",
+              "trades": [],
+              "version": 1
+            },
+            "empty_confirmed": false,
+            "flexible_amounts": {},
+            "flexible_reward_meters": {},
+            "holdings": [
+              {
+                "category": "stock",
+                "cost": null,
+                "currency": "USD",
+                "market": "us_stock",
+                "name": "测试甲",
+                "note": "",
+                "price": "100.010",
+                "price_as_of": "2026-09-08T00:00:00+08:00",
+                "quantity": "0.5000",
+                "quote_approved": true,
+                "risk": "high",
+                "settled": "0.5000",
+                "symbol": "AAA",
+                "value": "50.00"
+              },
+              {
+                "category": "stock",
+                "cost": null,
+                "currency": "USD",
+                "market": "us_stock",
+                "name": "测试乙",
+                "note": "",
+                "price": "100.010",
+                "price_as_of": "2026-09-08T00:00:00+08:00",
+                "quantity": "0.5000",
+                "quote_approved": true,
+                "risk": "high",
+                "settled": "0",
+                "symbol": "BBB",
+                "value": "50.00"
+              },
+              {
+                "category": "other",
+                "cost": null,
+                "currency": "USD",
+                "market": "",
+                "name": "结单舍入差额",
+                "note": "结单汇总与逐行四舍五入合计的差额；保留原始持仓金额。",
+                "price": null,
+                "price_as_of": null,
+                "quantity": "1",
+                "quote_approved": true,
+                "risk": "unclassified",
+                "settled": null,
+                "symbol": "ROUNDING.USD",
+                "value": "0.01"
+              },
+              {
+                "category": "cash",
+                "cost": null,
+                "currency": "USD",
+                "market": "",
+                "name": "美元现金",
+                "note": "",
+                "price": "1",
+                "price_as_of": null,
+                "quantity": "50.00",
+                "quote_approved": true,
+                "risk": "low",
+                "settled": null,
+                "symbol": "CASH.USD",
+                "value": "50.00"
+              }
+            ],
+            "liabilities": {
+              "USD": "0"
+            },
+            "totals": {
+              "USD": "150.01"
+            },
+            "valuation": "statement",
+            "warnings": [
+              "结单收市估值；未提供成本保持空缺。",
+              "逐行市值与结单汇总相差 0.01 USD，已单列舍入差额；数量乘价格及净资产汇总已核对。"
+            ]
+          },
+          "input": {
+            "pages": [
+              "市场/币种 美股/USD\n账户号码 12345678 结单日期 2026-09-08\n期末净资产 150.01 期末负债总额 0.00\n期末股票市值 100.01 期末账户结余 50.00\n期末待交收金额 -50.00\n股票持仓明细\n暂无数据\n碎股持仓明细\nAAA 测试甲 美国股票 USD 0.5000 0.5000 100.010 50.00 60.00% 30.00\n2\nBBB 测试乙 美国股票 USD 0.5000 0.0000 100.010 50.00 60.00% 30.00\n期权做多持仓记录\n暂无数据\n期权做空持仓记录\n暂无数据\n沽空持仓明细\n暂无数据\n基金持仓明细\n暂无数据\n"
+            ],
+            "text": "市场/币种 美股/USD\n账户号码 12345678 结单日期 2026-09-08\n期末净资产 150.01 期末负债总额 0.00\n期末股票市值 100.01 期末账户结余 50.00\n期末待交收金额 -50.00\n股票持仓明细\n暂无数据\n碎股持仓明细\nAAA 测试甲 美国股票 USD 0.5000 0.5000 100.010 50.00 60.00% 30.00\n2\nBBB 测试乙 美国股票 USD 0.5000 0.0000 100.010 50.00 60.00% 30.00\n期权做多持仓记录\n暂无数据\n期权做空持仓记录\n暂无数据\n沽空持仓明细\n暂无数据\n基金持仓明细\n暂无数据\n"
+          }
+        },
+        "tests/negative-rounding.json": {
+          "expected": {
+            "account_key": "12345678",
+            "as_of": "2026-09-08T00:00:00+08:00",
+            "complete": true,
+            "cost_activity": {
+              "complete": false,
+              "reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。",
+              "trades": [],
+              "version": 1
+            },
+            "empty_confirmed": false,
+            "flexible_amounts": {},
+            "flexible_reward_meters": {},
+            "holdings": [
+              {
+                "category": "stock",
+                "cost": null,
+                "currency": "USD",
+                "market": "us_stock",
+                "name": "测试甲",
+                "note": "",
+                "price": "100.010",
+                "price_as_of": "2026-09-08T00:00:00+08:00",
+                "quantity": "0.5000",
+                "quote_approved": true,
+                "risk": "high",
+                "settled": "0.5000",
+                "symbol": "AAA",
+                "value": "50.01"
+              },
+              {
+                "category": "stock",
+                "cost": null,
+                "currency": "USD",
+                "market": "us_stock",
+                "name": "测试乙",
+                "note": "",
+                "price": "100.010",
+                "price_as_of": "2026-09-08T00:00:00+08:00",
+                "quantity": "0.5000",
+                "quote_approved": true,
+                "risk": "high",
+                "settled": "0",
+                "symbol": "BBB",
+                "value": "50.01"
+              },
+              {
+                "category": "other",
+                "cost": null,
+                "currency": "USD",
+                "market": "",
+                "name": "结单舍入差额",
+                "note": "结单汇总与逐行四舍五入合计的差额；保留原始持仓金额。",
+                "price": null,
+                "price_as_of": null,
+                "quantity": "1",
+                "quote_approved": true,
+                "risk": "unclassified",
+                "settled": null,
+                "symbol": "ROUNDING.USD",
+                "value": "-0.01"
+              },
+              {
+                "category": "cash",
+                "cost": null,
+                "currency": "USD",
+                "market": "",
+                "name": "美元现金",
+                "note": "",
+                "price": "1",
+                "price_as_of": null,
+                "quantity": "50.00",
+                "quote_approved": true,
+                "risk": "low",
+                "settled": null,
+                "symbol": "CASH.USD",
+                "value": "50.00"
+              }
+            ],
+            "liabilities": {
+              "USD": "0"
+            },
+            "totals": {
+              "USD": "150.01"
+            },
+            "valuation": "statement",
+            "warnings": [
+              "结单收市估值；未提供成本保持空缺。",
+              "逐行市值与结单汇总相差 -0.01 USD，已单列舍入差额；数量乘价格及净资产汇总已核对。"
+            ]
+          },
+          "input": {
+            "pages": [
+              "市场/币种 美股/USD\n账户号码 12345678 结单日期 2026-09-08\n期末净资产 150.01 期末负债总额 0.00\n期末股票市值 100.01 期末账户结余 50.00\n期末待交收金额 -50.00\n股票持仓明细\n暂无数据\n碎股持仓明细\nAAA 测试甲 美国股票 USD 0.5000 0.5000 100.010 50.01 60.00% 30.00\n2\nBBB 测试乙 美国股票 USD 0.5000 0.0000 100.010 50.01 60.00% 30.00\n期权做多持仓记录\n暂无数据\n期权做空持仓记录\n暂无数据\n沽空持仓明细\n暂无数据\n基金持仓明细\n暂无数据\n"
+            ],
+            "text": "市场/币种 美股/USD\n账户号码 12345678 结单日期 2026-09-08\n期末净资产 150.01 期末负债总额 0.00\n期末股票市值 100.01 期末账户结余 50.00\n期末待交收金额 -50.00\n股票持仓明细\n暂无数据\n碎股持仓明细\nAAA 测试甲 美国股票 USD 0.5000 0.5000 100.010 50.01 60.00% 30.00\n2\nBBB 测试乙 美国股票 USD 0.5000 0.0000 100.010 50.01 60.00% 30.00\n期权做多持仓记录\n暂无数据\n期权做空持仓记录\n暂无数据\n沽空持仓明细\n暂无数据\n基金持仓明细\n暂无数据\n"
+          }
+        },
+        "tests/mismatch.json": {
+          "expect_error": true,
+          "input": {
+            "pages": [
+              "市场/币种 美股/USD\n账户号码 12345678 结单日期 2026-09-08\n期末净资产 150.01 期末负债总额 0.00\n期末股票市值 101.01 期末账户结余 50.00\n期末待交收金额 -50.00\n股票持仓明细\n暂无数据\n碎股持仓明细\nAAA 测试甲 美国股票 USD 0.5000 0.5000 100.010 50.00 60.00% 30.00\n2\nBBB 测试乙 美国股票 USD 0.5000 0.0000 100.010 50.00 60.00% 30.00\n期权做多持仓记录\n暂无数据\n期权做空持仓记录\n暂无数据\n沽空持仓明细\n暂无数据\n基金持仓明细\n暂无数据\n"
+            ],
+            "text": "市场/币种 美股/USD\n账户号码 12345678 结单日期 2026-09-08\n期末净资产 150.01 期末负债总额 0.00\n期末股票市值 101.01 期末账户结余 50.00\n期末待交收金额 -50.00\n股票持仓明细\n暂无数据\n碎股持仓明细\nAAA 测试甲 美国股票 USD 0.5000 0.5000 100.010 50.00 60.00% 30.00\n2\nBBB 测试乙 美国股票 USD 0.5000 0.0000 100.010 50.00 60.00% 30.00\n期权做多持仓记录\n暂无数据\n期权做空持仓记录\n暂无数据\n沽空持仓明细\n暂无数据\n基金持仓明细\n暂无数据\n"
+          }
+        }
+      }
+    },
+    {
+      "id": "org.folio.bybit.accounts",
+      "version": "1.1.1",
+      "source": "backend/adapters/examples/bybit-accounts",
+      "file_hashes": {
+        "manifest.json": "0200593932a3a7565bf9a78de6791309bedcc3df42c6e5b0d42e391816f1a97f",
+        "rules.json": "c8fc6405b4929f718b5129fe1688d35c438fe434378d0b3357117b213ed7781b",
+        "service.folio-policy": "927dff89966608d1d0c41eeddb4d6f267f7e55405f08f7390d4e7517b16d8585",
+        "tests/all.json": "72448622dad4b9474bf46e4e3d68c94364c2db5a987ce9781ffb493094e79657",
+        "tests/empty.json": "b71448ee51d8d01f11340deeff2c890e8575a6534787d264ef5bef72335aa9c4",
+        "tests/fund_only.json": "9c85e7d3cd8381b34f47fc7c8588b4fca9226c7eeb544da21d1e73d926c63b8f",
+        "tests/negative.json": "d1d1e3ea07eb439c3fd539ce5e14961d55d5be98a88b59bd78a5a8a303ff17ef"
+      },
+      "samples": {
+        "tests/all.json": {
+          "expected": {
+            "batches": [
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": false,
+                "evidence": [
+                  "fund"
+                ],
+                "holdings": [
+                  {
+                    "category": "crypto",
+                    "cost": null,
+                    "currency": "USD",
+                    "market": "crypto",
+                    "name": "BTC",
+                    "note": "",
+                    "price": null,
+                    "price_as_of": null,
+                    "quantity": "2",
+                    "quote_approved": true,
+                    "risk": "unclassified",
+                    "settled": null,
+                    "symbol": "BTC",
+                    "value": null
+                  }
+                ],
+                "kind": "quantity",
+                "scope": "fund",
+                "totals": {},
+                "warnings": []
+              },
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": false,
+                "evidence": [
+                  "account",
+                  "linear_catalog",
+                  "positions_linear_usdt",
+                  "positions_linear_usdc",
+                  "positions_inverse",
+                  "positions_option",
+                  "unified"
+                ],
+                "holdings": [
+                  {
+                    "category": "crypto",
+                    "cost": null,
+                    "currency": "USD",
+                    "market": "crypto",
+                    "name": "BTC",
+                    "note": "",
+                    "price": null,
+                    "price_as_of": null,
+                    "quantity": "2",
+                    "quote_approved": true,
+                    "risk": "unclassified",
+                    "settled": null,
+                    "symbol": "BTC",
+                    "value": null
+                  }
+                ],
+                "kind": "quantity",
+                "scope": "unified",
+                "totals": {},
+                "warnings": []
+              },
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": false,
+                "evidence": [
+                  "earn_flexible"
+                ],
+                "holdings": [
+                  {
+                    "category": "crypto",
+                    "cost": null,
+                    "currency": "USD",
+                    "market": "crypto",
+                    "name": "BTC",
+                    "note": "",
+                    "price": null,
+                    "price_as_of": null,
+                    "quantity": "2",
+                    "quote_approved": true,
+                    "risk": "unclassified",
+                    "settled": null,
+                    "symbol": "BTC",
+                    "value": null
+                  }
+                ],
+                "kind": "quantity",
+                "scope": "earn_flexible",
+                "totals": {},
+                "warnings": []
+              },
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": false,
+                "evidence": [
+                  "earn_onchain",
+                  "onchain_products"
+                ],
+                "holdings": [
+                  {
+                    "category": "crypto",
+                    "cost": null,
+                    "currency": "USD",
+                    "market": "crypto",
+                    "name": "BTC",
+                    "note": "",
+                    "price": null,
+                    "price_as_of": null,
+                    "quantity": "2",
+                    "quote_approved": true,
+                    "risk": "unclassified",
+                    "settled": null,
+                    "symbol": "BTC",
+                    "value": null
+                  }
+                ],
+                "kind": "quantity",
+                "scope": "earn_onchain",
+                "totals": {},
+                "warnings": []
+              }
+            ],
+            "protocol_version": 2
+          },
+          "input": {
+            "acquired_at": "2026-01-01T00:00:00+00:00",
+            "responses": {
+              "earn_flexible": {
+                "complete": true,
+                "inventories": {
+                  "earn_flexible": [
+                    {
+                      "category": "crypto",
+                      "currency": "USD",
+                      "market": "crypto",
+                      "quantity": "2",
+                      "symbol": "BTC"
+                    }
+                  ]
+                }
+              },
+              "earn_onchain": {
+                "complete": true,
+                "inventories": {
+                  "earn_onchain": [
+                    {
+                      "category": "crypto",
+                      "currency": "USD",
+                      "market": "crypto",
+                      "quantity": "2",
+                      "symbol": "BTC"
+                    }
+                  ]
+                }
+              },
+              "fund": {
+                "complete": true,
+                "inventories": {
+                  "fund": [
+                    {
+                      "category": "crypto",
+                      "currency": "USD",
+                      "market": "crypto",
+                      "quantity": "2",
+                      "symbol": "BTC"
+                    }
+                  ]
+                }
+              },
+              "unified": {
+                "complete": true,
+                "inventories": {
+                  "unified": [
+                    {
+                      "category": "crypto",
+                      "currency": "USD",
+                      "market": "crypto",
+                      "quantity": "2",
+                      "symbol": "BTC"
+                    }
+                  ]
+                }
+              }
+            },
+            "selected_scopes": [
+              "fund",
+              "unified",
+              "earn_flexible",
+              "earn_onchain"
+            ]
+          }
+        },
+        "tests/fund_only.json": {
+          "expected": {
+            "batches": [
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": false,
+                "evidence": [
+                  "fund"
+                ],
+                "holdings": [
+                  {
+                    "category": "crypto",
+                    "cost": null,
+                    "currency": "USD",
+                    "market": "crypto",
+                    "name": "BTC",
+                    "note": "",
+                    "price": null,
+                    "price_as_of": null,
+                    "quantity": "1",
+                    "quote_approved": true,
+                    "risk": "unclassified",
+                    "settled": null,
+                    "symbol": "BTC",
+                    "value": null
+                  }
+                ],
+                "kind": "quantity",
+                "scope": "fund",
+                "totals": {},
+                "warnings": []
+              }
+            ],
+            "protocol_version": 2
+          },
+          "input": {
+            "acquired_at": "2026-01-01T00:00:00+00:00",
+            "responses": {
+              "fund": {
+                "complete": true,
+                "inventories": {
+                  "fund": [
+                    {
+                      "category": "crypto",
+                      "currency": "USD",
+                      "market": "crypto",
+                      "quantity": "1",
+                      "symbol": "BTC"
+                    }
+                  ]
+                }
+              }
+            },
+            "selected_scopes": [
+              "fund"
+            ]
+          }
+        },
+        "tests/empty.json": {
+          "expected": {
+            "batches": [
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": true,
+                "evidence": [
+                  "fund"
+                ],
+                "holdings": [],
+                "kind": "quantity",
+                "scope": "fund",
+                "totals": {},
+                "warnings": []
+              },
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": true,
+                "evidence": [
+                  "account",
+                  "linear_catalog",
+                  "positions_linear_usdt",
+                  "positions_linear_usdc",
+                  "positions_inverse",
+                  "positions_option",
+                  "unified"
+                ],
+                "holdings": [],
+                "kind": "quantity",
+                "scope": "unified",
+                "totals": {},
+                "warnings": []
+              },
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": true,
+                "evidence": [
+                  "earn_flexible"
+                ],
+                "holdings": [],
+                "kind": "quantity",
+                "scope": "earn_flexible",
+                "totals": {},
+                "warnings": []
+              },
+              {
+                "as_of": "2026-01-01T00:00:00Z",
+                "empty_confirmed": true,
+                "evidence": [
+                  "earn_onchain",
+                  "onchain_products"
+                ],
+                "holdings": [],
+                "kind": "quantity",
+                "scope": "earn_onchain",
+                "totals": {},
+                "warnings": []
+              }
+            ],
+            "protocol_version": 2
+          },
+          "input": {
+            "acquired_at": "2026-01-01T00:00:00+00:00",
+            "responses": {
+              "earn_flexible": {
+                "complete": true,
+                "inventories": {
+                  "earn_flexible": []
+                }
+              },
+              "earn_onchain": {
+                "complete": true,
+                "inventories": {
+                  "earn_onchain": []
+                }
+              },
+              "fund": {
+                "complete": true,
+                "inventories": {
+                  "fund": []
+                }
+              },
+              "unified": {
+                "complete": true,
+                "inventories": {
+                  "unified": []
+                }
+              }
+            },
+            "selected_scopes": [
+              "fund",
+              "unified",
+              "earn_flexible",
+              "earn_onchain"
+            ]
+          }
+        },
+        "tests/negative.json": {
+          "expect_error": true,
+          "input": {
+            "acquired_at": "2026-01-01T00:00:00+00:00",
+            "responses": {
+              "unified": {
+                "complete": true,
+                "inventories": {
+                  "unified": [
+                    {
+                      "category": "crypto",
+                      "currency": "USD",
+                      "market": "crypto",
+                      "quantity": "-1",
+                      "symbol": "BTC"
+                    }
+                  ]
+                }
+              }
+            },
+            "selected_scopes": [
+              "unified"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "native": [
+    {
+      "name": "usmart_stocks",
+      "input": {
+        "region": "sg",
+        "identity": "99990001",
+        "logged_in": true,
+        "refreshed": true,
+        "version": "V4.5.02",
+        "counts": {
+          "新加坡股持仓": 0,
+          "港股持仓": 0,
+          "期权持仓": 0,
+          "美股持仓": 1,
+          "美股碎股持仓": 1
+        },
+        "groups": {
+          "美股持仓": {
+            "rows": [],
+            "empty_confirmed": true,
+            "reported_count": 1
+          },
+          "美股碎股持仓": {
+            "headers": [
+              "代码",
+              "数量",
+              "持仓盈亏",
+              "持仓盈亏比例",
+              "今日盈亏",
+              "币种",
+              "最新市值",
+              "购买均价",
+              "最新价"
+            ],
+            "complete": true,
+            "reported_count": 1,
+            "rows": [
+              {
+                "name": "合成股票",
+                "cells": [
+                  "SYNTH",
+                  "0.4",
+                  "盘前-4.000",
+                  "-9.09%",
+                  "+0.100",
+                  "USD",
+                  "40.000",
+                  "110.000",
+                  "100.00"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "holdings": [
+          {
+            "market": "us_stock",
+            "quote_approved": true,
+            "symbol": "SYNTH",
+            "name": "合成股票",
+            "category": "stock",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "0.4",
+            "price": "100.00",
+            "value": "40.000",
+            "cost": "44.0000",
+            "settled": null,
+            "price_as_of": null,
+            "note": "盈立 SG 桌面美股持仓；购买均价按客户端显示精度记录。"
+          }
+        ],
+        "reported_returns": {
+          "SYNTH": {
+            "daily_label": "今日盈亏",
+            "daily": "0.100",
+            "cumulative_label": "持仓盈亏",
+            "cumulative": "-4.000",
+            "percent": "-9.09",
+            "provider": "盈立 SG",
+            "unit_cost": "110.000"
+          }
+        },
+        "identity_hint": "盈立号尾号 0001",
+        "identity_hash": "acced3772846985ef11f5a651bf3ad2f876e768c4cce16c40e5409377aa3d002",
+        "version": "V4.5.02",
+        "counts": {
+          "新加坡股持仓": 0,
+          "港股持仓": 0,
+          "期权持仓": 0,
+          "美股持仓": 1,
+          "美股碎股持仓": 1
+        },
+        "cash": null,
+        "stock_total": "40.000",
+        "total": "40.000"
+      }
+    },
+    {
+      "name": "usmart_cash",
+      "input": {
+        "region": "sg",
+        "identity": "99990001",
+        "logged_in": true,
+        "refreshed": true,
+        "version": "V4.6.12",
+        "counts": {
+          "新加坡股持仓": 0,
+          "港股持仓": 0,
+          "期权持仓": 0,
+          "美股持仓": 0,
+          "美股碎股持仓": 1
+        },
+        "groups": {
+          "美股持仓": {
+            "rows": [],
+            "empty_confirmed": true,
+            "reported_count": 0
+          },
+          "美股碎股持仓": {
+            "headers": [
+              "代码",
+              "数量",
+              "持仓盈亏",
+              "持仓盈亏比例",
+              "今日盈亏",
+              "币种",
+              "最新市值",
+              "购买均价",
+              "最新价"
+            ],
+            "complete": true,
+            "reported_count": 1,
+            "rows": [
+              {
+                "name": "合成股票",
+                "cells": [
+                  "SYNTH",
+                  "0.4",
+                  "盘前-4.000",
+                  "-9.09%",
+                  "+0.100",
+                  "USD",
+                  "40.000",
+                  "110.000",
+                  "100.00"
+                ]
+              }
+            ]
+          }
+        },
+        "cash": {
+          "panel": "美股资产",
+          "currency": "USD",
+          "complete": true,
+          "stable": true,
+          "fields": {
+            "净资产": "65.50",
+            "股票市值": "40.00",
+            "多头市值": "40.00",
+            "空头市值": "0.00",
+            "冻结资金": "0.00",
+            "可用现金": "25.50",
+            "可取现金": "25.50"
+          }
+        }
+      },
+      "expected": {
+        "holdings": [
+          {
+            "market": "",
+            "quote_approved": true,
+            "symbol": "CASH.USD",
+            "name": "美元现金",
+            "category": "cash",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "25.50",
+            "price": "1",
+            "value": "25.50",
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "盈立 SG 美股资产：可用现金与冻结资金合计；不叠加可取现金或购买力。"
+          }
+        ],
+        "scope": "cash",
+        "cash": {
+          "available": "25.50",
+          "frozen": "0.00",
+          "withdrawable": "25.50",
+          "total": "25.50",
+          "currency": "USD",
+          "source": "交易 → 美股资产 → 资产总览（美元）"
+        },
+        "reported_returns": {},
+        "stock_total": "0",
+        "total": "25.50",
+        "identity_hint": "盈立号尾号 0001",
+        "identity_hash": "acced3772846985ef11f5a651bf3ad2f876e768c4cce16c40e5409377aa3d002",
+        "version": "V4.6.12"
+      }
+    },
+    {
+      "name": "licaitong_web",
+      "input": {
+        "url": "https://www.tencentwm.com/web/v3/account/account.shtml",
+        "logged_in": true,
+        "visible": true,
+        "identity": "合成**账户",
+        "total": "1,234.56",
+        "yesterday": "+0.30",
+        "cumulative": "+20.00",
+        "rows": [
+          {
+            "section": "coin_fund_list",
+            "lines": [
+              "合成货币基金 000001",
+              "持有资产(元)",
+              "234.56",
+              "昨日收益(元)",
+              "0.30",
+              "累计收益(元)",
+              "2.56"
+            ]
+          },
+          {
+            "section": "etf_fund_list",
+            "lines": [
+              "合成指数联接A 000002",
+              "资产市值(元)",
+              "1,000.00",
+              "昨日浮动盈亏(元)",
+              "0.00",
+              "累计浮动盈亏(元)",
+              "-50.00"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "holdings": [
+          {
+            "market": "cn_fund",
+            "quote_approved": false,
+            "symbol": "000001",
+            "name": "合成货币基金",
+            "category": "money_fund",
+            "risk": "unclassified",
+            "currency": "CNY",
+            "quantity": null,
+            "price": null,
+            "value": "234.56",
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "理财通网页市值；份额、单位净值、净值日期和成本未知。"
+          },
+          {
+            "market": "cn_fund",
+            "quote_approved": false,
+            "symbol": "000002",
+            "name": "合成指数联接A",
+            "category": "other",
+            "risk": "unclassified",
+            "currency": "CNY",
+            "quantity": null,
+            "price": null,
+            "value": "1000.00",
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "理财通网页市值；份额、单位净值、净值日期和成本未知。"
+          }
+        ],
+        "total": "1234.56",
+        "reported_returns": {
+          "000001": {
+            "daily_label": "昨日收益(元)",
+            "daily": "0.30",
+            "cumulative_label": "累计收益(元)",
+            "cumulative": "2.56"
+          },
+          "000002": {
+            "daily_label": "昨日浮动盈亏(元)",
+            "daily": "0.00",
+            "cumulative_label": "累计浮动盈亏(元)",
+            "cumulative": "-50.00"
+          }
+        },
+        "page_yesterday": "0.30",
+        "page_cumulative": "20.00",
+        "identity_hint": "合成**账户",
+        "identity_hash": "37c805c59e8a49b63ec0688be7778829e491d3536cfae3707bbdc496fbc09236"
+      }
+    }
+  ]
+}

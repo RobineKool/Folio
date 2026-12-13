@@ -1,0 +1,22 @@
+{
+  "owner": "SYNTHETIC-FILE-ACCOUNT-001",
+  "cutoff": "2026-09-01T00:00:00Z",
+  "closed": true,
+  "shape": "value",
+  "positions": [
+    {
+      "symbol": "SYNTHF",
+      "name": "合成结单资产",
+      "market": "unmapped_synthetic",
+      "category": "other",
+      "currency": "USD",
+      "value": "125.30",
+      "quantity": null,
+      "price": null,
+      "cost": null
+    }
+  ],
+  "summaries": {
+    "USD": "125.30"
+  }
+}

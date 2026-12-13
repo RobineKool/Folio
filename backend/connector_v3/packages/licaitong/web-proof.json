@@ -1,0 +1,208 @@
+{
+  "kind": "browser_portfolio",
+  "scope": "web_holdings",
+  "identity_operation": "web_identity",
+  "identity": {
+    "field": "subject"
+  },
+  "identity_kind": "weak",
+  "summary_operation": "web_summary",
+  "total": {
+    "field": "total",
+    "scale": 2,
+    "optional": false,
+    "unknown": [
+      "计算中",
+      "--",
+      "—",
+      ""
+    ]
+  },
+  "reported_totals": {
+    "daily": {
+      "field": "yesterday",
+      "scale": 2,
+      "optional": true,
+      "unknown": [
+        "计算中",
+        "--",
+        "—",
+        ""
+      ]
+    },
+    "cumulative": {
+      "field": "cumulative",
+      "scale": 2,
+      "optional": true,
+      "unknown": [
+        "计算中",
+        "--",
+        "—",
+        ""
+      ]
+    },
+    "daily_label": "昨日收益(元)",
+    "cumulative_label": "累计收益(元)"
+  },
+  "table_operation": "web_inventory",
+  "groups": [
+    {
+      "when": {
+        "cell": {
+          "field": "section"
+        },
+        "values": [
+          "coin_fund_list"
+        ]
+      },
+      "symbol": {
+        "field": "lines",
+        "capture": {
+          "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+          "group": "symbol"
+        }
+      },
+      "name": {
+        "field": "lines",
+        "capture": {
+          "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+          "group": "name"
+        }
+      },
+      "value": {
+        "field": "lines",
+        "scale": 2,
+        "optional": false,
+        "unknown": [
+          "计算中",
+          "--",
+          "—",
+          ""
+        ],
+        "capture": {
+          "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+          "group": "value"
+        }
+      },
+      "market": "cn_fund",
+      "category": "money_fund",
+      "note": "理财通网页市值；份额、单位净值、净值日期和成本未知。",
+      "returns": {
+        "daily": {
+          "field": "lines",
+          "scale": 2,
+          "optional": false,
+          "unknown": [
+            "计算中",
+            "--",
+            "—",
+            ""
+          ],
+          "capture": {
+            "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+            "group": "daily"
+          }
+        },
+        "cumulative": {
+          "field": "lines",
+          "scale": 2,
+          "optional": false,
+          "unknown": [
+            "计算中",
+            "--",
+            "—",
+            ""
+          ],
+          "capture": {
+            "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+持有资产\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计收益\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+            "group": "cumulative"
+          }
+        },
+        "daily_label": "昨日收益(元)",
+        "cumulative_label": "累计收益(元)"
+      }
+    },
+    {
+      "when": {
+        "cell": {
+          "field": "section"
+        },
+        "values": [
+          "etf_fund_list"
+        ]
+      },
+      "symbol": {
+        "field": "lines",
+        "capture": {
+          "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+          "group": "symbol"
+        }
+      },
+      "name": {
+        "field": "lines",
+        "capture": {
+          "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+          "group": "name"
+        }
+      },
+      "value": {
+        "field": "lines",
+        "scale": 2,
+        "optional": false,
+        "unknown": [
+          "计算中",
+          "--",
+          "—",
+          ""
+        ],
+        "capture": {
+          "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+          "group": "value"
+        }
+      },
+      "market": "cn_fund",
+      "category": "other",
+      "note": "理财通网页市值；份额、单位净值、净值日期和成本未知。",
+      "returns": {
+        "daily": {
+          "field": "lines",
+          "scale": 2,
+          "optional": false,
+          "unknown": [
+            "计算中",
+            "--",
+            "—",
+            ""
+          ],
+          "capture": {
+            "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+            "group": "daily"
+          }
+        },
+        "cumulative": {
+          "field": "lines",
+          "scale": 2,
+          "optional": false,
+          "unknown": [
+            "计算中",
+            "--",
+            "—",
+            ""
+          ],
+          "capture": {
+            "pattern": "(?P<name>[^\\r\\n]{1,150}?)[^\\S\\r\\n]+(?P<symbol>[0-9]{6})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+资产市值\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<value>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+昨日浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<daily>[^\\r\\n]{1,40})[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+累计浮动盈亏\\(元\\)[^\\S\\r\\n]*(?:\\r?\\n[^\\S\\r\\n]*)+(?P<cumulative>[^\\r\\n]{1,40})",
+            "group": "cumulative"
+          }
+        },
+        "daily_label": "昨日浮动盈亏(元)",
+        "cumulative_label": "累计浮动盈亏(元)"
+      }
+    }
+  ],
+  "currency": "CNY",
+  "warnings": [
+    "网页市值快照：时间为本次读取时间，平台未提供市值所属日期；不代表实时行情。",
+    "份额、单位净值和成本未知；不沿用旧份额估值，不用累计收益反推成本。",
+    "仅包含页面可核对的基金资产，不代表全部微信资产；在途金额以平台展示口径为准。"
+  ]
+}

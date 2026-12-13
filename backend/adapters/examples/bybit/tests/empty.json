@@ -1,0 +1,1 @@
+{"expected":{"batches":[{"as_of":"2026-01-01T00:00:00Z","empty_confirmed":true,"evidence":["fund"],"holdings":[],"kind":"quantity","scope":"fund","totals":{},"warnings":[]}],"protocol_version":2},"input":{"acquired_at":"2026-01-01T00:00:00+00:00","responses":{"fund":{"complete":true,"inventories":{"fund":[]}}}}}

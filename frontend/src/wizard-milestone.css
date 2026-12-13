@@ -1,0 +1,96 @@
+.wizard-milestone{position:relative;isolation:isolate;display:flex;align-items:flex-start;gap:18px;margin:16px 0 22px;padding:20px 24px;color:var(--text,#eaf4ff);border:1px solid var(--accent,#56dced);border-left-width:4px;background:linear-gradient(120deg,rgba(67,214,233,.15),rgba(67,214,233,.035));overflow-wrap:anywhere}
+.wizard-milestone-icon{position:relative;display:grid;place-items:center;flex:none;width:48px;height:48px;color:#102552;background:#56dced;box-shadow:4px 4px 0 rgba(86,220,237,.25)}
+.wizard-milestone-icon>i{position:absolute;right:-6px;bottom:-6px;display:grid;place-items:center;width:21px;height:21px;border:2px solid #142b60;background:#7bf4c5;color:#102552}
+.wizard-milestone-content{min-width:0;flex:1}.wizard-milestone-content>strong{display:block;font-size:20px;line-height:1.35;color:var(--accent,#56dced);letter-spacing:1px}.wizard-milestone-content>b{display:block;margin:8px 0;font-size:13px;line-height:1.65}.wizard-milestone .wizard-milestone-content>p{font-size:12px;line-height:1.75;color:var(--muted,#b0c7e5);margin:8px 0 0}
+.wizard-milestone.is-fresh .wizard-milestone-icon > i {
+  animation: milestone-badge 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.wizard-milestone.is-fresh .wizard-milestone-icon > i path {
+  stroke-dasharray: 24;
+  animation: milestone-check 340ms 90ms ease-out both;
+}
+@keyframes milestone-badge {
+  from { opacity: .5; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes milestone-check {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+.abyss-ui .wizard-milestone{border:0;border-left:4px solid var(--cyan);background:linear-gradient(115deg,rgba(67,214,233,.2),rgba(36,72,158,.18));padding-right:32px}.abyss-ui .wizard-milestone::before{content:'';position:absolute;inset:0;z-index:-1;border-top:2px solid var(--cyan);border-bottom:1px solid rgba(67,214,233,.3);transform:skewX(-2deg);pointer-events:none}.abyss-ui .wizard-milestone-content>strong{font-family:var(--f-zh);font-weight:900;color:var(--cyan)}
+@media(max-width:600px){.wizard-milestone{gap:12px;padding:16px}.wizard-milestone-icon{width:36px;height:36px}.wizard-milestone-icon>svg{width:22px;height:22px}.wizard-milestone-content>strong{font-size:18px}.abyss-ui .wizard-milestone{padding-right:20px}}
+.motion-paused .wizard-milestone,.motion-paused .wizard-milestone *,.motion-paused .wizard-milestone::after{animation:none!important}
+@media(prefers-reduced-motion:reduce){.wizard-milestone,.wizard-milestone *,.wizard-milestone::after{animation:none!important}}
+
+.wizard-plan-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wizard-plan-heading h3 { margin: 0; outline: none; }
+.wizard-plan-heading .text-button.wizard-task-replay { display: none; }
+.abyss-ui .wizard-task-track {
+  /* Leave room for the spring to overshoot the left edge of the card. */
+  margin: 16px 0 22px -16px;
+  padding-left: 16px;
+  overflow: clip;
+}
+.abyss-ui .wizard-task-track .wizard-milestone { margin: 0; }
+.abyss-ui .wizard-task-track .wizard-milestone-icon > i {
+  width: 24px;
+  height: 24px;
+}
+.abyss-ui .wizard-task-track .wizard-milestone-icon > i svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .abyss-ui:not(.motion-paused) .wizard-plan-heading .wizard-task-replay {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+  }
+  .abyss-ui .play-task-motion {
+    --task-entry-time: 520ms;
+  }
+  .abyss-ui .play-task-motion .wizard-milestone {
+    animation: task-card-spring var(--task-entry-time) ease-out both;
+  }
+  .abyss-ui .play-task-motion .wizard-milestone-icon > i {
+    animation: task-check-stamp 280ms var(--task-entry-time) ease-out both;
+  }
+  .abyss-ui .play-task-motion .wizard-milestone-icon > i path {
+    stroke-dasharray: 24;
+    animation: milestone-check 145ms calc(var(--task-entry-time) + 35ms) ease-out both;
+  }
+  .abyss-ui:not(.motion-paused) .play-task-motion .wizard-milestone-icon > i::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 2px solid #7bf4c5;
+    pointer-events: none;
+    animation: task-check-impact 240ms calc(var(--task-entry-time) + 105ms) ease-out both;
+  }
+}
+@keyframes task-card-spring {
+  0%   { transform: translateX(calc(100% + 16px)) skewX(-3deg); animation-timing-function: cubic-bezier(.18,.64,.26,1); }
+  52%  { transform: translateX(-13px); animation-timing-function: ease-in-out; }
+  73%  { transform: translateX(6px); animation-timing-function: ease-in-out; }
+  89%  { transform: translateX(-2px); }
+  100% { transform: none; }
+}
+@keyframes task-check-stamp {
+  0%   { opacity: 0; transform: translate(4px,-7px) rotate(-12deg) scale(1.65); }
+  24%  { opacity: 1; }
+  45%  { transform: scale(.86); }
+  72%  { transform: scale(1.09); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes task-check-impact {
+  0%   { opacity: 0; transform: scale(.94); }
+  8%   { opacity: .9; }
+  100% { opacity: 0; transform: scale(1.7); }
+}

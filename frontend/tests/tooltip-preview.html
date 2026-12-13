@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>持仓浮层渲染验证 · 合成数据</title>
+<style>
+body{margin:24px;background:#091c46;color:#eef6ff;font:14px 'Segoe UI','Microsoft YaHei UI',sans-serif}button{padding:10px;margin:4px}#chart{width:350px;height:320px;margin-top:20px}#result{white-space:pre-wrap;max-width:700px;padding:14px;border:1px solid #7aabdb}h1{font-size:20px}
+</style>
+<h1>持仓浮层渲染验证（全部为合成数据）</h1>
+<p>使用实际 ECharts 渲染器、浮层内容和定位代码，对比移动过程中的像素位置。</p>
+<button id="before">重现原浮层移动</button><button id="after">验证修复浮层移动</button><button id="scroll">验证浮层内滚动</button>
+<pre id="result">待验证</pre><div id="chart"></div>
+<script>addEventListener("error", e => document.querySelector("#result").textContent = "Error: " + e.message); addEventListener("unhandledrejection", e => document.querySelector("#result").textContent = "Error: " + e.reason);</script>
+<script type="module">
+import * as echarts from 'echarts/core';
+import {PieChart} from 'echarts/charts';
+import {TooltipComponent} from 'echarts/components';
+import {CanvasRenderer} from 'echarts/renderers';
+import {allocationTooltip,allocationTooltipPresentation,tooltipPosition,positionAllocationTooltip} from '../src/portfolioGrouping.ts';
+import '../src/holdings.css';
+import '../src/reload.css';
+echarts.use([PieChart,TooltipComponent,CanvasRenderer]);
+const root=document.querySelector('#chart'),result=document.querySelector('#result'),chart=echarts.init(root);
+result.textContent='渲染器已就绪';
+const rows=Array.from({length:28},(_,i)=>({id:String(i),source:'synthetic',symbol:`TEST${i+1}`,name:`合成测试资产 ${i+1}`,base_value:String(100+i),instrument_id:`test:${i}`,category:'stock'}));
+const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+async function run(fixed){
+ chart.clear();
+ chart.setOption({animation:false,tooltip:{trigger:'item',enterable:true,appendToBody:true,padding:0,borderWidth:0,...(fixed?allocationTooltipPresentation:{}),formatter:()=>allocationTooltip('不在分类中',rows,'USD',3178,3178),position:(point,_params,dom,_rect,size)=>fixed?positionAllocationTooltip(point,size.contentSize,root.getBoundingClientRect(),[innerWidth,innerHeight],dom,devicePixelRatio):tooltipPosition(point,size.contentSize,root.getBoundingClientRect(),[innerWidth,innerHeight])},series:[{type:'pie',radius:['65%','86%'],data:[{name:'合成测试资产',value:100}]}]});
+ chart.dispatchAction({type:'showTip',seriesIndex:0,dataIndex:0,position:[20,20]});
+ const samples=[];
+ for(let frame=0;frame<35;frame++){
+  // Traverse a large arc in the one synthetic slice, just as pointer movement does.
+  const angle=-1.3+frame/34*1.7;
+  chart.getZr().handler.dispatch('mousemove',{zrX:175+120*Math.cos(angle),zrY:160+120*Math.sin(angle)});
+  await nextFrame();
+  const panel=document.querySelector('.allocation-tooltip')?.parentElement;
+  if(panel){const style=getComputedStyle(panel),rect=panel.getBoundingClientRect();samples.push({x:rect.x,y:rect.y,transform:style.transform,transition:style.transitionDuration,willChange:style.willChange});}
+ }
+ const fractional=samples.filter(s=>[s.x,s.y].some(v=>Math.abs(v*devicePixelRatio-Math.round(v*devicePixelRatio))>0.03)).length;
+ result.textContent=JSON.stringify({mode:fixed?'修复后':'原行为',pixelRatio:devicePixelRatio,samples:samples.length,fractionalFrames:fractional,last:samples.at(-1)},null,2);
+}
+document.querySelector('#before').onclick=()=>run(false);
+document.querySelector('#after').onclick=()=>run(true);
+document.querySelector('#scroll').onclick=()=>{const panel=document.querySelector('.allocation-tooltip-scroll');if(panel){panel.scrollTop=160;result.textContent+=`\n滚动位置：${panel.scrollTop}px / 内容高度：${panel.scrollHeight}px`;}};
+</script></html>

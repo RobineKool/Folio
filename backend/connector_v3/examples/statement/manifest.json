@@ -1,0 +1,99 @@
+{
+  "author": "Example Developer",
+  "description": "SDK JSON 结单规则模板；离线合成样本，不读取任何个人文件。",
+  "entry": "connector.wasm",
+  "format_version": 2,
+  "id": "dev.example.statement",
+  "license": "MIT",
+  "methods": {
+    "file": {
+      "kind": "file",
+      "label": "文件导入",
+      "operations": [
+        "statement"
+      ],
+      "progress": {
+        "reading": "读取并核对完整结单"
+      },
+      "scopes": [
+        "holdings"
+      ]
+    },
+    "mail": {
+      "kind": "mail",
+      "label": "邮箱结单",
+      "operations": [
+        "mailbox",
+        "attachment"
+      ],
+      "progress": {
+        "reading": "读取并核对完整结单"
+      },
+      "scopes": [
+        "holdings"
+      ]
+    }
+  },
+  "min_app": "0.5.0",
+  "name": "合成结单模板",
+  "operations": {
+    "attachment": {
+      "capability": "file.read_text",
+      "parameters": {
+        "handle": {
+          "label": "本次运行的附件句柄",
+          "required": true,
+          "type": "string"
+        }
+      },
+      "purpose": "读取本次获准查询的结单附件。",
+      "spec": {
+        "format": "text",
+        "max_bytes": 1048576,
+        "proof": {
+          "kind": "json_statement",
+          "scope": "holdings"
+        }
+      }
+    },
+    "mailbox": {
+      "capability": "mail.attachments",
+      "purpose": "仅查询合成示例发件人的指定主题结单附件。",
+      "spec": {
+        "sender": "statements@broker.example",
+        "subject": "Synthetic statement",
+        "suffix": ".json"
+      }
+    },
+    "statement": {
+      "capability": "file.read_text",
+      "purpose": "读取用户为本次运行选择的结单文本。",
+      "spec": {
+        "format": "text",
+        "max_bytes": 1048576,
+        "proof": {
+          "kind": "json_statement",
+          "scope": "holdings"
+        }
+      }
+    }
+  },
+  "protocol_version": 3,
+  "required_host_capabilities": [
+    "workflow.v1",
+    "file.read_text"
+  ],
+  "scopes": {
+    "holdings": {
+      "description": "完整结单的来源市值",
+      "kind": "value",
+      "label": "持仓"
+    }
+  },
+  "tests": [
+    "tests/statement.json",
+    "tests/incomplete.json",
+    "tests/mail.json"
+  ],
+  "version": "0.1.0"
+}

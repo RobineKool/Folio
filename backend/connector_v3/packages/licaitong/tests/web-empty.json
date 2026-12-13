@@ -1,0 +1,237 @@
+{
+  "context": {
+    "connection_id": "synthetic-link",
+    "account_id": "synthetic-local-account",
+    "method": "web",
+    "scopes": [
+      "web_holdings"
+    ]
+  },
+  "transcript": [
+    {
+      "request": {
+        "capability": "browser.navigate",
+        "spec": {
+          "page": "account"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "navigated": true
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.wait",
+        "spec": {
+          "page": "account",
+          "milliseconds": 2000
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "ready": true,
+          "document": "dddddddddddddddddddddddddddddddd"
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "identity"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "identity",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "subject": "合成**账户"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "summary"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "summary",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "total": "1,234.56",
+              "yesterday": "+0.30",
+              "cumulative": "+20.00"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "inventory"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "inventory",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": []
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "identity"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "identity",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "subject": "合成**账户"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.wait",
+        "spec": {
+          "page": "account",
+          "milliseconds": 1000,
+          "settle_ms": 500
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "ready": true,
+          "document": "dddddddddddddddddddddddddddddddd"
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "identity"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "identity",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "subject": "合成**账户"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "summary"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "summary",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "total": "1,234.56",
+              "yesterday": "+0.30",
+              "cumulative": "+20.00"
+            }
+          ]
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "inventory"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "inventory",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": []
+        },
+        "complete": false
+      }
+    },
+    {
+      "request": {
+        "capability": "browser.read",
+        "spec": {
+          "view": "identity"
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "page": "account",
+          "view": "identity",
+          "document": "dddddddddddddddddddddddddddddddd",
+          "items": [
+            {
+              "subject": "合成**账户"
+            }
+          ]
+        },
+        "complete": false
+      }
+    }
+  ],
+  "error": "INCOMPLETE"
+}

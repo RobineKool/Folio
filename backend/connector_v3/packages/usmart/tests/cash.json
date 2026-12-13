@@ -1,0 +1,1497 @@
+{
+  "context": {
+    "connection_id": "synthetic-link",
+    "account_id": "synthetic-account",
+    "method": "desktop_cash",
+    "scopes": [
+      "desktop_usd_cash"
+    ],
+    "config": {}
+  },
+  "desktop_navigation": true,
+  "transcript": [
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-1",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-2",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-3",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "盈立号：99990001",
+              "automation_id": "",
+              "handle": "synthetic-control-4",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-5",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-6",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-7",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股持仓(0)",
+              "automation_id": "",
+              "handle": "synthetic-control-8",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "刷新",
+              "automation_id": "",
+              "handle": "synthetic-control-9",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "暂无持仓",
+              "automation_id": "",
+              "handle": "synthetic-control-10",
+              "parent": "synthetic-control-1",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/personal"
+            }
+          ],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-11",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-12",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-13",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "盈立号：99990001",
+              "automation_id": "",
+              "handle": "synthetic-control-14",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-15",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-16",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-17",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股持仓(0)",
+              "automation_id": "",
+              "handle": "synthetic-control-18",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "刷新",
+              "automation_id": "",
+              "handle": "synthetic-control-19",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "暂无持仓",
+              "automation_id": "",
+              "handle": "synthetic-control-20",
+              "parent": "synthetic-control-11",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.navigate",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/personal"
+            }
+          ],
+          "settle_ms": 700,
+          "selector": {
+            "kind": "HyperlinkControl",
+            "name": "交易",
+            "route_suffix": "/renderer/sg.html#/trade"
+          },
+          "max_depth": 30
+        },
+        "arguments": {
+          "handle": "synthetic-control-16"
+        }
+      },
+      "response": {
+        "data": {
+          "performed": true
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-21",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-22",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-23",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-24",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-25",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-26",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股碎股资产",
+              "automation_id": "",
+              "handle": "synthetic-control-27",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "资产总览",
+              "automation_id": "",
+              "handle": "synthetic-control-28",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "(美元)",
+              "automation_id": "",
+              "handle": "synthetic-control-29",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "证券交易",
+              "automation_id": "",
+              "handle": "synthetic-control-30",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可用现金",
+              "automation_id": "",
+              "handle": "synthetic-control-31",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "999999",
+              "automation_id": "",
+              "handle": "synthetic-control-32",
+              "parent": "synthetic-control-21",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.invoke",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 700,
+          "selector": {
+            "kind": "TextControl",
+            "name": "美股碎股资产"
+          },
+          "parent_labels": [
+            "美股碎股资产"
+          ],
+          "max_depth": 30
+        },
+        "arguments": {
+          "handle": "synthetic-control-27"
+        }
+      },
+      "response": {
+        "data": {
+          "performed": true
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-33",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-34",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-35",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-36",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-37",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-38",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股碎股资产",
+              "automation_id": "",
+              "handle": "synthetic-control-39",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股资产",
+              "automation_id": "",
+              "handle": "synthetic-control-40",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "证券交易",
+              "automation_id": "",
+              "handle": "synthetic-control-41",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可用现金",
+              "automation_id": "",
+              "handle": "synthetic-control-42",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "999999",
+              "automation_id": "",
+              "handle": "synthetic-control-43",
+              "parent": "synthetic-control-33",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.invoke",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 700,
+          "selector": {
+            "kind": "TextControl",
+            "name": "美股资产"
+          },
+          "parent_labels": [
+            "美股资产"
+          ],
+          "max_depth": 30
+        },
+        "arguments": {
+          "handle": "synthetic-control-40"
+        }
+      },
+      "response": {
+        "data": {
+          "performed": true
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-44",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-45",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-46",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-47",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-48",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-49",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股资产",
+              "automation_id": "",
+              "handle": "synthetic-control-50",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "资产总览",
+              "automation_id": "",
+              "handle": "synthetic-control-51",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "(美元)",
+              "automation_id": "",
+              "handle": "synthetic-control-52",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "净资产",
+              "automation_id": "",
+              "handle": "synthetic-control-53",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "68.00",
+              "automation_id": "",
+              "handle": "synthetic-control-54",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "股票市值",
+              "automation_id": "",
+              "handle": "synthetic-control-55",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "40.00",
+              "automation_id": "",
+              "handle": "synthetic-control-56",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "多头市值",
+              "automation_id": "",
+              "handle": "synthetic-control-57",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "40.00",
+              "automation_id": "",
+              "handle": "synthetic-control-58",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "空头市值",
+              "automation_id": "",
+              "handle": "synthetic-control-59",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "0.00",
+              "automation_id": "",
+              "handle": "synthetic-control-60",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "冻结资金",
+              "automation_id": "",
+              "handle": "synthetic-control-61",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "2.50",
+              "automation_id": "",
+              "handle": "synthetic-control-62",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可用现金",
+              "automation_id": "",
+              "handle": "synthetic-control-63",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "25.50",
+              "automation_id": "",
+              "handle": "synthetic-control-64",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可取现金",
+              "automation_id": "",
+              "handle": "synthetic-control-65",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "25.50",
+              "automation_id": "",
+              "handle": "synthetic-control-66",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "证券交易",
+              "automation_id": "",
+              "handle": "synthetic-control-67",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可用现金",
+              "automation_id": "",
+              "handle": "synthetic-control-68",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "999999",
+              "automation_id": "",
+              "handle": "synthetic-control-69",
+              "parent": "synthetic-control-44",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-70",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-71",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-72",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-73",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-74",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-75",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股资产",
+              "automation_id": "",
+              "handle": "synthetic-control-76",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "资产总览",
+              "automation_id": "",
+              "handle": "synthetic-control-77",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "(美元)",
+              "automation_id": "",
+              "handle": "synthetic-control-78",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "净资产",
+              "automation_id": "",
+              "handle": "synthetic-control-79",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "68.00",
+              "automation_id": "",
+              "handle": "synthetic-control-80",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "股票市值",
+              "automation_id": "",
+              "handle": "synthetic-control-81",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "40.00",
+              "automation_id": "",
+              "handle": "synthetic-control-82",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "多头市值",
+              "automation_id": "",
+              "handle": "synthetic-control-83",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "40.00",
+              "automation_id": "",
+              "handle": "synthetic-control-84",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "空头市值",
+              "automation_id": "",
+              "handle": "synthetic-control-85",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "0.00",
+              "automation_id": "",
+              "handle": "synthetic-control-86",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "冻结资金",
+              "automation_id": "",
+              "handle": "synthetic-control-87",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "2.50",
+              "automation_id": "",
+              "handle": "synthetic-control-88",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可用现金",
+              "automation_id": "",
+              "handle": "synthetic-control-89",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "25.50",
+              "automation_id": "",
+              "handle": "synthetic-control-90",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可取现金",
+              "automation_id": "",
+              "handle": "synthetic-control-91",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "25.50",
+              "automation_id": "",
+              "handle": "synthetic-control-92",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "证券交易",
+              "automation_id": "",
+              "handle": "synthetic-control-93",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "可用现金",
+              "automation_id": "",
+              "handle": "synthetic-control-94",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "999999",
+              "automation_id": "",
+              "handle": "synthetic-control-95",
+              "parent": "synthetic-control-70",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.navigate",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/trade"
+            }
+          ],
+          "settle_ms": 700,
+          "selector": {
+            "kind": "HyperlinkControl",
+            "name": "我的",
+            "route_suffix": "/renderer/sg.html#/personal"
+          },
+          "max_depth": 30
+        },
+        "arguments": {
+          "handle": "synthetic-control-75"
+        }
+      },
+      "response": {
+        "data": {
+          "performed": true
+        },
+        "complete": false,
+        "empty": false
+      }
+    },
+    {
+      "request": {
+        "capability": "desktop.read",
+        "spec": {
+          "target": {
+            "executable": "usmart trade.exe",
+            "title": "uSMART Trade"
+          },
+          "routes": [
+            "/renderer/sg.html#/personal",
+            "/renderer/sg.html#/trade"
+          ],
+          "guards": [
+            {
+              "kind": "DocumentControl",
+              "route_suffix": "/renderer/sg.html#/personal"
+            }
+          ],
+          "settle_ms": 400,
+          "max_depth": 30
+        },
+        "arguments": {}
+      },
+      "response": {
+        "data": {
+          "nodes": [
+            {
+              "kind": "WindowControl",
+              "name": "uSMART Trade",
+              "automation_id": "",
+              "handle": "synthetic-control-96",
+              "parent": null,
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "DocumentControl",
+              "name": "",
+              "automation_id": "",
+              "handle": "synthetic-control-97",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "退出登录",
+              "automation_id": "",
+              "handle": "synthetic-control-98",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "盈立号：99990001",
+              "automation_id": "",
+              "handle": "synthetic-control-99",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "V4.6.13",
+              "automation_id": "",
+              "handle": "synthetic-control-100",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "交易",
+              "automation_id": "",
+              "handle": "synthetic-control-101",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/trade"
+            },
+            {
+              "kind": "HyperlinkControl",
+              "name": "我的",
+              "automation_id": "",
+              "handle": "synthetic-control-102",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": "/renderer/sg.html#/personal"
+            },
+            {
+              "kind": "TextControl",
+              "name": "美股持仓(0)",
+              "automation_id": "",
+              "handle": "synthetic-control-103",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "刷新",
+              "automation_id": "",
+              "handle": "synthetic-control-104",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            },
+            {
+              "kind": "TextControl",
+              "name": "暂无持仓",
+              "automation_id": "",
+              "handle": "synthetic-control-105",
+              "parent": "synthetic-control-96",
+              "offscreen": false,
+              "enabled": true,
+              "route": ""
+            }
+          ]
+        },
+        "complete": false,
+        "empty": false
+      }
+    }
+  ],
+  "expected": {
+    "identity": {
+      "kind": "stable",
+      "value": "99990001",
+      "evidence": [
+        "r1",
+        "r2",
+        "r4",
+        "r6",
+        "r8",
+        "r9",
+        "r11"
+      ]
+    },
+    "batches": [
+      {
+        "scope": "desktop_usd_cash",
+        "kind": "quantity_value",
+        "as_of": "$acquired_at",
+        "timestamp_kind": "retrieved",
+        "holdings": [
+          {
+            "market": "",
+            "symbol": "CASH.USD",
+            "name": "美元现金",
+            "category": "cash",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "28.00",
+            "price": "1",
+            "value": "28.00",
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "盈立 SG 美股资产：可用现金与冻结资金合计；不叠加可取现金或购买力。"
+          }
+        ],
+        "totals": {
+          "USD": "28.00"
+        },
+        "evidence": [
+          "r1",
+          "r2",
+          "r4",
+          "r6",
+          "r8",
+          "r9",
+          "r11"
+        ],
+        "valuation": "source",
+        "warnings": [
+          "仅更新美元现金；美股持仓由美股任务或最近结单提供，其他币种现金和负债沿用结单。",
+          "时间为桌面读取时间；市值及盈亏使用客户端当前交易时段口径。",
+          "购买均价按客户端显示精度记录；手动盈亏或成本设置优先。"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1208 @@
+{
+  "format_version": 2,
+  "protocol_version": 3,
+  "id": "org.folio.usmart",
+  "name": "盈立 SG",
+  "author": "持仓簿",
+  "description": "盈立 SG 连接器迁移开发构建。桌面、PDF 与邮件流程随包执行；尚未完成正式发行验收。",
+  "license": "MIT",
+  "version": "2.0.11",
+  "min_app": "0.5.2",
+  "entry": "connector.wasm",
+  "required_host_capabilities": [
+    "workflow.v1",
+    "desktop.read",
+    "desktop.invoke",
+    "desktop.navigate",
+    "desktop.closed_positions.v1",
+    "file.read_text",
+    "mail.attachments"
+  ],
+  "scopes": {
+    "desktop_us_equities": {
+      "label": "美股及碎股",
+      "description": "普通美股和美股碎股共同核对；现金由独立任务更新。",
+      "kind": "quantity_value",
+      "covers": [
+        "us_equities"
+      ],
+      "identity_partition": "holdings"
+    },
+    "desktop_usd_cash": {
+      "label": "美元现金",
+      "description": "美股资产总览中的可用现金加冻结资金。",
+      "kind": "quantity_value",
+      "covers": [
+        "usd_cash"
+      ],
+      "identity_partition": "holdings"
+    },
+    "holdings": {
+      "label": "日结单完整资产",
+      "description": "普通股、碎股、美元现金和负债；核对成交与费用后提供成本依据。",
+      "kind": "quantity_value",
+      "covers": [
+        "us_equities",
+        "usd_cash",
+        "statement_other"
+      ],
+      "identity_partition": "holdings"
+    }
+  },
+  "methods": {
+    "desktop_stocks": {
+      "identity_namespace": "client",
+      "label": "美股账户同步",
+      "kind": "desktop",
+      "scopes": [
+        "desktop_us_equities"
+      ],
+      "operations": [
+        "home",
+        "open_regular",
+        "open_fractional",
+        "choose_regular",
+        "choose_fractional",
+        "refresh",
+        "regular_positions",
+        "fractional_positions",
+        "group_counts",
+        "entry"
+      ],
+      "progress": {
+        "prepare": "正在初始化持仓分组，随后核对完整列表…",
+        "read": "正在读取并核对美股与碎股…"
+      },
+      "proof": {
+        "kind": "desktop_positions",
+        "scope": "desktop_us_equities",
+        "identity_operation": "home",
+        "identity": {
+          "prefixes": [
+            "盈立号：",
+            "盈立号:"
+          ]
+        },
+        "count_operation": "group_counts",
+        "refresh_operation": "refresh",
+        "groups": [
+          {
+            "operation": "regular_positions",
+            "selected": {
+              "prefix": "美股持仓(",
+              "suffix": ")"
+            },
+            "count": {
+              "prefix": "美股持仓 (",
+              "suffix": ")"
+            }
+          },
+          {
+            "operation": "fractional_positions",
+            "selected": {
+              "prefix": "美股碎股持仓(",
+              "suffix": ")"
+            },
+            "count": {
+              "prefix": "美股碎股持仓 (",
+              "suffix": ")"
+            }
+          }
+        ],
+        "excluded_counts": [
+          {
+            "prefix": "新加坡股持仓 (",
+            "suffix": ")"
+          },
+          {
+            "prefix": "港股持仓 (",
+            "suffix": ")"
+          },
+          {
+            "prefix": "期权持仓 (",
+            "suffix": ")"
+          }
+        ],
+        "allow_first_total": true,
+        "omit_closed_positions": true,
+        "allow_zero_secondary_badge": true,
+        "name_headers": [
+          "操作",
+          "股票名称"
+        ],
+        "value_headers": [
+          "代码",
+          "数量",
+          "持仓盈亏",
+          "持仓盈亏比例",
+          "今日盈亏",
+          "币种",
+          "最新市值",
+          "购买均价",
+          "最新价"
+        ],
+        "name_column": 1,
+        "columns": {
+          "symbol": 0,
+          "quantity": 1,
+          "cumulative": 2,
+          "percent": 3,
+          "daily": 4,
+          "currency": 5,
+          "value": 6,
+          "unit_cost": 7,
+          "price": 8
+        },
+        "empty_label": "暂无持仓",
+        "number_prefixes": [
+          "盘前",
+          "盘后",
+          "夜盘",
+          "24h"
+        ],
+        "currency": "USD",
+        "market": "us_stock",
+        "daily_label": "今日盈亏",
+        "cumulative_label": "持仓盈亏",
+        "note": "盈立 SG 桌面美股持仓；购买均价按客户端显示精度记录。",
+        "warnings": [
+          "仅更新美股及美股碎股；美元现金由现金任务或最近结单提供，其他资产保留。",
+          "时间为桌面读取时间；市值及盈亏使用客户端当前交易时段口径。",
+          "购买均价按客户端显示精度记录；手动盈亏或成本设置优先。"
+        ]
+      },
+      "start_page": "我的"
+    },
+    "desktop_cash": {
+      "identity_namespace": "client",
+      "label": "现金账户同步",
+      "kind": "desktop",
+      "scopes": [
+        "desktop_usd_cash"
+      ],
+      "operations": [
+        "home",
+        "trade",
+        "to_trade",
+        "to_personal",
+        "open_assets",
+        "choose_assets",
+        "overview",
+        "entry"
+      ],
+      "progress": {
+        "entry": "正在检查“我的”起始页…",
+        "identity": "正在核对账户编号（1/3）…",
+        "cash": "正在前往“交易”读取并核对美元现金（2/3）…",
+        "identity_verify": "正在返回“我的”复核账户未改变（3/3）…"
+      },
+      "proof": {
+        "kind": "desktop_balances",
+        "scope": "desktop_usd_cash",
+        "identity_operation": "home",
+        "observation_operation": "trade",
+        "identity": {
+          "prefixes": [
+            "盈立号：",
+            "盈立号:"
+          ]
+        },
+        "start": {
+          "kind": "TextControl",
+          "name": "美股资产"
+        },
+        "end": {
+          "kind": "TextControl",
+          "name": "证券交易"
+        },
+        "headers": [
+          "美股资产",
+          "资产总览",
+          "(美元)"
+        ],
+        "fields": {
+          "net": "净资产",
+          "stock": "股票市值",
+          "long": "多头市值",
+          "short": "空头市值",
+          "frozen": "冻结资金",
+          "available": "可用现金",
+          "withdrawable": "可取现金"
+        },
+        "components": [
+          "available",
+          "frozen"
+        ],
+        "crosscheck": {
+          "net": 1,
+          "stock": -1
+        },
+        "zeros": [
+          "short"
+        ],
+        "equal_pairs": [
+          [
+            "stock",
+            "long"
+          ]
+        ],
+        "tolerance": "0.03",
+        "equal_tolerance": "0.02",
+        "currency": "USD",
+        "name": "美元现金",
+        "note": "盈立 SG 美股资产：可用现金与冻结资金合计；不叠加可取现金或购买力。",
+        "warnings": [
+          "仅更新美元现金；美股持仓由美股任务或最近结单提供，其他币种现金和负债沿用结单。",
+          "时间为桌面读取时间；市值及盈亏使用客户端当前交易时段口径。",
+          "购买均价按客户端显示精度记录；手动盈亏或成本设置优先。"
+        ],
+        "variable_fields": [
+          "net",
+          "stock",
+          "long"
+        ]
+      },
+      "start_page": "我的"
+    },
+    "file": {
+      "identity_namespace": "statement",
+      "label": "日结单文件",
+      "kind": "file",
+      "scopes": [
+        "holdings"
+      ],
+      "operations": [
+        "statement"
+      ],
+      "progress": {
+        "reading": "正在读取并核对日结单…"
+      }
+    },
+    "mail": {
+      "identity_namespace": "statement",
+      "label": "日结单邮件",
+      "kind": "mail",
+      "config": {
+        "mail_sender": {
+          "label": "结单邮件实际发件人",
+          "description": "直接收信使用默认地址；转发邮件请填写投资邮箱中收到的邮件头 From 地址，不是显示名称。只读取这个地址的邮件。",
+          "type": "string",
+          "required": true,
+          "default": "statement@mailservice3.usmart.sg",
+          "max_length": 180
+        },
+        "mail_subject": {
+          "label": "邮件主题包含",
+          "description": "填写实际主题中的固定文字，例如日结单或日結單。转发须保留原始 PDF 附件，邮件须在收件箱且在最近 45 天内。",
+          "type": "string",
+          "required": true,
+          "default": "日结单",
+          "max_length": 180
+        }
+      },
+      "scopes": [
+        "holdings"
+      ],
+      "operations": [
+        "mailbox",
+        "attachment"
+      ],
+      "progress": {
+        "reading": "正在读取并核对日结单…"
+      }
+    }
+  },
+  "operations": {
+    "home": {
+      "capability": "desktop.read",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 400,
+        "max_depth": 30
+      }
+    },
+    "trade": {
+      "capability": "desktop.read",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/trade"
+          }
+        ],
+        "settle_ms": 400,
+        "max_depth": 30
+      }
+    },
+    "open_regular": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 300,
+        "selector": {
+          "kind": "TextControl",
+          "number_name": {
+            "prefix": "美股持仓(",
+            "suffix": ")"
+          }
+        },
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "choose_regular": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 300,
+        "selector": {
+          "kind": "TextControl",
+          "number_name": {
+            "prefix": "美股持仓 (",
+            "suffix": ")"
+          }
+        },
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "open_fractional": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 300,
+        "selector": {
+          "kind": "TextControl",
+          "number_name": {
+            "prefix": "美股碎股持仓(",
+            "suffix": ")"
+          }
+        },
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "choose_fractional": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 300,
+        "selector": {
+          "kind": "TextControl",
+          "number_name": {
+            "prefix": "美股碎股持仓 (",
+            "suffix": ")"
+          }
+        },
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "refresh": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 700,
+        "selector": {
+          "kind": "TextControl",
+          "name": "刷新"
+        },
+        "parent_labels": [
+          "刷新"
+        ],
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "to_trade": {
+      "capability": "desktop.navigate",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          }
+        ],
+        "settle_ms": 700,
+        "selector": {
+          "kind": "HyperlinkControl",
+          "name": "交易",
+          "route_suffix": "/renderer/sg.html#/trade"
+        },
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "to_personal": {
+      "capability": "desktop.navigate",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/trade"
+          }
+        ],
+        "settle_ms": 700,
+        "selector": {
+          "kind": "HyperlinkControl",
+          "name": "我的",
+          "route_suffix": "/renderer/sg.html#/personal"
+        },
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "open_assets": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/trade"
+          }
+        ],
+        "settle_ms": 700,
+        "selector": {
+          "kind": "TextControl",
+          "name": "美股碎股资产"
+        },
+        "parent_labels": [
+          "美股碎股资产"
+        ],
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "choose_assets": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/trade"
+          }
+        ],
+        "settle_ms": 700,
+        "selector": {
+          "kind": "TextControl",
+          "name": "美股资产"
+        },
+        "parent_labels": [
+          "美股资产"
+        ],
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "overview": {
+      "capability": "desktop.invoke",
+      "purpose": "读取指定盈立 SG 页面，核对账户与资产。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/trade"
+          }
+        ],
+        "settle_ms": 700,
+        "selector": {
+          "kind": "TextControl",
+          "name": "资产总览"
+        },
+        "parent_labels": [
+          "资产总览",
+          "(美元)"
+        ],
+        "max_depth": 30
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次读取的控件",
+          "required": true,
+          "type": "string"
+        }
+      }
+    },
+    "regular_positions": {
+      "capability": "desktop.read",
+      "purpose": "核对已选分组的完整持仓表格。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "美股持仓(",
+              "suffix": ")"
+            }
+          }
+        ],
+        "settle_ms": 400,
+        "max_depth": 30
+      }
+    },
+    "fractional_positions": {
+      "capability": "desktop.read",
+      "purpose": "核对已选分组的完整持仓表格。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "美股碎股持仓(",
+              "suffix": ")"
+            }
+          }
+        ],
+        "settle_ms": 400,
+        "max_depth": 30
+      }
+    },
+    "group_counts": {
+      "capability": "desktop.read",
+      "purpose": "读取全部分组计数，独立核对列表完整性。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [
+          {
+            "kind": "DocumentControl",
+            "route_suffix": "/renderer/sg.html#/personal"
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "美股持仓 (",
+              "suffix": ")"
+            }
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "美股碎股持仓 (",
+              "suffix": ")"
+            }
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "新加坡股持仓 (",
+              "suffix": ")"
+            }
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "港股持仓 (",
+              "suffix": ")"
+            }
+          },
+          {
+            "kind": "TextControl",
+            "number_name": {
+              "prefix": "期权持仓 (",
+              "suffix": ")"
+            }
+          }
+        ],
+        "settle_ms": 400,
+        "max_depth": 30
+      }
+    },
+    "statement": {
+      "capability": "file.read_text",
+      "purpose": "读取本次选择的完整 PDF 日结单，并独立核对账户、持仓汇总及成交费用。",
+      "spec": {
+        "format": "pdf",
+        "max_bytes": 12582912,
+        "proof": {
+          "kind": "text_portfolio",
+          "scope": "holdings",
+          "identity": {
+            "pattern": "账户号码\\s+(?P<value>[0-9]+)",
+            "group": "value"
+          },
+          "date": {
+            "pattern": "结单日期\\s+(?P<value>[0-9]{4}-[0-9]{2}-[0-9]{2})",
+            "group": "value"
+          },
+          "timezone_minutes": 480,
+          "currency": "USD",
+          "currency_capture": {
+            "pattern": "市场/币种[ \\t]+[^\\s/]+/(?P<value>[A-Z]{3})",
+            "group": "value"
+          },
+          "required": [
+            "碎股持仓明细"
+          ],
+          "replacements": {
+            "戶": "户",
+            "⻨": "麦",
+            "⻜": "飞",
+            "⻢": "马"
+          },
+          "empty_sections": [
+            {
+              "title": "期权做多持仓记录",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "期权做空持仓记录",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "沽空持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "结构性产品持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "基金持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "其他金融资产持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            }
+          ],
+          "positions": {
+            "start": "股票持仓明细",
+            "end": "期权做多持仓记录"
+          },
+          "row_pattern": "^(?P<symbol>[A-Z][A-Z0-9.\\-]*)[ \\t]+(?P<name>.+?)[ \\t]+(?:美国股票|香港股票|新加坡股票)[ \\t]+(?P<currency>[A-Z]{3})[ \\t]+(?P<quantity>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<settled>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<price>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?%[ \\t]+-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?[ \\t]*$",
+          "row_guard": "^[A-Z][^\\n]*[ \\t](?:USD|HKD|SGD)[ \\t]",
+          "empty_marker": "暂无数据",
+          "summary": {
+            "securities": {
+              "pattern": "期末股票市值\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            },
+            "cash": {
+              "pattern": "期末账户结余\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            },
+            "debt": {
+              "pattern": "期末负债总额\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            },
+            "net": {
+              "pattern": "期末净资产\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            }
+          },
+          "market": "us_stock",
+          "stock_note": "结单收市价；成本未提供；风险为内部默认分类",
+          "cash_name": "美元现金",
+          "rounding_name": "结单舍入差额",
+          "rounding_note": "账户汇总与逐行四舍五入合计的差额",
+          "warnings": [
+            "结单收市估值，不是实时行情；未提供的持仓成本保持空缺。"
+          ],
+          "rounding_warning": "账户汇总与逐行市值的微小差额已单列为舍入差额。",
+          "unsettled_warning": "存在未交收持仓，按持有数量计入；待交收款不重复扣减净资产。",
+          "activity": {
+            "trades": {
+              "start": "股票交易明细",
+              "end": "期权交易明细",
+              "empty": "暂无数据",
+              "pattern": "^(?P<symbol>[A-Z][A-Z0-9.\\-]*)[ \\t]+.+?[ \\t]+美国股票[ \\t]+美股[ \\t]+(?P<side>买入|卖出)[ \\t]+(?P<quantity>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+USD[ \\t]+(?P<price>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<amount>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[ \\t]+[0-9]{4}-[0-9]{2}-[0-9]{2}[ \\t]*$",
+              "guard": "^\\S+[^\\n]*\\b(?:USD|HKD|SGD)\\b[^\\n]*[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            },
+            "cash": {
+              "start": "资金出入",
+              "end": "证券提存",
+              "empty": "暂无数据",
+              "pattern": "^(?P<side>买入股票|卖出股票)(?P<fee>费用)?[ \\t]+USD[ \\t]+(?P<amount>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[ \\t]+(?P<symbol>[A-Z][A-Z0-9.\\-]*)[^\\n]*$",
+              "guard": "^\\S+[^\\n]*\\bUSD\\b[^\\n]*[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            },
+            "transfers": {
+              "start": "证券提存",
+              "end": "沽空融资利息",
+              "empty": "暂无数据",
+              "pattern": "(?P<value>.+)",
+              "guard": "\\b(?:USD|HKD|SGD)\\b.*[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            },
+            "trade_sides": {
+              "买入": "buy",
+              "卖出": "sell"
+            },
+            "cash_sides": {
+              "买入股票": "buy",
+              "卖出股票": "sell"
+            },
+            "totals": {
+              "buys": "^总买入金额[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]*$",
+              "sells": "^总卖出金额[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]*$",
+              "change": "^变动金额总计[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]*$"
+            },
+            "complete_reason": "成交、逐项费用及结单现金汇总已对平；证券提存为空。",
+            "incomplete_reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。"
+          }
+        }
+      }
+    },
+    "mailbox": {
+      "capability": "mail.attachments",
+      "purpose": "只读查询授权邮箱中的盈立 SG 日结单附件，读取最近 45 天结单供持仓和成本核对。",
+      "spec": {
+        "sender": "statement@mailservice3.usmart.sg",
+        "subject": "日结单",
+        "sender_field": "mail_sender",
+        "subject_field": "mail_subject",
+        "suffix": ".pdf",
+        "days": 45,
+        "max_messages": 50,
+        "max_attachments": 50
+      }
+    },
+    "attachment": {
+      "capability": "file.read_text",
+      "purpose": "读取本次邮箱查询返回的 PDF 附件，核对日结单与历史成本。",
+      "spec": {
+        "format": "pdf",
+        "max_bytes": 12582912,
+        "proof": {
+          "kind": "text_portfolio",
+          "scope": "holdings",
+          "identity": {
+            "pattern": "账户号码\\s+(?P<value>[0-9]+)",
+            "group": "value"
+          },
+          "date": {
+            "pattern": "结单日期\\s+(?P<value>[0-9]{4}-[0-9]{2}-[0-9]{2})",
+            "group": "value"
+          },
+          "timezone_minutes": 480,
+          "currency": "USD",
+          "currency_capture": {
+            "pattern": "市场/币种[ \\t]+[^\\s/]+/(?P<value>[A-Z]{3})",
+            "group": "value"
+          },
+          "required": [
+            "碎股持仓明细"
+          ],
+          "replacements": {
+            "戶": "户",
+            "⻨": "麦",
+            "⻜": "飞",
+            "⻢": "马"
+          },
+          "empty_sections": [
+            {
+              "title": "期权做多持仓记录",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "期权做空持仓记录",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "沽空持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "结构性产品持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "基金持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            },
+            {
+              "title": "其他金融资产持仓明细",
+              "marker": "暂无数据",
+              "lookahead": 240
+            }
+          ],
+          "positions": {
+            "start": "股票持仓明细",
+            "end": "期权做多持仓记录"
+          },
+          "row_pattern": "^(?P<symbol>[A-Z][A-Z0-9.\\-]*)[ \\t]+(?P<name>.+?)[ \\t]+(?:美国股票|香港股票|新加坡股票)[ \\t]+(?P<currency>[A-Z]{3})[ \\t]+(?P<quantity>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<settled>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<price>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?%[ \\t]+-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?[ \\t]*$",
+          "row_guard": "^[A-Z][^\\n]*[ \\t](?:USD|HKD|SGD)[ \\t]",
+          "empty_marker": "暂无数据",
+          "summary": {
+            "securities": {
+              "pattern": "期末股票市值\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            },
+            "cash": {
+              "pattern": "期末账户结余\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            },
+            "debt": {
+              "pattern": "期末负债总额\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            },
+            "net": {
+              "pattern": "期末净资产\\s+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)",
+              "group": "value"
+            }
+          },
+          "market": "us_stock",
+          "stock_note": "结单收市价；成本未提供；风险为内部默认分类",
+          "cash_name": "美元现金",
+          "rounding_name": "结单舍入差额",
+          "rounding_note": "账户汇总与逐行四舍五入合计的差额",
+          "warnings": [
+            "结单收市估值，不是实时行情；未提供的持仓成本保持空缺。"
+          ],
+          "rounding_warning": "账户汇总与逐行市值的微小差额已单列为舍入差额。",
+          "unsettled_warning": "存在未交收持仓，按持有数量计入；待交收款不重复扣减净资产。",
+          "activity": {
+            "trades": {
+              "start": "股票交易明细",
+              "end": "期权交易明细",
+              "empty": "暂无数据",
+              "pattern": "^(?P<symbol>[A-Z][A-Z0-9.\\-]*)[ \\t]+.+?[ \\t]+美国股票[ \\t]+美股[ \\t]+(?P<side>买入|卖出)[ \\t]+(?P<quantity>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+USD[ \\t]+(?P<price>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<amount>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[ \\t]+[0-9]{4}-[0-9]{2}-[0-9]{2}[ \\t]*$",
+              "guard": "^\\S+[^\\n]*\\b(?:USD|HKD|SGD)\\b[^\\n]*[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            },
+            "cash": {
+              "start": "资金出入",
+              "end": "证券提存",
+              "empty": "暂无数据",
+              "pattern": "^(?P<side>买入股票|卖出股票)(?P<fee>费用)?[ \\t]+USD[ \\t]+(?P<amount>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]+(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[ \\t]+(?P<symbol>[A-Z][A-Z0-9.\\-]*)[^\\n]*$",
+              "guard": "^\\S+[^\\n]*\\bUSD\\b[^\\n]*[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            },
+            "transfers": {
+              "start": "证券提存",
+              "end": "沽空融资利息",
+              "empty": "暂无数据",
+              "pattern": "(?P<value>.+)",
+              "guard": "\\b(?:USD|HKD|SGD)\\b.*[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            },
+            "trade_sides": {
+              "买入": "buy",
+              "卖出": "sell"
+            },
+            "cash_sides": {
+              "买入股票": "buy",
+              "卖出股票": "sell"
+            },
+            "totals": {
+              "buys": "^总买入金额[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]*$",
+              "sells": "^总卖出金额[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]*$",
+              "change": "^变动金额总计[ \\t]+(?P<value>-?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\\.[0-9]+)?)[ \\t]*$"
+            },
+            "complete_reason": "成交、逐项费用及结单现金汇总已对平；证券提存为空。",
+            "incomplete_reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。"
+          }
+        }
+      },
+      "parameters": {
+        "handle": {
+          "label": "本次附件句柄",
+          "type": "string",
+          "required": true
+        }
+      }
+    },
+    "entry": {
+      "capability": "desktop.read",
+      "purpose": "识别已登录客户端的我的或交易页面，准备账户核对。",
+      "spec": {
+        "target": {
+          "executable": "usmart trade.exe",
+          "title": "uSMART Trade"
+        },
+        "routes": [
+          "/renderer/sg.html#/personal",
+          "/renderer/sg.html#/trade"
+        ],
+        "guards": [],
+        "settle_ms": 400,
+        "max_depth": 30
+      }
+    }
+  },
+  "software": [
+    {
+      "name": "盈立证券 SG（uSMART Trade）",
+      "methods": [
+        "desktop_stocks",
+        "desktop_cash"
+      ],
+      "environment": "Windows / 新加坡 SG / 简体中文 / 显示缩放 150%",
+      "verified_versions": ["v4.6.12"],
+      "note": "股票与现金均从“我的”页开始。保留双次读取、独立现金对账及前后身份核验。结单自动成本的支持范围以包内规则为准。"
+    },
+    {
+      "name": "盈立证券 SG（uSMART Trade）",
+      "methods": ["desktop_stocks", "desktop_cash"],
+      "environment": "Windows / 新加坡 SG / 简体中文 / 显示缩放 125%",
+      "verified_versions": ["v4.6.13"],
+      "note": "支持 4.6.13.10054 的手动股票和现金流程。现金读取后返回“我的”，股票读取后恢复原分组。客户端语言、缩放及其他环境以本清单声明为准。"
+    }
+  ],
+  "tests": [
+    "tests/not-logged-in.json",
+    "tests/stocks.json",
+    "tests/cash.json",
+    "tests/file.json",
+    "tests/statement-invalid.json",
+    "tests/mail-history.json"
+  ],
+  "coverage": {
+    "us_equities": {
+      "label": "美股及碎股（含结单舍入差额）",
+      "holdings": [
+        {
+          "market": "us_stock"
+        },
+        {
+          "symbol_prefix": "ROUNDING."
+        }
+      ]
+    },
+    "usd_cash": {
+      "label": "美元现金",
+      "holdings": [
+        {
+          "category": "cash",
+          "currency": "USD"
+        }
+      ]
+    },
+    "statement_other": {
+      "label": "结单其他资产及负债",
+      "remaining_holdings": true,
+      "liabilities": [
+        "USD"
+      ]
+    }
+  },
+  "changes": "2.0.11 兼容盈立 SG 卖出后仍列在美股持仓表中的清仓行。数量和市值连续两次均为零的行参与分组核对，仅剩余持仓进入预览。需要支持此项核验的 Folio 0.5.2 RC.5 或更高版本。"
+}

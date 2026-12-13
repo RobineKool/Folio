@@ -1,0 +1,2116 @@
+{
+  "format_version": 2,
+  "protocol_version": 3,
+  "id": "org.folio.bybit.accounts",
+  "name": "Bybit 国际版 · 可选账户",
+  "author": "持仓簿",
+  "description": "读取 Bybit 国际版资金钱包、受限统一账户现货、活期理财和非 LST 链上质押本金。",
+  "license": "MIT",
+  "version": "2.0.4",
+  "min_app": "0.5.2",
+  "entry": "connector.wasm",
+  "required_host_capabilities": [
+    "workflow.v1",
+    "http.v1",
+    "http.request",
+    "http.variable_fields.v1",
+    "http.conditional_empty.v1",
+    "auth.hmac_sha256.v1",
+    "auth.clock.v1"
+  ],
+  "scopes": {
+    "earn_flexible": {
+      "label": "活期理财（本金）",
+      "description": "FlexibleSaving 全币种在投本金，需 Earn 读取权限。不含待分配收益、固定储蓄和结构化理财；借贷抵押冻结时拒绝导入。",
+      "kind": "quantity",
+      "covers": [],
+      "identity_partition": null
+    },
+    "earn_onchain": {
+      "label": "链上质押（非 LST 本金）",
+      "description": "OnChain 中 Active、无冻结且已核验为非 LST 的质押本金，需 Earn 读取权限。不含未结算收益；处理中或未知产品会阻止本次导入。bbSOL 等 LST 通过资金/交易账户凭证余额导入。",
+      "kind": "quantity",
+      "covers": [],
+      "identity_partition": null
+    },
+    "fund": {
+      "label": "FUND 资金账户",
+      "description": "FUND 全币种资金账户余额，排除赠金。其他范围需单独勾选；LST 凭证保持自身币种，不折算并重复计入质押本金。",
+      "kind": "quantity",
+      "covers": [],
+      "identity_partition": null
+    },
+    "unified": {
+      "label": "UNIFIED 统一交易账户（现货）",
+      "description": "UTA 2.0 普通全仓或逐仓模式下的纯现货余额。需余额及合约、期权持仓读取权限以排除衍生品；有借贷、赠金、保证金占用或现货对冲时拒绝导入。",
+      "kind": "quantity",
+      "covers": [],
+      "identity_partition": null
+    }
+  },
+  "coverage": {},
+  "methods": {
+    "api": {
+      "start_page": "",
+      "label": "只读 API",
+      "kind": "api",
+      "identity_namespace": "account",
+      "scopes": [
+        "earn_flexible",
+        "earn_onchain",
+        "fund",
+        "unified"
+      ],
+      "default_scopes": [
+        "fund"
+      ],
+      "operations": [
+        "account",
+        "earn_flexible",
+        "earn_onchain",
+        "fund",
+        "identity",
+        "linear_catalog",
+        "onchain_products",
+        "positions_inverse",
+        "positions_linear_usdc",
+        "positions_linear_usdt",
+        "positions_option",
+        "unified"
+      ],
+      "config": {},
+      "progress": {
+        "identity": "核对只读权限与账户身份",
+        "reading": "读取并重复核对所选资产范围"
+      },
+      "proof": {
+        "kind": "http_portfolio",
+        "identity_operation": "identity",
+        "identity_field": "uid",
+        "identity_checks": [
+          {
+            "field": "f0",
+            "kind": "one_of",
+            "values": [
+              0
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          },
+          {
+            "field": "read_only",
+            "kind": "one_of",
+            "values": [
+              1
+            ],
+            "other": "",
+            "when_operation": null,
+            "when_field": "",
+            "when_values": []
+          }
+        ],
+        "operations": {
+          "account": {
+            "rows": null,
+            "checks": [
+              {
+                "field": "f2",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "version",
+                "kind": "one_of",
+                "values": [
+                  5,
+                  6
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "mode",
+                "kind": "one_of",
+                "values": [
+                  "REGULAR_MARGIN",
+                  "ISOLATED_MARGIN"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f3",
+                "kind": "one_of",
+                "values": [
+                  "OFF"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [],
+            "variable_fields": []
+          },
+          "earn_flexible": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "f3",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "product"
+            ],
+            "variable_fields": []
+          },
+          "earn_onchain": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "f4",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f5",
+                "kind": "one_of",
+                "values": [
+                  "Active"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f6",
+                "kind": "one_of",
+                "values": [
+                  ""
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f7",
+                "kind": "one_of",
+                "values": [
+                  ""
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "position"
+            ],
+            "variable_fields": []
+          },
+          "fund": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f1",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "account_type",
+                "kind": "one_of",
+                "values": [
+                  "FUND"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [],
+            "subject": "f2",
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "coin"
+            ],
+            "variable_fields": []
+          },
+          "linear_catalog": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "settle",
+                "kind": "one_of",
+                "values": [
+                  "USDT",
+                  "USDC"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": "cursor",
+            "cursor_argument": "cursor",
+            "numbered_pages": null,
+            "max_pages": 30,
+            "unique": [
+              "symbol"
+            ],
+            "variable_fields": []
+          },
+          "onchain_products": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "product"
+            ],
+            "variable_fields": []
+          },
+          "positions_inverse": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f1",
+                "kind": "one_of",
+                "values": [
+                  "inverse"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "size",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": "cursor",
+            "cursor_argument": "cursor",
+            "numbered_pages": null,
+            "max_pages": 30,
+            "unique": [
+              "symbol"
+            ],
+            "variable_fields": []
+          },
+          "positions_linear_usdc": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f1",
+                "kind": "one_of",
+                "values": [
+                  "linear"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "size",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": "cursor",
+            "cursor_argument": "cursor",
+            "numbered_pages": null,
+            "max_pages": 30,
+            "unique": [
+              "symbol"
+            ],
+            "variable_fields": []
+          },
+          "positions_linear_usdt": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f1",
+                "kind": "one_of",
+                "values": [
+                  "linear"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "size",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": "cursor",
+            "cursor_argument": "cursor",
+            "numbered_pages": null,
+            "max_pages": 30,
+            "unique": [
+              "symbol"
+            ],
+            "variable_fields": []
+          },
+          "positions_option": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f1",
+                "kind": "one_of",
+                "values": [
+                  "option"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "size",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": "cursor",
+            "cursor_argument": "cursor",
+            "numbered_pages": null,
+            "max_pages": 30,
+            "unique": [
+              "symbol"
+            ],
+            "variable_fields": []
+          },
+          "unified": {
+            "rows": "items",
+            "checks": [
+              {
+                "field": "f0",
+                "kind": "one_of",
+                "values": [
+                  0
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f1",
+                "kind": "one_of",
+                "values": [
+                  1
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f2",
+                "kind": "one_of",
+                "values": [
+                  "UNIFIED"
+                ],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f3",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": "account",
+                "when_field": "mode",
+                "when_values": [
+                  "REGULAR_MARGIN"
+                ]
+              },
+              {
+                "field": "f4",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": "account",
+                "when_field": "mode",
+                "when_values": [
+                  "REGULAR_MARGIN"
+                ]
+              },
+              {
+                "field": "f5",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": "account",
+                "when_field": "mode",
+                "when_values": [
+                  "REGULAR_MARGIN"
+                ]
+              },
+              {
+                "field": "f6",
+                "kind": "equal_decimal",
+                "values": [],
+                "other": "f7",
+                "when_operation": "account",
+                "when_field": "mode",
+                "when_values": [
+                  "REGULAR_MARGIN"
+                ]
+              }
+            ],
+            "row_checks": [
+              {
+                "field": "f2",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f3",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f4",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": "account",
+                "when_field": "mode",
+                "when_values": [
+                  "REGULAR_MARGIN"
+                ]
+              },
+              {
+                "field": "f4",
+                "kind": "zero_or_empty",
+                "values": [],
+                "other": "",
+                "when_operation": "account",
+                "when_field": "mode",
+                "when_values": [
+                  "ISOLATED_MARGIN"
+                ]
+              },
+              {
+                "field": "f5",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f6",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f7",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f8",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f9",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f10",
+                "kind": "zero",
+                "values": [],
+                "other": "",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              },
+              {
+                "field": "f11",
+                "kind": "equal_decimal",
+                "values": [],
+                "other": "quantity",
+                "when_operation": null,
+                "when_field": "",
+                "when_values": []
+              }
+            ],
+            "subject": null,
+            "cursor_field": null,
+            "cursor_argument": null,
+            "numbered_pages": null,
+            "max_pages": 1,
+            "unique": [
+              "coin"
+            ],
+            "variable_fields": [
+              "f6",
+              "f7"
+            ]
+          }
+        },
+        "scopes": {
+          "earn_flexible": {
+            "operation": "earn_flexible",
+            "evidence": [
+              "earn_flexible"
+            ],
+            "symbol": "coin",
+            "quantity": "quantity",
+            "unique": [
+              "product"
+            ],
+            "sources": [],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "unmapped_bybit",
+            "category": "crypto",
+            "assets": {
+              "BTC": "BTC",
+              "ETH": "ETH",
+              "SOL": "SOL",
+              "USDC": "USDC",
+              "USDT": "USDT"
+            },
+            "warnings": [
+              "活期理财仅计在投本金；待分配收益不计入，已发放收益随接收账户余额同步。"
+            ],
+            "catalog": null
+          },
+          "earn_onchain": {
+            "operation": "earn_onchain",
+            "evidence": [
+              "earn_onchain",
+              "onchain_products"
+            ],
+            "symbol": "coin",
+            "quantity": "quantity",
+            "unique": [
+              "position"
+            ],
+            "sources": [],
+            "aggregate": true,
+            "market": "crypto",
+            "unknown_market": "unmapped_bybit",
+            "category": "crypto",
+            "assets": {
+              "BTC": "BTC",
+              "ETH": "ETH",
+              "SOL": "SOL",
+              "USDC": "USDC",
+              "USDT": "USDT"
+            },
+            "warnings": [
+              "链上质押仅计已确认的非 LST 在投本金；不累加 totalPnl，避免重复计入已发放收益。"
+            ],
+            "catalog": {
+              "operation": "onchain_products",
+              "key": "product",
+              "row_key": "product",
+              "symbol": "coin",
+              "checks": [
+                {
+                  "field": "category",
+                  "kind": "one_of",
+                  "values": [
+                    "OnChain"
+                  ],
+                  "other": "",
+                  "when_operation": null,
+                  "when_field": "",
+                  "when_values": []
+                },
+                {
+                  "field": "swap",
+                  "kind": "one_of",
+                  "values": [
+                    ""
+                  ],
+                  "other": "",
+                  "when_operation": null,
+                  "when_field": "",
+                  "when_values": []
+                },
+                {
+                  "field": "reward",
+                  "kind": "one_of",
+                  "values": [
+                    "Simple",
+                    "Compound"
+                  ],
+                  "other": "",
+                  "when_operation": null,
+                  "when_field": "",
+                  "when_values": []
+                }
+              ]
+            }
+          },
+          "fund": {
+            "operation": "fund",
+            "evidence": [
+              "fund"
+            ],
+            "symbol": "coin",
+            "quantity": "quantity",
+            "unique": [
+              "coin"
+            ],
+            "sources": [],
+            "aggregate": false,
+            "market": "crypto",
+            "unknown_market": "unmapped_bybit",
+            "category": "crypto",
+            "assets": {
+              "BTC": "BTC",
+              "ETH": "ETH",
+              "USDC": "USDC",
+              "USDT": "USDT"
+            },
+            "warnings": [],
+            "catalog": null
+          },
+          "unified": {
+            "operation": "unified",
+            "evidence": [
+              "account",
+              "linear_catalog",
+              "positions_linear_usdt",
+              "positions_linear_usdc",
+              "positions_inverse",
+              "positions_option",
+              "unified"
+            ],
+            "symbol": "coin",
+            "quantity": "quantity",
+            "unique": [
+              "coin"
+            ],
+            "sources": [],
+            "aggregate": false,
+            "market": "crypto",
+            "unknown_market": "unmapped_bybit",
+            "category": "crypto",
+            "assets": {
+              "BTC": "BTC",
+              "ETH": "ETH",
+              "SOL": "SOL",
+              "USDC": "USDC",
+              "USDT": "USDT"
+            },
+            "warnings": [
+              "仅已核验的 UTA 2.0 普通全仓 / 逐仓纯现货余额；不支持借贷、合约、期权、组合保证金或现货对冲。"
+            ],
+            "catalog": null
+          }
+        },
+        "repeat_inventory": true
+      },
+      "browser": null
+    }
+  },
+  "operations": {
+    "account": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/account/account-info ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/account/info",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {},
+        "parameters": {},
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "mode": {
+            "path": "result.marginMode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "version": {
+            "path": "result.unifiedMarginStatus",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f2": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f3": {
+            "path": "result.spotHedgingStatus",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {},
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "earn_flexible": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/finance/earn/easy-onchain/position ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/earn/position",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "FlexibleSaving"
+        },
+        "parameters": {},
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "coin": {
+                "path": "coin",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "product": {
+                "path": "productId",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "quantity": {
+                "path": "amount",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f3": {
+                "path": "freezeDetails",
+                "optional": false,
+                "kind": "length"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "earn_onchain": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/finance/earn/easy-onchain/position ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/earn/position",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "OnChain"
+        },
+        "parameters": {},
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "coin": {
+                "path": "coin",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "position": {
+                "path": "id",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "product": {
+                "path": "productId",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "quantity": {
+                "path": "amount",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f4": {
+                "path": "freezeDetails",
+                "optional": false,
+                "kind": "length"
+              },
+              "f5": {
+                "path": "status",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f6": {
+                "path": "estimateStakeTime",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f7": {
+                "path": "estimateRedeemTime",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "fund": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/asset/balance/all-balance ：coin 留空返回所有币种；memberId 留空仅当前凭证账户。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/asset/transfer/query-account-coins-balance",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "accountType": "FUND",
+          "withBonus": "0"
+        },
+        "parameters": {},
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "account_type": {
+            "path": "result.accountType",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f1": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f2": {
+            "path": "result.memberId",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.balance",
+            "fields": {
+              "coin": {
+                "path": "coin",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "quantity": {
+                "path": "walletBalance",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "identity": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/user/apikey-info ：只读取密钥信息；主程序核验 readOnly=1。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/user/query-api",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {},
+        "parameters": {},
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "uid": {
+            "path": "result.userID",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "read_only": {
+            "path": "result.readOnly",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {},
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "linear_catalog": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/market/instrument ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/market/instruments-info",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "linear",
+          "limit": 500
+        },
+        "parameters": {
+          "cursor": "cursor"
+        },
+        "headers": {},
+        "auth": {
+          "kind": "none",
+          "key": null,
+          "secret": null,
+          "key_header": "",
+          "signature_header": "",
+          "signature_parameter": "",
+          "timestamp_header": "",
+          "timestamp_parameter": "",
+          "parts": [],
+          "digest_encoding": "hex",
+          "clock_recovery": null
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "cursor": {
+            "path": "result.nextPageCursor",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "settle": {
+                "path": "settleCoin",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "symbol": {
+                "path": "symbol",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 5000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "cursor": {
+          "label": "分页游标",
+          "description": "",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "choices": [],
+          "max_length": 500,
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "onchain_products": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/finance/earn/easy-onchain/product-info ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/earn/product",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "OnChain"
+        },
+        "parameters": {},
+        "headers": {},
+        "auth": {
+          "kind": "none",
+          "key": null,
+          "secret": null,
+          "key_header": "",
+          "signature_header": "",
+          "signature_parameter": "",
+          "timestamp_header": "",
+          "timestamp_parameter": "",
+          "parts": [],
+          "digest_encoding": "hex",
+          "clock_recovery": null
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "category": {
+                "path": "category",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "coin": {
+                "path": "coin",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "product": {
+                "path": "productId",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "reward": {
+                "path": "rewardDistributionType",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "swap": {
+                "path": "swapCoin",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    },
+    "positions_inverse": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/position ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/position/list",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "inverse",
+          "limit": 200
+        },
+        "parameters": {
+          "cursor": "cursor"
+        },
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f1": {
+            "path": "result.category",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "cursor": {
+            "path": "result.nextPageCursor",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "size": {
+                "path": "size",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "symbol": {
+                "path": "symbol",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "cursor": {
+          "label": "分页游标",
+          "description": "",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "choices": [],
+          "max_length": 500,
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "positions_linear_usdc": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/position ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/position/list",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "linear",
+          "limit": 200,
+          "settleCoin": "USDC"
+        },
+        "parameters": {
+          "cursor": "cursor"
+        },
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f1": {
+            "path": "result.category",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "cursor": {
+            "path": "result.nextPageCursor",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "size": {
+                "path": "size",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "symbol": {
+                "path": "symbol",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "cursor": {
+          "label": "分页游标",
+          "description": "",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "choices": [],
+          "max_length": 500,
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "positions_linear_usdt": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/position ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/position/list",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "linear",
+          "limit": 200,
+          "settleCoin": "USDT"
+        },
+        "parameters": {
+          "cursor": "cursor"
+        },
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f1": {
+            "path": "result.category",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "cursor": {
+            "path": "result.nextPageCursor",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "size": {
+                "path": "size",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "symbol": {
+                "path": "symbol",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "cursor": {
+          "label": "分页游标",
+          "description": "",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "choices": [],
+          "max_length": 500,
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "positions_option": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/position ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/position/list",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "category": "option",
+          "limit": 200
+        },
+        "parameters": {
+          "cursor": "cursor"
+        },
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f1": {
+            "path": "result.category",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "cursor": {
+            "path": "result.nextPageCursor",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list",
+            "fields": {
+              "size": {
+                "path": "size",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "symbol": {
+                "path": "symbol",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {
+        "cursor": {
+          "label": "分页游标",
+          "description": "",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "choices": [],
+          "max_length": 500,
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "unified": {
+      "capability": "http.request",
+      "purpose": "https://bybit-exchange.github.io/docs/v5/account/wallet-balance ：只读完整查询，不指定用户 ID 或资产过滤条件。",
+      "spec": {
+        "origin": "https://api.bybit.com",
+        "path": "/v5/account/wallet-balance",
+        "method": "GET",
+        "encoding": "query",
+        "constants": {
+          "accountType": "UNIFIED"
+        },
+        "parameters": {},
+        "headers": {
+          "X-BAPI-RECV-WINDOW": "20000"
+        },
+        "auth": {
+          "kind": "hmac_sha256",
+          "key": "api_key",
+          "secret": "api_secret",
+          "key_header": "X-BAPI-API-KEY",
+          "signature_header": "X-BAPI-SIGN",
+          "signature_parameter": "",
+          "timestamp_header": "X-BAPI-TIMESTAMP",
+          "timestamp_parameter": "",
+          "parts": [
+            {
+              "source": "timestamp",
+              "value": ""
+            },
+            {
+              "source": "key",
+              "value": ""
+            },
+            {
+              "source": "literal",
+              "value": "20000"
+            },
+            {
+              "source": "query",
+              "value": ""
+            }
+          ],
+          "digest_encoding": "hex",
+          "clock_recovery": {
+            "error": "retCode",
+            "equals": 10002,
+            "server_time": "time"
+          }
+        },
+        "fields": {
+          "f0": {
+            "path": "retCode",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f1": {
+            "path": "result.list",
+            "optional": false,
+            "kind": "length"
+          },
+          "f2": {
+            "path": "result.list.0.accountType",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f3": {
+            "path": "result.list.0.totalPerpUPL",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f4": {
+            "path": "result.list.0.totalInitialMargin",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f5": {
+            "path": "result.list.0.totalMaintenanceMargin",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f6": {
+            "path": "result.list.0.totalEquity",
+            "optional": false,
+            "kind": "scalar"
+          },
+          "f7": {
+            "path": "result.list.0.totalWalletBalance",
+            "optional": false,
+            "kind": "scalar"
+          }
+        },
+        "rows": {
+          "items": {
+            "path": "result.list.0.coin",
+            "fields": {
+              "coin": {
+                "path": "coin",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "quantity": {
+                "path": "walletBalance",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f2": {
+                "path": "borrowAmount",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f3": {
+                "path": "spotBorrow",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f4": {
+                "path": "accruedInterest",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f5": {
+                "path": "bonus",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f6": {
+                "path": "unrealisedPnl",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f7": {
+                "path": "totalOrderIM",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f8": {
+                "path": "totalPositionIM",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f9": {
+                "path": "totalPositionMM",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f10": {
+                "path": "spotHedgingQty",
+                "optional": false,
+                "kind": "scalar"
+              },
+              "f11": {
+                "path": "equity",
+                "optional": false,
+                "kind": "scalar"
+              }
+            },
+            "optional": false,
+            "max_rows": 1000
+          }
+        },
+        "max_bytes": 2097152
+      },
+      "parameters": {}
+    }
+  },
+  "credentials": {
+    "api_key": {
+      "label": "API Key",
+      "description": "自己账户的系统生成 HMAC、Read-Only API Key。"
+    },
+    "api_secret": {
+      "label": "API Secret",
+      "description": "与此 Key 配对的 Secret，仅由本机宿主用于上述已授权接口签名。"
+    }
+  },
+  "software": [],
+  "tests": [
+    "tests/fund.json",
+    "tests/all.json",
+    "tests/empty.json",
+    "tests/identity-rejected.json",
+    "tests/isolated-empty-interest.json"
+  ],
+  "source_url": "",
+  "update_url": null,
+  "changes": "兼容逐仓纯现货钱包中个别币种应计利息返回空字符串的情况。两轮都核验逐币种借款、权益、保证金和全部合约仓位。需要 Folio 0.5.2 RC.4 或支持此项核验的后续版本。"
+}
