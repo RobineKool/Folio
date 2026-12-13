@@ -33,18 +33,24 @@ Windows 本地运行 · 多平台持仓汇总 · 资产配置与成本盈亏 · 
 <a id="quick-start"></a>
 ## 快速开始
 
-### 1. 准备运行环境（源码运行）
+### 方式一：Windows 安装包（推荐，免装环境）
 
-在 **64 位 Windows 10 / 11** 上安装以下环境，并确认命令行可正常调用：
+面向 **64 位 Windows 10 / 11**，无需安装 Python 或 Node.js，采用当前用户级离线安装（无需管理员权限）：
+
+1. 前往 [GitHub Releases](https://github.com/RobineKool/Folio/releases/latest) 下载 `Folio-0.5.4-windows-x64-setup.exe`（可对照同页 `SHA256SUMS.txt` 核对校验值）。
+2. 双击运行安装程序；安装向导中可按需勾选 **创建桌面快捷方式**，安装完成页可直接勾选立即启动。
+3. **日常启动**：从 **开始菜单 → Folio 持仓簿** 或 **桌面快捷方式** 直接打开即可（数据默认加密保存在 `%LOCALAPPDATA%\Folio\data`，覆盖升级与卸载均保留）。
+
+> **SmartScreen 提示说明**：社区构建安装包未购买商业代码签名（Authenticode），首次运行若弹出 Windows SmartScreen 提示，核对 `SHA256SUMS.txt` 无误后点击 **“更多信息 → 仍要运行”** 即可（请勿为此关闭系统防护软件）。自行构建安装包请参阅 [Windows 安装包指南](docs/maintenance/windows-installer.md)。
+
+### 方式二：从源码一键运行
+
+若希望从源码自行审查并运行，请先在 **64 位 Windows 10 / 11** 上安装以下环境并确认命令行可正常调用：
 
 - **Python 3.12+（64 位）**，包含 `pip`
 - **Node.js 22.18+**，包含 `npm`
 
-克隆或解压本仓库源码到本地目录（目录内应包含 `启动持仓簿.cmd`、`start.ps1` 与 `setup.ps1`）。若使用预编译的 Windows 安装包，则无需安装 Python 与 Node.js（构建与安装包说明见 [Windows 安装包指南](docs/maintenance/windows-installer.md)）。
-
-### 2. 一键启动持仓簿
-
-直接双击项目根目录中的 **`启动持仓簿.cmd`**，或在 PowerShell 中运行：
+克隆或解压本仓库源码到本地目录后，直接双击项目根目录中的 **`启动持仓簿.cmd`**，或在 PowerShell 中运行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
@@ -57,7 +63,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
   ```
   （本机安装了多个 Python 版本时，可向 `start.ps1` 或 `setup.ps1` 传入 `-Python 'C:\Python314\python.exe'` 指定解释器路径。）
 
-### 3. 打开面板并按三步上手
+### 启动后三步上手
 
 浏览器默认打开本机地址：<http://127.0.0.1:8765/>（可在 `06 备份与设置 → 界面` 随时切换新界面与经典界面，或调整海浪转场与涨退潮高亮动效）。
 
