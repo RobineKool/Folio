@@ -27,6 +27,7 @@ Windows 本地运行 · 多平台持仓汇总 · 资产配置与成本盈亏 · 
 | **这笔数据是什么时候、从哪来的？** | 所有同步与文件导入均**先预览核对、确认后再入账**；完整保留导入历史与同步日志，误导入可一键回退上一份快照 |
 | **怎么按自己的投资逻辑归类？** | 自定义多组彩色书签标签（如“长期储备”“观察仓”“备用金”），支持多标签组合筛选、小额碎股隐藏与列表/卡片双视图 |
 | **换电脑或重装系统怎么办？** | 导出独立密码保护的 `.folio` 加密备份，恢复前先只读预览“将新增”与“已有保留”记录，核对无误再合并恢复 |
+| **我用的平台还没内置怎么办？** | 开放 **连接器协议 3 SDK**，支持直接导入社区开发者签名的第三方 `.folio-adapter` 适配包；审阅发布者指纹与只读权限范围后一键扩展更多平台 |
 
 ---
 
@@ -80,36 +81,77 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 <a id="demo"></a>
 ## 核心功能演示
 
-### 1. 从全局资产配置，快速定位到每一笔持仓
+> 以下演示均基于纯合成演示数据实录（不含任何真实账户或凭证）。
 
-点击环形图外标签筛选分类、输入代码搜索标的、展开右侧详情核对来源与成本，再一键切换卡片视图浏览。
+### 1. 深海沉浸界面与六大功能页一览
 
-![操作演示：筛选加密资产、搜索 MSFT、查看详情并切换卡片视图](docs/screenshots/demos/holdings-workflow.gif)
+总览、盈亏分析、分类与标签、账户与同步、平台与适配包、备份与设置六大模块清晰分区；默认内置流畅转场与动态视觉效果，也可在「备份与设置 → 界面」自由切换海浪转场、经典界面或减少动效。
 
-[查看完整图文操作教程 →](docs/user-guide.md#daily)
+![界面演示：深海风格六大功能页海浪转场与模块切换](docs/screenshots/demos/ui-overview.gif)
 
-### 2. 用自定义书签整理资产，清晰核对成本与盈亏
+### 2. 多平台账户配置与同步任务
 
-按投资用途或复盘节奏建立彩色书签，点击书签立即筛选对应标的；在盈亏分析页查看多日净资产趋势图与盈亏覆盖率，数量增减后使用便捷成本核对快速更新均价。
+按平台走通五步配置向导：选择或新建本地账户、勾选所需同步方式（API / 结单邮件 / PDF / 网页扫码 / 桌面读取）、审阅只读权限说明、**首次完整预览核对明细后再确认入账**。所有连接默认手动同步，支持为具备后台能力的来源按需设置定时计划。
 
-![操作演示：新建书签标签、筛选长期储备持仓并进入盈亏分析](docs/screenshots/demos/organize-review.gif)
+![操作演示：通过五步向导配置平台同步任务、首次核对并设置计划](docs/screenshots/demos/sync-tasks.gif)
 
-![盈亏分析：未实现盈亏、覆盖率与多日净资产趋势曲线](docs/screenshots/v0.5.4/analysis-overview.jpg)
+[查看平台连接与同步全攻略 →](docs/guides/platform-connections.md)
+
+### 3. 全局资产配置与多维筛选
+
+悬停或点击资产配置环形图即可查看组内标的占比并联动筛选；在持仓明细中支持按资产类型、所属平台、风险等级、币种、自定义标签与小额隐藏多条件组合过滤，并可随时输入代码或名称快速定位标的。
+
+![操作演示：环形图联动筛选、多条件过滤器与标的代码搜索](docs/screenshots/demos/filter-holdings.gif)
+
+[查看日常浏览与整理教程 →](docs/user-guide.md#daily)
+
+### 4. 自定义彩色书签标签整理资产
+
+按自己的投资逻辑建立多组彩色书签标签（例如「持有策略：长期持有 / 短期交易」「资金用途：逢低加仓 / 可抄底子弹」「AI 相关性」），支持列表与卡片双视图自由切换，给标的打标后即可在筛选栏一键汇总对应仓位。
+
+![操作演示：切换卡片视图、为标的添加自定义书签标签并按标签筛选](docs/screenshots/demos/custom-tags.gif)
+
+### 5. 持仓成本核对与盈亏分析
+
+针对部分不自带买入成本的同步来源，可在「盈亏分析」或持仓详情中随时补充总成本或单位成本价，实时重算浮动盈亏、收益率与成本覆盖率；配合多日净资产趋势曲线与加减仓「便捷成本核对」，未知成本绝不静默补零。
+
+![操作演示：在盈亏分析页补充持仓成本并实时更新浮动盈亏](docs/screenshots/demos/cost-pnl.gif)
 
 [查看成本核算与盈亏分析指南 →](docs/guides/cost-automation.md)
 
-### 3. 权限透明审阅，备份加密可核对
+### 6. 标准 CSV 随时导入与导出
+
+除平台直连外，随时可以通过标准 UTF-8 CSV 批量导入其他平台的持仓快照（同样坚持**先预览核对、确认后再入账**），也可一键将整理好的当前持仓导出为 CSV 明细，方便二次复盘或归档。
+
+![操作演示：通过 CSV 导入新组合预览入账，并一键导出持仓明细](docs/screenshots/demos/csv-import-export.gif)
+
+### 7. 加密备份与跨设备无损迁移
+
+更换电脑或重装系统时，设置 12 位以上独立密码即可导出 `.folio` 加密备份；在新设备恢复前会先只读预览将新增与已有保留记录，确认无误再合并恢复（恢复后按需同步一次汇率与行情即可刷新最新估值）。备份文件不包含 API 密钥、邮箱授权码、PDF 密码或浏览器会话。
+
+![操作演示：设置独立密码导出 .folio 加密备份并在新环境预览恢复](docs/screenshots/demos/backup-restore.gif)
+
+<a id="community-adapters"></a>
+### 8. 通过社区适配包，安全扩展更多平台
+
+除内置的 **盈立 SG、微信理财通、币安** 官方包与 **Bybit** 官方可选包外，Folio 开放了完整的 **[连接器协议 3（SDK）](docs/development/connectors-v3.md)**：
+
+- **无需修改主程序即可支持新平台**：社区开发者可使用官方脚手架（支持只读 HTTP API、结单文件/邮件、受控浏览器与桌面 UIA 等模板）为任意券商、基金平台或交易所开发并签名独立的 `.folio-adapter` 适配包。
+- **沙箱隔离与透明审阅**：所有第三方与社区适配包均编译为**无系统/网络导入的 WebAssembly 沙箱**，密钥与会话仅由主程序加密保管，解析结果须通过宿主独立金融证明复核。
+- **一键导入、先核对再安装**：在「05 平台与适配包 → 导入适配包」中选择本地 `.folio-adapter` 文件或 HTTPS 地址，逐项审阅**发布者 Ed25519 指纹、声明的只读端点与数据访问范围**后再确认安装。
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/v0.5.4/platforms.jpg" alt="平台与适配包：审阅权限、发布者指纹与安装入口" /></td>
-<td width="50%"><img src="docs/screenshots/v0.5.4/backup-export.jpg" alt="备份与设置：密码加密导出及分步核对恢复" /></td>
+<td width="50%"><img src="docs/screenshots/v0.5.4/adapter-import.jpg" alt="导入适配包：支持本地 .folio-adapter 文件与 HTTPS 地址导入" /></td>
+<td width="50%"><img src="docs/screenshots/v0.5.4/adapter-install.jpg" alt="确认安装：逐项审阅发布者身份、只读接口地址与数据访问范围" /></td>
 </tr>
 <tr>
-<td><b>按平台审阅权限后接入</b><br/>查看适配包发布者指纹与数据访问范围，读取后先预览明细、确认无误再入账。</td>
-<td><b>独立密码加密，只读预览后合并恢复</b><br/>备份不含 API 密钥、邮箱授权或浏览器会话；恢复前逐项核对将新增与已有保留记录。</td>
+<td><b>一键导入官方可选包或社区适配包</b><br/>支持本地 <code>.folio-adapter</code> 文件与 HTTPS 地址导入，导入前自动校验数字签名与版本兼容性。</td>
+<td><b>先审阅权限清单，再确认安装</b><br/>清晰列出所有声明的只读接口域名、认证方式与访问边界；包字节或权限变更时须重新确认。</td>
 </tr>
 </table>
+
+[查看连接器协议 3（SDK）开发指南 →](docs/development/connectors-v3.md)
 
 ---
 
@@ -122,7 +164,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 | **微信理财通** | 多页资产证明 PDF 文件 / 邮件、独立 Edge 网页扫码读取 | [平台连接攻略](docs/guides/platform-connections.md) · [网页扫码专题](docs/guides/live-sync.md#web) |
 | **币安 Binance** | 只读 API：现货钱包、非股票资金钱包、Simple Earn、资金钱包真实美股当前数量 | [平台连接攻略](docs/guides/platform-connections.md) |
 | **Bybit 国际版** | [官方签名可选适配包（2.0.4）](packaging/optional/bybit-accounts-2.0.4.folio-adapter)：`FUND` 资金账户、UTA 2.0 全仓/逐仓纯现货、活期理财与非 LST 链上质押本金 | [平台连接攻略](docs/guides/platform-connections.md) |
-| **其他平台 / 通用** | 标准 UTF-8 CSV 批量导入、手动录入完整快照；支持通过协议 3 SDK 自行开发扩展适配包 | [三分钟演练](docs/user-guide.md#practice) · [协议 3 开发指南](docs/development/connectors-v3.md) |
+| **社区适配包 / 其他平台** | 导入社区开发的第三方 `.folio-adapter` 适配包扩展任意新平台；也支持标准 UTF-8 CSV 批量导入与手动录入 | [社区适配包介绍](#community-adapters) · [协议 3 开发指南](docs/development/connectors-v3.md) · [三分钟演练](docs/user-guide.md#practice) |
 | **场外现金** | 独立记录银行卡活期、备用金等尚未被平台统计的现金余额 | [场外现金说明](docs/user-guide.md#connection-schedules) |
 
 > 盈立 SG、微信理财通与币安官方包随程序内置供审阅安装；Bybit 用户可在“平台与适配包 → 导入适配包”中选择仓库内随附的 [`bybit-accounts-2.0.4.folio-adapter`](packaging/optional/bybit-accounts-2.0.4.folio-adapter) 安装（签名清单与版本摘要见 [`packaging/connector-release.json`](packaging/connector-release.json)）。

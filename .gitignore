@@ -112,8 +112,13 @@ Thumbs.db
 
 !/docs/screenshots/demos/
 /docs/screenshots/demos/*
-!/docs/screenshots/demos/holdings-workflow.gif
-!/docs/screenshots/demos/organize-review.gif
+!/docs/screenshots/demos/ui-overview.gif
+!/docs/screenshots/demos/sync-tasks.gif
+!/docs/screenshots/demos/filter-holdings.gif
+!/docs/screenshots/demos/custom-tags.gif
+!/docs/screenshots/demos/cost-pnl.gif
+!/docs/screenshots/demos/csv-import-export.gif
+!/docs/screenshots/demos/backup-restore.gif
 !/docs/screenshots/demos/manifest.json
 
 !/docs/screenshots/v0.5.4/

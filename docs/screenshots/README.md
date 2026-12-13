@@ -10,7 +10,7 @@
 
 | 子目录 | 内容与格式 | 用途 |
 | --- | --- | --- |
-| `demos/` | `holdings-workflow.gif`、`organize-review.gif` 及 `manifest.json`（1200×850 视口循环动图） | 根目录 [README](../../README.md) 核心交互流程展示 |
+| `demos/` | `ui-overview.gif`、`sync-tasks.gif`、`filter-holdings.gif`、`custom-tags.gif`、`cost-pnl.gif`、`csv-import-export.gif`、`backup-restore.gif` 及 `manifest.json`（`800×450` 实录循环动图） | 根目录 [README](../../README.md) 核心功能动态演示 |
 | `v0.5.4/*.jpg` | 46 张 1440×1000 视口原始浏览器截图（JPEG，质量 90） | 无标注原图，供读者点击放大查看原始界面细节 |
 | `v0.5.4/annotated/*.svg` | 与原图同名的 SVG 步骤图，完整内嵌原始 JPEG 字节并叠加黄色圆角方框（`#ffdf4d`）与深色数字圆章 | [用户操作指南](../user-guide.md) 及 `docs/guides/` 各专题教程的操作步骤指引 |
 
@@ -18,7 +18,7 @@
 
 ## 二、合成数据与隐私保护声明
 
-1. **纯合成演示环境**：全部静态图与动图均由 [tests/preview_abyss.py](../../tests/preview_abyss.py) 在一次性临时加密数据库中生成，页面顶部带有明确的“**新界面预览 · 合成数据**”标识。
+1. **纯合成演示环境**：全部静态图与动态演示 GIF 均在一次性临时合成加密数据库中采集（静态图由 [tests/preview_abyss.py](../../tests/preview_abyss.py) 生成并带有“**新界面预览 · 合成数据**”标识；动态 GIF 源自隔离合成演示库的 1080p 界面实录），绝不含任何个人真实持仓。
 2. **零真实平台与凭证接触**：拍摄期间后台定时调度全程关闭，不读取任何个人日常持仓数据库、真实邮箱、券商桌面客户端或交易所 API 密钥。向导预览、行情授权与成本沿用演示数据均来自本机测试夹具，仅用于展示界面操作步骤，不代表真实平台实时状态。
 3. **无损可复核的 SVG 黄色序号标注**：所有步骤图由 [packaging/annotate_guide.py](../../packaging/annotate_guide.py) 生成，不篡改或重绘底层截图栅格像素，不嵌入任何脚本或外部图片引用，支持完全离线浏览。每张图片的 SHA-256、尺寸、标注框坐标及编号文案保存在 `v0.5.4/annotations.json` 与 `v0.5.4/annotated/ANNOTATIONS.json` 中。
 

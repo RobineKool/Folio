@@ -1,80 +1,85 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-14",
   "version": "0.5.4",
-  "source": "Current v0.5.4 frontend, preview_abyss.py disposable synthetic vault; scheduler off; no platform reads",
-  "encoding": "Unmodified browser PNG captures encoded as looping GIF; no drawn UI or added overlays",
+  "source": "Current v0.5.4 frontend, disposable synthetic demo vault (88,694.00 USD / 7-8 synthetic holdings); no personal portfolio or real credentials",
+  "encoding": "Two-pass ffmpeg palettegen/paletteuse (dither=none, diff_mode=rectangle) looping GIF converted from 1920x1080 synthetic UI recordings",
   "files": [
     {
-      "file": "holdings-workflow.gif",
-      "sha256": "69a4d5d6baad6906a1fe011259c0ed02b11e66dfb9d67722ec22fe40a9837d81",
-      "bytes": 1591532,
+      "file": "ui-overview.gif",
+      "title": "六大功能页海浪转场与深海沉浸界面一览",
+      "sha256": "3cbf367158f82e690fbbf94f3e0eb8cede9e871171e93f22bb4a9b8ac42cd502",
+      "bytes": 4453741,
       "dimensions": [
-        1200,
-        850
+        800,
+        450
       ],
-      "steps": [
-        {
-          "action": "资产总览与配置分布",
-          "duration_ms": 2000,
-          "capture_sha256": "8d4927c7a7b320073ed8c205c232f84d944e8ec7850c69f68b59634eab19ade9"
-        },
-        {
-          "action": "点击资产配置图筛选加密资产",
-          "duration_ms": 1500,
-          "capture_sha256": "b54ed7a51d2fa5865221b2774249a9a73fadfe746bcf2badcc2e84a155a5feb6"
-        },
-        {
-          "action": "按代码搜索微软持仓",
-          "duration_ms": 1500,
-          "capture_sha256": "d1c446a41efda8fe126edc6a1b790442631b49906883ff0e828bc1aa796bf725"
-        },
-        {
-          "action": "核对数量、来源、成本和盈亏",
-          "duration_ms": 2200,
-          "capture_sha256": "37890eb09d2efb5c7b305c69cab783739b688621d774bc18e4c619e47d8829c6"
-        },
-        {
-          "action": "切换卡片浏览完整持仓",
-          "duration_ms": 2200,
-          "capture_sha256": "5f5b898d8574e5f52307265cb8adeae1611f4c3a7946c21ab23e07903f4bbc48"
-        }
-      ]
+      "duration_s": 13.44
     },
     {
-      "file": "organize-review.gif",
-      "sha256": "610ab0ef221aa5d2483dee7ea034006d27d8d9206ff074f9a8d708556888c393",
-      "bytes": 1448322,
+      "file": "sync-tasks.gif",
+      "title": "多平台五步配置向导、首次完整核对与定时同步计划",
+      "sha256": "5fe955452d7b3f5fa93fe5933cd7948965028ea8536803da5e973ca0d30f14c7",
+      "bytes": 2464884,
       "dimensions": [
-        1200,
-        850
+        800,
+        450
       ],
-      "steps": [
-        {
-          "action": "按用途和核对节奏整理标签",
-          "duration_ms": 1800,
-          "capture_sha256": "c4ba760eae1673bee3a09d485fbbfc77f22f2934896d4de0d480f69008b55c1e"
-        },
-        {
-          "action": "给当前分类添加“季度复盘”标签",
-          "duration_ms": 1500,
-          "capture_sha256": "6bb14eaa524ff90230f34ab7aaa828865266b7bf79fb859c651304c217134123"
-        },
-        {
-          "action": "标签已保存，可在持仓详情中分配",
-          "duration_ms": 1500,
-          "capture_sha256": "0e50946e63a0c66000f798f0aeb684df4e7e825ca96a9a07aa9a892c2182f45b"
-        },
-        {
-          "action": "点击已有标签，查看长期储备持仓",
-          "duration_ms": 2200,
-          "capture_sha256": "f5277906ccebe1d1c2f87cce31fab2bc45dc903c7dff4a5e09c9a1d10771bbbc"
-        },
-        {
-          "action": "继续核对持仓盈亏与成本覆盖",
-          "duration_ms": 2200,
-          "capture_sha256": "abba908396e091ab76dff9c053fb8b9881e7a36806c2de257e8b0962a84e65cd"
-        }
-      ]
+      "duration_s": 18.26
+    },
+    {
+      "file": "filter-holdings.gif",
+      "title": "资产配置环形图联动筛选、多条件组合过滤与标的搜索",
+      "sha256": "e0dc1de1c698570db46ad8d3d4b6131a6b57cdf6ec6dbdfa8074ad285c132285",
+      "bytes": 3864574,
+      "dimensions": [
+        800,
+        450
+      ],
+      "duration_s": 13.0
+    },
+    {
+      "file": "custom-tags.gif",
+      "title": "切换卡片视图、给标的贴彩色书签标签并按标签筛选",
+      "sha256": "a7c5ad059d9a4a289e93af80ff43623c070794347893535f127c3a5b3afa27ee",
+      "bytes": 3539815,
+      "dimensions": [
+        800,
+        450
+      ],
+      "duration_s": 14.44
+    },
+    {
+      "file": "cost-pnl.gif",
+      "title": "盈亏分析页补充持仓成本并实时更新浮盈与覆盖率",
+      "sha256": "e20f00b1f317a74bb6839b878a47c29932e94af9d66db63d7136637281d3db97",
+      "bytes": 1899288,
+      "dimensions": [
+        800,
+        450
+      ],
+      "duration_s": 9.6
+    },
+    {
+      "file": "csv-import-export.gif",
+      "title": "标准 CSV 先预览核对再入账，并随时一键导出持仓明细",
+      "sha256": "3e1710af3aa2eb4e4138fa14a8f3f01eeda1d5f9af837765f139563ad91f4ba5",
+      "bytes": 2739143,
+      "dimensions": [
+        800,
+        450
+      ],
+      "duration_s": 14.88
+    },
+    {
+      "file": "backup-restore.gif",
+      "title": "独立密码导出 .folio 加密备份并在新环境预览合并恢复",
+      "sha256": "3d9f865c4d96744a58dc2cac0a9d82fe5327a37ab835cdf521f8adac0d3facb0",
+      "bytes": 3716097,
+      "dimensions": [
+        800,
+        450
+      ],
+      "duration_s": 15.01
     }
   ]
 }
