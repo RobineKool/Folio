@@ -39,3 +39,48 @@ def test_data_override_and_missing_user_directory(monkeypatch, tmp_path):
     assert data_directory(tmp_path) == (tmp_path / 'isolated-data').resolve()
     with pytest.raises(KeyError):
         worker_command('arbitrary-module')
+
+
+def test_custom_install_path_with_spaces_and_unicode(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, 'frozen', True, raising=False)
+    monkeypatch.delenv('FOLIO_DATA_DIR', raising=False)
+    monkeypatch.setenv('LOCALAPPDATA', str(tmp_path / 'profile'))
+    custom_app = tmp_path / '我的软件' / 'Folio 持仓簿'
+    exe = custom_app / 'Folio.exe'
+    monkeypatch.setattr(sys, 'executable', str(exe))
+    assert data_directory(custom_app / '_internal') == tmp_path / 'profile' / 'Folio' / 'data'
+    assert worker_command('desktop-feedback') == [str(custom_app / 'Folio-worker.exe'), '--worker', 'desktop-feedback']
+    assert startup_command(custom_app / '_internal') == f'"{exe}" --no-open'
+
+
+def test_installer_script_enables_custom_install_directory():
+    script = (Path(__file__).resolve().parents[1] / 'packaging' / 'installer.iss').read_text(encoding='utf-8')
+    setup_section = script.split('[Setup]', 1)[1].split('\n[', 1)[0]
+    directives = {
+        line.split('=', 1)[0].strip(): line.split('=', 1)[1].strip()
+        for line in setup_section.splitlines()
+        if '=' in line and not line.lstrip().startswith(';')
+    }
+    assert directives['DefaultDirName'] == r'{localappdata}\Programs\Folio'
+    assert directives['PrivilegesRequired'] == 'lowest'
+    assert directives['DisableDirPage'] == 'no'
+    assert directives['UsePreviousAppDir'] == 'yes'
+    assert directives['AppendDefaultDirName'] == 'yes'
+    for marker in (
+        'chinesesimplified.DirDataNote=',
+        'english.DirDataNote=',
+        'chinesesimplified.DirRootError=',
+        'english.DirRootError=',
+        'chinesesimplified.DirDataConflictError=',
+        'english.DirDataConflictError=',
+        'chinesesimplified.DirNoWriteError=',
+        'english.DirNoWriteError=',
+        'chinesesimplified.DirMoveConfirm=',
+        'english.DirMoveConfirm=',
+        'function ValidateInstallDir(',
+        'function NextButtonClick(',
+        'function PrepareToInstall(',
+        'procedure CurStepChanged(',
+        'procedure CurUninstallStepChanged(',
+    ):
+        assert marker in script

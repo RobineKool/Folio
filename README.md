@@ -39,7 +39,7 @@ Windows 本地运行 · 多平台持仓汇总 · 资产配置与成本盈亏 · 
 面向 **64 位 Windows 10 / 11**，无需安装 Python 或 Node.js，采用当前用户级离线安装（无需管理员权限）：
 
 1. 前往 [GitHub Releases](https://github.com/RobineKool/Folio/releases/latest) 下载 `Folio-0.5.4-windows-x64-setup.exe`（可对照同页 `SHA256SUMS.txt` 核对校验值）。
-2. 双击运行安装程序；安装向导中可按需勾选 **创建桌面快捷方式**，安装完成页可直接勾选立即启动。
+2. 双击运行安装程序；安装向导默认安装至 `%LOCALAPPDATA%\Programs\Folio`，可按需自定义安装路径（需当前用户有写入权限且独立于数据目录）并勾选 **创建桌面快捷方式**，安装完成页可直接勾选立即启动。
 3. **日常启动**：从 **开始菜单 → Folio 持仓簿** 或 **桌面快捷方式** 直接打开即可（数据默认加密保存在 `%LOCALAPPDATA%\Folio\data`，覆盖升级与卸载均保留）。
 
 > **SmartScreen 提示说明**：社区构建安装包未购买商业代码签名（Authenticode），首次运行若弹出 Windows SmartScreen 提示，核对 `SHA256SUMS.txt` 无误后点击 **“更多信息 → 仍要运行”** 即可（请勿为此关闭系统防护软件）。自行构建安装包请参阅 [Windows 安装包指南](docs/maintenance/windows-installer.md)。

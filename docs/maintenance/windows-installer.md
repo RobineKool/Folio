@@ -15,9 +15,9 @@ Windows 安装包面向 **Windows 10 / 11 x64**，采用当前用户级安装，
 
 | 安装内容 | 默认本机路径 | 说明 |
 | --- | --- | --- |
-| 主程序、读取助手与运行依赖 | `%LOCALAPPDATA%\Programs\Folio` | 卸载时移除程序文件 |
+| 主程序、读取助手与运行依赖 | `%LOCALAPPDATA%\Programs\Folio`（安装时可自定义） | 卸载时移除程序文件；升级默认沿用上次安装路径，须具备当前用户写入权限且独立于数据目录 |
 | 加密数据库、主密钥与连接配置 | `%LOCALAPPDATA%\Folio\data` | 覆盖升级与卸载均保留数据目录 |
-| 安装说明与第三方开源许可证 | `%LOCALAPPDATA%\Programs\Folio\_internal\READ-ME.txt` 及 `_internal\licenses\` | 完整保留 Python、JS 与 Rust 依赖许可 |
+| 安装说明与第三方开源许可证 | `<安装目录>\_internal\READ-ME.txt` 及 `_internal\licenses\` | 完整保留 Python、JS 与 Rust 依赖许可 |
 
 > **端口与数据目录隔离说明**：
 > - 显式设置环境变量 `FOLIO_DATA_DIR` 时优先使用指定路径；源码版默认使用仓库下的 `data/`。
