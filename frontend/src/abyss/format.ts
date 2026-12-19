@@ -2,7 +2,17 @@ type Num = string | number | null | undefined;
 
 const finite = (n: Num): n is string | number => n !== null && n !== undefined && n !== '' && Number.isFinite(Number(n));
 
-export const fmt = (n: Num, digits = 2) => (finite(n) ? Number(n).toLocaleString('zh-CN', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—');
+// Reuse the formatter across holdings, chart labels and counter frames.
+const formats = new Map<number, Intl.NumberFormat>();
+export function fmt(n: Num, digits = 2) {
+  if (!finite(n)) return '—';
+  let format = formats.get(digits);
+  if (!format) {
+    format = new Intl.NumberFormat('zh-CN', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+    formats.set(digits, format);
+  }
+  return format.format(Number(n));
+}
 export const signed = (n: Num, digits = 2) => (finite(n) ? (Number(n) > 0 ? '+' : '') + fmt(n, digits) : '—');
 export const pct = (n: Num, digits = 1) => (finite(n) ? fmt(n, digits) + '%' : '—');
 export const signedPct = (n: Num, digits = 2) => (finite(n) ? signed(n, digits) + '%' : '—');

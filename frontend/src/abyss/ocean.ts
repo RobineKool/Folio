@@ -1,6 +1,8 @@
 // Deep-sea backdrop: one full-screen fragment shader (moving Voronoi seams + value-noise warp).
-// Original code, no third-party shader source. Renders at half resolution, caps at 30 fps and
+// Original code, no third-party shader source. Renders at up to half resolution, caps at 30 fps and
 // pauses when the tab is hidden or motion is off. Without WebGL the page uses a CSS gradient.
+import {isWaveBusy, oceanInterval, prepareScene, renderPath, sceneScale, type RenderPath} from './sceneGl';
+
 const VERT = 'attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}';
 const FRAG = `
 precision highp float;
@@ -38,11 +40,11 @@ float seam(vec2 x, float t) {
   }
   return sqrt(d2) - sqrt(d1);
 }
-float caustic(vec2 p, float t) {
+float caustic(vec2 p, float t, float aa) {
   vec2 w = vec2(fbm(p * 0.5 + vec2(t * 0.05, 1.3)), fbm(p * 0.5 + vec2(4.1, -t * 0.04)));
   p += (w - 0.5) * 1.8;
-  float a = 1.0 - smoothstep(0.0, 0.08, seam(p, t * 0.6));
-  float b = 1.0 - smoothstep(0.0, 0.055, seam(p * 1.8 + 2.7, t * 0.75 + 1.9));
+  float a = 1.0 - smoothstep(0.0, 0.08 * aa, seam(p, t * 0.6));
+  float b = 1.0 - smoothstep(0.0, 0.055 * aa, seam(p * 1.8 + 2.7, t * 0.75 + 1.9));
   return a * a * 0.8 + b * b * 0.45 + a * b * 0.5;
 }
 void main() {
@@ -62,7 +64,8 @@ void main() {
   col *= 0.86 + 0.3 * smoothstep(0.25, 0.8, swell);
   float reach = 1.0 - smoothstep(0.05, 1.05, depth);
   float patches = smoothstep(0.32, 0.72, fbm(q * 0.42 + 9.0 + uTime * 0.012));
-  float c = caustic(q * 1.55, uTime * 0.9);
+  float aa = max(1.0, 0.45 / max(uScale, 0.1));
+  float c = caustic(q * 1.55, uTime * 0.9, aa);
   col = mix(col, vec3(0.72, 0.94, 1.0), c * (0.2 + 0.12 * (1.0 - uDepth)) * patches * reach * uBright);
   float along = dot(px, normalize(vec2(0.92, 0.39)));
   float sh = fbm(vec2(along * 0.0042 + uTime * 0.028, uTime * 0.012));
@@ -72,7 +75,7 @@ void main() {
   vec2 id = floor(g);
   vec2 f = fract(g) - 0.5;
   vec2 o = (hash2(id) - 0.5) * 0.6;
-  float snow = smoothstep(0.07, 0.0, length(f - o)) * step(0.86, hash(id + 4.7));
+  float snow = smoothstep(0.07 * aa, 0.0, length(f - o)) * step(0.86, hash(id + 4.7));
   col += vec3(0.55, 0.82, 1.0) * snow * 0.28 * (1.0 - 0.6 * clamp(depth, 0.0, 1.0));
   vec2 d = uv - 0.5;
   col *= 1.0 - 0.42 * smoothstep(0.12, 0.62, dot(d, d) * 1.7);
@@ -84,6 +87,9 @@ type Uniform = 'uRes' | 'uScale' | 'uTime' | 'uDepth' | 'uDive' | 'uBright';
 
 export class Ocean {
   private gl: WebGLRenderingContext | null = null;
+  private path: RenderPath = 'native';
+  private release?: () => void;
+  private buffer: WebGLBuffer | null = null;
   private loc = {} as Record<Uniform, WebGLUniformLocation | null>;
   private raf = 0;
   private last = 0;
@@ -96,41 +102,39 @@ export class Ocean {
   private readonly started = performance.now();
   private readonly onResize = () => this.render(this.now());
   private readonly onVisibility = () => (document.hidden ? this.pause() : this.resume());
+  private readonly unavailable = () => {
+    this.pause();
+    this.gl = null;
+    document.documentElement.classList.add('no-webgl');
+  };
 
   constructor(private canvas: HTMLCanvasElement, private opts = {depth: 0.42, bright: 1.15, scale: 0.5}) {
     try {
       const gl = canvas.getContext('webgl', {antialias: false, depth: false, stencil: false, alpha: false, powerPreference: 'low-power'});
       if (!gl) throw new Error('WebGL unavailable');
-      this.gl = gl;
-      const prog = gl.createProgram()!;
-      gl.attachShader(prog, this.compile(gl.VERTEX_SHADER, VERT));
-      gl.attachShader(prog, this.compile(gl.FRAGMENT_SHADER, FRAG));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link failed');
-      gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const a = gl.getAttribLocation(prog, 'aPos');
-      gl.enableVertexAttribArray(a);
-      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ['uRes', 'uScale', 'uTime', 'uDepth', 'uDive', 'uBright'] as Uniform[]) this.loc[n] = gl.getUniformLocation(prog, n);
+      this.path = renderPath(gl);
+      this.release = prepareScene(gl, VERT, FRAG, (prog) => {
+        this.buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const a = gl.getAttribLocation(prog, 'aPos');
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+        for (const n of ['uRes', 'uScale', 'uTime', 'uDepth', 'uDive', 'uBright'] as Uniform[]) this.loc[n] = gl.getUniformLocation(prog, n);
+        this.gl = gl;
+        document.documentElement.classList.remove('no-webgl');
+        if (this.fixed !== null) this.render(this.fixed);
+        else this.resume();
+      }, this.unavailable);
     } catch {
-      this.gl = null;
-      document.documentElement.classList.add('no-webgl');
+      this.unavailable();
       return;
     }
+    canvas.addEventListener('webglcontextlost', this.unavailable);
     addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
-  private compile(type: number, src: string) {
-    const gl = this.gl!;
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'compile failed');
-    return s;
-  }
 
   get ok() { return !!this.gl; }
   private live() { return (performance.now() - this.started) / 1000 + 20 - this.shift; }
@@ -139,12 +143,13 @@ export class Ocean {
   render(t: number) {
     const gl = this.gl;
     if (!gl) return;
-    const w = Math.max(1, Math.round(innerWidth * this.opts.scale));
-    const h = Math.max(1, Math.round(innerHeight * this.opts.scale));
+    const scale = sceneScale(this.path, 'ocean', innerWidth, innerHeight, this.opts.scale);
+    const w = Math.max(1, Math.round(innerWidth * scale));
+    const h = Math.max(1, Math.round(innerHeight * scale));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
     gl.viewport(0, 0, w, h);
     gl.uniform2f(this.loc.uRes, w, h);
-    gl.uniform1f(this.loc.uScale, this.opts.scale);
+    gl.uniform1f(this.loc.uScale, scale);
     gl.uniform1f(this.loc.uTime, t);
     gl.uniform1f(this.loc.uDepth, this.opts.depth);
     gl.uniform1f(this.loc.uDive, this.dive);
@@ -154,7 +159,8 @@ export class Ocean {
 
   private loop = (ts: number) => {
     this.raf = requestAnimationFrame(this.loop);
-    if (ts - this.last < 33) return;
+    if (this.path !== 'native' && isWaveBusy()) return;
+    if (ts - this.last < oceanInterval(this.path)) return;
     this.last = ts;
     this.render(this.now());
   };
@@ -185,6 +191,10 @@ export class Ocean {
   destroy() {
     this.wanted = false;
     this.pause();
+    this.canvas.removeEventListener('webglcontextlost', this.unavailable);
+    this.gl?.deleteBuffer(this.buffer);
+    this.release?.();
+    this.gl = null;
     removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVisibility);
   }

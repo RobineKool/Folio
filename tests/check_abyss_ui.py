@@ -279,12 +279,90 @@ def run(url, out):
         check('a dashboard request slower than the poll interval can finish')
         tab.context.close()
 
-        tab = page(reduced=True)
-        tab.add_init_script("const get=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(k,...args){return k.includes('webgl')?null:get.call(this,k,...args)}")
+        # Disabled motion skips WebGL entirely. Test failed context creation separately
+        # by explicitly choosing full effects, including on a small CI machine.
+        tab = page()
+        tab.add_init_script("""
+            localStorage.setItem('folio-motion-preference', 'full');
+            const get = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(k, ...args) {
+                return k.includes('webgl') ? null : get.call(this, k, ...args);
+            };
+        """)
         open_overview(tab)
         expect(tab.locator('html')).to_have_class(re.compile('no-webgl'))
         expect(tab.locator('.slab-net')).to_be_visible()
         check('static sea fallback without WebGL')
+        tab.context.close()
+
+        def motion_page(memory, threads):
+            tab = page()
+            tab.add_init_script("""
+                Object.defineProperty(navigator, 'deviceMemory', {value: %d});
+                Object.defineProperty(navigator, 'hardwareConcurrency', {value: %d});
+                window.oceanRequests = 0;
+                const get = HTMLCanvasElement.prototype.getContext;
+                HTMLCanvasElement.prototype.getContext = function(k, ...args) {
+                    if (this.id === 'ocean' && k === 'webgl') {
+                        this.dataset.requests = String(++window.oceanRequests);
+                    }
+                    return get.call(this, k, ...args);
+                };
+            """ % (memory, threads))
+            return tab
+
+        tab = motion_page(4, 4)
+        open_overview(tab)
+        expect(tab.locator('.abyss.motion-light')).to_be_visible()
+        expect(tab.locator('.is-intro, .is-entering')).to_have_count(0)
+        amount = tab.locator('.slab-net .s-value strong').inner_text()
+        assert amount not in ('', '0.00', '—')
+        tab.get_by_role('button', name=re.compile('06.*SETTINGS')).click()
+        modes = tab.get_by_role('group', name='动效模式')
+        expect(modes.get_by_role('button', name='自动')).to_have_attribute('aria-pressed', 'true')
+        assert tab.evaluate('window.oceanRequests') == 0
+        modes.get_by_role('button', name='完整').click()
+        expect(tab.locator('#ocean')).to_have_attribute('data-requests', '1')
+        open_overview(tab)
+        expect(tab.locator('.abyss.is-intro')).to_be_visible()
+        expect(tab.locator('.slab-net .s-value strong')).to_have_text(amount)
+        assert tab.evaluate('window.oceanRequests') == 1
+        tab.emulate_media(reduced_motion='reduce')
+        open_overview(tab)
+        expect(tab.locator('.tb-btn')).to_have_attribute('aria-pressed', 'false')
+        assert tab.evaluate('window.oceanRequests') == 0
+        tab.emulate_media(reduced_motion='no-preference')
+        expect(tab.locator('#ocean')).to_have_attribute('data-requests', '1')
+        tab.get_by_role('button', name=re.compile('06.*SETTINGS')).click()
+        modes.get_by_role('button', name='自动').click()
+        open_overview(tab)
+        expect(tab.locator('.abyss.motion-light')).to_be_visible()
+        expect(tab.locator('.slab-net .s-value strong')).to_have_text(amount)
+        assert tab.evaluate('window.oceanRequests') == 0
+        check('automatic light mode, saved full override, OS reduction and reset to auto')
+        tab.context.close()
+
+        tab = motion_page(8, 16)
+        open_overview(tab)
+        expect(tab.locator('.abyss.is-intro')).to_be_visible()
+        expect(tab.locator('#ocean')).to_have_attribute('data-requests', '1')
+        tab.get_by_role('button', name=re.compile('06.*SETTINGS')).click()
+        modes = tab.get_by_role('group', name='动效模式')
+        modes.get_by_role('button', name='精简').click()
+        expect(tab.locator('.abyss.motion-light')).to_be_visible()
+        open_overview(tab)
+        expect(tab.locator('.abyss.motion-light')).to_be_visible()
+        expect(tab.locator('.slab-net .s-value strong')).to_have_text(amount)
+        assert tab.evaluate('window.oceanRequests') == 0
+        tab.get_by_role('button', name=re.compile('06.*SETTINGS')).click()
+        pause = tab.get_by_role('switch', name='设置动态视觉')
+        pause.click()
+        modes.get_by_role('button', name='自动').click()
+        expect(pause).to_have_attribute('aria-checked', 'false')
+        assert tab.evaluate('window.oceanRequests') == 0
+        pause.click()
+        expect(tab.locator('#ocean')).to_have_attribute('data-requests', '1')
+        check('automatic full mode, saved light override and changing modes while paused')
         tab.context.close()
 
         tab = page()

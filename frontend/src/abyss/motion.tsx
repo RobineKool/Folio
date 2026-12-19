@@ -1,19 +1,30 @@
-// 动态视觉. The OS "reduce motion" setting wins; otherwise the switch decides (shared with the classic
-// interface). Off means finished, not frozen: CSS ends every animation at once (base.css), numbers show
-// their final values, and the sea and the crystal hold one still frame.
+// The OS and the shared pause switch take precedence over the new UI's effects preference.
 import {createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {KEYS, store} from './store';
+import {readMotionPreference, shouldUseLightEffects, type MotionPreference} from './motionPreference';
 import {useToast} from './ui/Toast';
 import {fmt, signed} from './format';
 
-type Motion = {moving: boolean; reduced: boolean; paused: boolean; toggle: () => void};
-const MotionContext = createContext<Motion>({moving: false, reduced: false, paused: true, toggle: () => {}});
+type Motion = {
+  moving: boolean; reduced: boolean; paused: boolean; toggle: () => void;
+  light: boolean; preference: MotionPreference; choose: (value: MotionPreference) => void;
+};
+const MotionContext = createContext<Motion>({
+  moving: false, reduced: false, paused: true, toggle: () => {},
+  light: false, preference: 'auto', choose: () => {},
+});
 export const useMotion = () => useContext(MotionContext);
 
 const query = () => matchMedia('(prefers-reduced-motion: reduce)');
 
 export function MotionProvider({children}: {children: ReactNode}) {
   const toast = useToast();
+  const [preference, setPreference] = useState(() => readMotionPreference(store.get(KEYS.motionPreference)));
+  const light = shouldUseLightEffects(preference, navigator);
+  const choose = useCallback((value: MotionPreference) => {
+    store.set(KEYS.motionPreference, value);
+    setPreference(value);
+  }, []);
   const [reduced, setReduced] = useState(() => query().matches);
   const [paused, setPaused] = useState(() => store.get(KEYS.motion) === 'off');
   useEffect(() => {
@@ -39,33 +50,33 @@ export function MotionProvider({children}: {children: ReactNode}) {
     }
     setPaused((p) => { store.set(KEYS.motion, p ? 'on' : 'off'); return !p; });
   }, [reduced, toast]);
-  return <MotionContext.Provider value={{moving: !reduced && !paused, reduced, paused, toggle}}>{children}</MotionContext.Provider>;
+  return <MotionContext.Provider value={{moving: !reduced && !paused, reduced, paused, toggle, light, preference, choose}}>{children}</MotionContext.Provider>;
 }
 
 /** Counts up once on first show; later changes (a sync, a removal) appear at once. */
 export function CountUp({value, digits = 2, sign = false, delay = 0, duration = 900}: {value: number | null; digits?: number; sign?: boolean; delay?: number; duration?: number}) {
-  const {moving} = useMotion();
+  const {moving, light} = useMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const played = useRef(false);
-  const text = (v: number) => (sign ? signed(v, digits) : fmt(v, digits));
   useLayoutEffect(() => {
+    const text = (v: number) => (sign ? signed(v, digits) : fmt(v, digits));
     const el = ref.current;
     if (!el) return;
     if (value === null) { el.textContent = '—'; return; }
-    if (played.current || !moving) { played.current = true; el.textContent = text(value); return; }
+    if (played.current || !moving || light || value === 0) { played.current = true; el.textContent = text(value); return; }
     played.current = true;
     let frame = 0;
     const start = performance.now() + delay;
     const tick = (now: number) => {
       const k = Math.min(1, Math.max(0, (now - start) / duration));
-      el.textContent = text(value * (1 - Math.pow(1 - k, 4)));
+      const next = text(value * (1 - Math.pow(1 - k, 4)));
+      if (el.textContent !== next) el.textContent = next;
       if (k < 1) frame = requestAnimationFrame(tick);
     };
     el.textContent = text(0);
-    frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); el.textContent = text(value); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, moving]);
+    const timer = window.setTimeout(() => { frame = requestAnimationFrame(tick); }, delay);
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
+  }, [value, moving, light, digits, sign, delay, duration]);
   // The layout effect owns the text (it runs before paint), so React never fights the animation.
   return <span ref={ref}/>;
 }

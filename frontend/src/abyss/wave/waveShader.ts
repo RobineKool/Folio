@@ -164,82 +164,89 @@ void main() {
     d = min(dIn, dOut);
   }
 
-  // Palette blending: 0.0 = Folio Abyss Deep-Sea, 1.0 = Reference Video Coastal Teal.
-  vec3 deepCol    = mix(vec3(0.032, 0.130, 0.460), vec3(0.115, 0.455, 0.510), uPalette);
-  vec3 midCol     = mix(vec3(0.085, 0.380, 0.820), vec3(0.220, 0.655, 0.695), uPalette);
-  vec3 shallowCol = mix(vec3(0.195, 0.865, 0.955), vec3(0.455, 0.855, 0.870), uPalette);
-  vec3 causticCol = mix(vec3(0.540, 0.960, 1.000), vec3(0.760, 0.975, 0.970), uPalette);
-  vec3 foamTint   = mix(vec3(0.680, 0.935, 1.000), vec3(0.810, 0.955, 0.965), uPalette);
-  vec3 foamPeak   = vec3(0.992, 0.998, 1.000);
+  // Beyond the shadow's outer edge both the sheet and its shadow have
+  // exactly zero alpha. Only the independent wet-glass pass can contribute.
+  vec3 outRgb = vec3(0.0);
+  float outAlpha = 0.0;
+  float waterAlpha = 0.0;
+  if (d > -0.034) {
+    // Palette blending: 0.0 = Folio Abyss Deep-Sea, 1.0 = Reference Video Coastal Teal.
+    vec3 deepCol    = mix(vec3(0.032, 0.130, 0.460), vec3(0.115, 0.455, 0.510), uPalette);
+    vec3 midCol     = mix(vec3(0.085, 0.380, 0.820), vec3(0.220, 0.655, 0.695), uPalette);
+    vec3 shallowCol = mix(vec3(0.195, 0.865, 0.955), vec3(0.455, 0.855, 0.870), uPalette);
+    vec3 causticCol = mix(vec3(0.540, 0.960, 1.000), vec3(0.760, 0.975, 0.970), uPalette);
+    vec3 foamTint   = mix(vec3(0.680, 0.935, 1.000), vec3(0.810, 0.955, 0.965), uPalette);
+    vec3 foamPeak   = vec3(0.992, 0.998, 1.000);
 
-  // Domain-warped flow coordinates for turbulent surf body & full-viewport lacy foam webs.
-  vec2 advUv = pUv + flowDir * (flowTravel * 0.52);
-  vec2 warp1 = vec2(
-    fbm(advUv * 2.5 + vec2(uTime * 0.36 + uSeed * 3.1, 1.4)),
-    fbm(advUv * 2.5 + vec2(5.1, -uTime * 0.30 + uSeed * 2.7))
-  );
-  vec2 warp2 = vec2(
-    fbm(advUv * 6.2 + warp1 * 1.4 - uTime * 0.25),
-    fbm(advUv * 6.2 + warp1 * 1.4 + vec2(3.3, uTime * 0.28))
-  );
-  vec2 q = advUv + (warp1 - 0.5) * 0.30 + (warp2 - 0.5) * 0.11;
+    // Domain-warped flow coordinates for turbulent surf body & full-viewport lacy foam webs.
+    vec2 advUv = pUv + flowDir * (flowTravel * 0.52);
+    vec2 warp1 = vec2(
+      fbm(advUv * 2.5 + vec2(uTime * 0.36 + uSeed * 3.1, 1.4)),
+      fbm(advUv * 2.5 + vec2(5.1, -uTime * 0.30 + uSeed * 2.7))
+    );
+    vec2 warp2 = vec2(
+      fbm(advUv * 6.2 + warp1 * 1.4 - uTime * 0.25),
+      fbm(advUv * 6.2 + warp1 * 1.4 + vec2(3.3, uTime * 0.28))
+    );
+    vec2 q = advUv + (warp1 - 0.5) * 0.30 + (warp2 - 0.5) * 0.11;
 
-  // Shimmering translucent water body + subtle underwater caustics.
-  float swellBody = fbm(q * 3.4 + flowDir * uTime * 0.45);
-  float caustEdge = voronoiEdge(q * 5.8 + vec2(uSeed * 4.0), uTime * 1.1);
-  float caustics = pow(1.0 - smoothstep(0.0, 0.13, caustEdge), 2.2);
-  float caustMask = smoothstep(0.25, 0.78, fbm(q * 2.2 + 3.7));
+    // Shimmering translucent water body + subtle underwater caustics.
+    float swellBody = fbm(q * 3.4 + flowDir * uTime * 0.45);
+    float caustEdge = voronoiEdge(q * 5.8 + vec2(uSeed * 4.0), uTime * 1.1);
+    float caustics = pow(1.0 - smoothstep(0.0, 0.13, caustEdge), 2.2);
+    float caustMask = smoothstep(0.25, 0.78, fbm(q * 2.2 + 3.7));
 
-  float depthGrad = smoothstep(0.02, 0.70, d);
-  vec3 waterCol = mix(shallowCol, midCol, smoothstep(0.0, 0.28, d));
-  waterCol = mix(waterCol, deepCol, smoothstep(0.26, 0.95, d));
-  waterCol *= 0.86 + 0.28 * swellBody;
-  waterCol += causticCol * caustics * caustMask * mix(0.32, 0.18, depthGrad);
+    float depthGrad = smoothstep(0.02, 0.70, d);
+    vec3 waterCol = mix(shallowCol, midCol, smoothstep(0.0, 0.28, d));
+    waterCol = mix(waterCol, deepCol, smoothstep(0.26, 0.95, d));
+    waterCol *= 0.86 + 0.28 * swellBody;
+    waterCol += causticCol * caustics * caustMask * mix(0.32, 0.18, depthGrad);
 
-  // ---- Full-Sheet Fractal Lacy Seafoam Lattice (faithful to video 00:02 & 00:05) ----
-  vec2 foamUv = q * (uDirMode < 1.5 ? vec2(1.0, 1.16) : vec2(1.16, 1.0));
-  float eMacro = voronoiEdge(foamUv * 5.2 + uSeed * 7.0, uTime * 0.75);
-  float eMid   = voronoiEdge(foamUv * 12.2 + vec2(2.7, 4.1) + uSeed * 5.0, uTime * 1.0);
-  float eFine  = voronoiEdge(foamUv * 26.0 + vec2(6.3, 1.9), uTime * 1.3);
+    // ---- Full-Sheet Fractal Lacy Seafoam Lattice (faithful to video 00:02 & 00:05) ----
+    vec2 foamUv = q * (uDirMode < 1.5 ? vec2(1.0, 1.16) : vec2(1.16, 1.0));
+    float eMacro = voronoiEdge(foamUv * 5.2 + uSeed * 7.0, uTime * 0.75);
+    float eMid   = voronoiEdge(foamUv * 12.2 + vec2(2.7, 4.1) + uSeed * 5.0, uTime * 1.0);
+    float eFine  = voronoiEdge(foamUv * 26.0 + vec2(6.3, 1.9), uTime * 1.3);
 
-  float webMacro = 1.0 - smoothstep(0.008, 0.095, eMacro);
-  float webMid   = 1.0 - smoothstep(0.008, 0.125, eMid);
-  float webFine  = 1.0 - smoothstep(0.012, 0.165, eFine);
+    float webMacro = 1.0 - smoothstep(0.008, 0.095, eMacro);
+    float webMid   = 1.0 - smoothstep(0.008, 0.125, eMid);
+    float webFine  = 1.0 - smoothstep(0.012, 0.165, eFine);
 
-  float frothGrain = 0.68 + 0.32 * smoothstep(0.22, 0.78, noise(foamUv * 54.0 + uTime * 0.6));
+    float frothGrain = 0.68 + 0.32 * smoothstep(0.22, 0.78, noise(foamUv * 54.0 + uTime * 0.6));
 
-  float clusterA = fbm(foamUv * 2.8 + vec2(8.4, 2.2) + warp1 * 0.7);
-  float clusterB = fbm(foamUv * 5.8 + vec2(1.7, 9.3) - warp2 * 0.6);
-  float sheetPatch = smoothstep(0.28, 0.72, clusterA * 0.68 + clusterB * 0.32);
-  float frothCore = smoothstep(0.60, 0.84, clusterA * 0.62 + clusterB * 0.38) * (0.6 + 0.4 * webFine);
+    float clusterA = fbm(foamUv * 2.8 + vec2(8.4, 2.2) + warp1 * 0.7);
+    float clusterB = fbm(foamUv * 5.8 + vec2(1.7, 9.3) - warp2 * 0.6);
+    float sheetPatch = smoothstep(0.28, 0.72, clusterA * 0.68 + clusterB * 0.32);
+    float frothCore = smoothstep(0.60, 0.84, clusterA * 0.62 + clusterB * 0.38) * (0.6 + 0.4 * webFine);
 
-  // Breaking white lip noise sampled cleanly along the actual travel axis (vertical or horizontal).
-  float alongAdv = uDirMode < 1.5 ? advUv.y : advUv.x;
-  float lipNoise = fbm(vec2(crossCoord * 12.0 + phase, alongAdv * 9.0));
-  float crestLip = exp(-max(d, 0.0) * (15.0 - 4.5 * lipNoise)) * (0.85 + 0.45 * lipNoise);
+    // Breaking white lip noise sampled cleanly along the actual travel axis (vertical or horizontal).
+    float alongAdv = uDirMode < 1.5 ? advUv.y : advUv.x;
+    float lipNoise = fbm(vec2(crossCoord * 12.0 + phase, alongAdv * 9.0));
+    float crestLip = exp(-max(d, 0.0) * (15.0 - 4.5 * lipNoise)) * (0.85 + 0.45 * lipNoise);
 
-  float inWater = smoothstep(-0.008, 0.035, d);
-  float peakBoost = 0.82 + 0.58 * (smoothstep(0.18, 0.38, p) * (1.0 - smoothstep(0.50, 0.76, p)));
-  float fullBodyLace = ((webMacro * 0.62 + webMid * 0.88 + webFine * 0.52) * sheetPatch + frothCore * 0.85) * frothGrain;
-  float nearEdgeBoost = 1.0 + 0.55 * exp(-max(d, 0.0) * 4.5);
+    float inWater = smoothstep(-0.008, 0.035, d);
+    float peakBoost = 0.82 + 0.58 * (smoothstep(0.18, 0.38, p) * (1.0 - smoothstep(0.50, 0.76, p)));
+    float fullBodyLace = ((webMacro * 0.62 + webMid * 0.88 + webFine * 0.52) * sheetPatch + frothCore * 0.85) * frothGrain;
+    float nearEdgeBoost = 1.0 + 0.55 * exp(-max(d, 0.0) * 4.5);
 
-  float foam = clamp((crestLip * 1.05 + fullBodyLace * inWater * nearEdgeBoost * peakBoost * 0.92) * uFoamDensity, 0.0, 1.0);
-  float foamLight = smoothstep(0.20, 0.78, foam + webFine * 0.22);
-  vec3 foamCol = mix(foamTint, foamPeak, foamLight);
+    float foam = clamp((crestLip * 1.05 + fullBodyLace * inWater * nearEdgeBoost * peakBoost * 0.92) * uFoamDensity, 0.0, 1.0);
+    float foamLight = smoothstep(0.20, 0.78, foam + webFine * 0.22);
+    vec3 foamCol = mix(foamTint, foamPeak, foamLight);
 
-  float edgeMask = smoothstep(-0.012, 0.022, d);
-  float peakOpaque = smoothstep(0.22, 0.35, p) * (1.0 - smoothstep(0.45, 0.62, p));
-  float sheetAlpha = mix(0.58, 0.94, smoothstep(0.02, 0.36, d));
-  sheetAlpha = mix(sheetAlpha, sheetAlpha * 0.80, retreatPhase);
-  float waterAlpha = edgeMask * clamp(max(sheetAlpha, peakOpaque * 0.995) + foam * 0.52, 0.0, 1.0);
+    float edgeMask = smoothstep(-0.012, 0.022, d);
+    float peakOpaque = smoothstep(0.22, 0.35, p) * (1.0 - smoothstep(0.45, 0.62, p));
+    float sheetAlpha = mix(0.58, 0.94, smoothstep(0.02, 0.36, d));
+    sheetAlpha = mix(sheetAlpha, sheetAlpha * 0.80, retreatPhase);
+    waterAlpha = edgeMask * clamp(max(sheetAlpha, peakOpaque * 0.995) + foam * 0.52, 0.0, 1.0);
 
-  float shadowBand = smoothstep(-0.034, 0.0, d) * (1.0 - smoothstep(-0.004, 0.012, d));
-  float shadowAlpha = shadowBand * 0.28 * (1.0 - retreatPhase * 0.45);
-  vec3 shadowCol = mix(vec3(0.01, 0.04, 0.14), vec3(0.02, 0.12, 0.16), uPalette);
+    float shadowBand = smoothstep(-0.034, 0.0, d) * (1.0 - smoothstep(-0.004, 0.012, d));
+    float shadowAlpha = shadowBand * 0.28 * (1.0 - retreatPhase * 0.45);
+    vec3 shadowCol = mix(vec3(0.01, 0.04, 0.14), vec3(0.02, 0.12, 0.16), uPalette);
 
-  vec3 waveRgb = mix(waterCol, foamCol, smoothstep(0.12, 0.64, foam));
-  vec3 outRgb = mix(shadowCol, waveRgb, smoothstep(0.0, 0.18, waterAlpha));
-  float outAlpha = max(waterAlpha, shadowAlpha);
+    vec3 waveRgb = mix(waterCol, foamCol, smoothstep(0.12, 0.64, foam));
+    outRgb = mix(shadowCol, waveRgb, smoothstep(0.0, 0.18, waterAlpha));
+    outAlpha = max(waterAlpha, shadowAlpha);
+  }
 
   // ---- Phase 3 & 4: Crystal-Clear 3D Glass Water Droplets (matching video 00:03) ----
   float wetWindow = smoothstep(0.45, 0.53, p);

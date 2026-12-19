@@ -11,6 +11,7 @@ export const store = {
 // Local display preferences. Motion and view also carry over to the classic interface.
 export const KEYS = {
   motion: 'folio-scene-motion',        // 'on' | 'off'
+  motionPreference: 'folio-motion-preference', // New interface only: auto | full | light
   view: 'folio-holdings-view',         // classic: 'cards' | 'table'; here 'table' means the list
   highlight: 'folio-holdings-highlight',
   waveConfig: 'folio-wave-config',     // JSON-encoded WaveConfig (page transition + holding tide)

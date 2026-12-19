@@ -28,7 +28,6 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   const {moving} = useMotion();
   const {page, registerTransition} = useNav();
   const [config, setConfig] = useState<WaveConfig>(() => loadWaveConfig());
-  const [glOk, setGlOk] = useState(true);
   const [svgNormalUrl, setSvgNormalUrl] = useState('');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -42,11 +41,10 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   const filterAppliedRef = useRef(false);
 
   const clearDomFilter = useCallback(() => {
+    if (!filterAppliedRef.current) return;
     const pagesEl = pagesRef.current;
-    if (pagesEl && filterAppliedRef.current) {
-      pagesEl.style.filter = '';
-      filterAppliedRef.current = false;
-    }
+    if (pagesEl) pagesEl.style.filter = '';
+    filterAppliedRef.current = false;
     dispRef.current?.setAttribute('scale', '0');
     offsetRef.current?.setAttribute('dy', '0');
   }, [pagesRef]);
@@ -66,12 +64,15 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
       canvas.style.width = '100vw';
       canvas.style.height = '100vh';
     }
+    rendererRef.current?.resize();
   }, [stageRef]);
 
   const handleFrame = useCallback((state: WaveFrameState) => {
     const cfg = configRef.current;
     const pagesEl = pagesRef.current;
-    if (!pagesEl || !cfg.domRefraction || !state.running || state.refractionScale <= 0.25) {
+    // Full-DOM SVG feDisplacementMap stalls CPU software rasterizers; keep the WebGL 3D droplets.
+    const allowLens = cfg.domRefraction && rendererRef.current?.renderPath !== 'software';
+    if (!pagesEl || !allowLens || !state.running || state.refractionScale <= 0.25) {
       clearDomFilter();
       return;
     }
@@ -89,10 +90,8 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const renderer = new WaveRenderer(canvas, configRef.current, handleFrame);
+    const renderer = new WaveRenderer(canvas, configRef.current, setSvgNormalUrl, handleFrame);
     rendererRef.current = renderer;
-    setGlOk(renderer.ok);
-    setSvgNormalUrl(renderer.svgNormalUrl);
     return () => {
       renderer.destroy();
       rendererRef.current = null;
@@ -113,7 +112,8 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   }, [applyCanvasBounds]);
 
   // Toggle global CSS hook so `.wipe` hides and redundant entrance delays flatten only while wave mode is active.
-  const waveEngaged = config.active && moving && glOk;
+  // Use the regular wipe until the program, textures and first draw are ready.
+  const waveEngaged = config.active && moving && !!svgNormalUrl;
   useEffect(() => {
     document.documentElement.classList.toggle('wave-mode-active', waveEngaged);
     if (!waveEngaged) {

@@ -8,7 +8,7 @@ const E = [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4
 const STILL_POSE = 2.4;
 
 export function Crystal({size = 62, cx = 120, cy = 120, speed = 0.36, tilt = 0.32}: {size?: number; cx?: number; cy?: number; speed?: number; tilt?: number}) {
-  const {moving} = useMotion();
+  const {moving, light} = useMotion();
   const id = useId().replace(/:/g, '');
   const faces = useRef<(SVGPathElement | null)[]>([]);
   const edges = useRef<(SVGLineElement | null)[]>([]);
@@ -41,7 +41,7 @@ export function Crystal({size = 62, cx = 120, cy = 120, speed = 0.36, tilt = 0.3
       });
     };
     draw(time.current);
-    if (!moving) return;
+    if (!moving || light) return;
     // Resume from the pose it stopped at, so switching motion back on does not jump.
     let frame = 0, last = performance.now();
     const tick = (now: number) => {
@@ -52,7 +52,7 @@ export function Crystal({size = 62, cx = 120, cy = 120, speed = 0.36, tilt = 0.3
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [moving, size, cx, cy, speed, tilt]);
+  }, [moving, light, size, cx, cy, speed, tilt]);
 
   return <svg className="crystal" viewBox="0 0 240 300" aria-hidden="true">
     <defs>

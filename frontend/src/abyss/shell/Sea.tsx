@@ -15,15 +15,21 @@ function bubbles(n: number, seed: number) {
 export const Sea = memo(function Sea() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const ocean = useRef<Ocean | null>(null);
-  const {moving} = useMotion();
+  const {moving, light} = useMotion();
   const dots = useMemo(() => bubbles(22, 11), []);
   useEffect(() => {
-    ocean.current = new Ocean(canvas.current!);
+    if (!moving || light) {
+      ocean.current?.still();
+      return;
+    }
+    // A static start should not create a WebGL context or compile shaders.
+    ocean.current ??= new Ocean(canvas.current!);
+    ocean.current.start();
     const scroll = () => ocean.current?.setDive(Math.min(0.5, scrollY / 2200));
     addEventListener('scroll', scroll, {passive: true});
-    return () => { removeEventListener('scroll', scroll); ocean.current?.destroy(); ocean.current = null; };
-  }, []);
-  useEffect(() => { moving ? ocean.current?.start() : ocean.current?.still(); }, [moving]);
+    return () => removeEventListener('scroll', scroll);
+  }, [moving, light]);
+  useEffect(() => () => { ocean.current?.destroy(); ocean.current = null; }, []);
   return <>
     <canvas id="ocean" ref={canvas} aria-hidden="true"/>
     <div className="sea-shade" aria-hidden="true"/>

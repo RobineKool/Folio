@@ -55,7 +55,12 @@ dl, dd { margin: 0; }
 
 /* ---- sea ---- */
 #ocean { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: block; }
-.no-webgl body { background: radial-gradient(ellipse at 70% -10%, #2a63e8 0, #0d2fa6 30%, #071a66 58%, #040b2e 100%) fixed; }
+.motion-light .giant span, .motion-light .mi.is-active .cur, .motion-light .donut .spin,
+.motion-light .ring-zone.is-live .ring-seg circle, .motion-light .ring-zone.is-live .rl,
+.motion-light .ring-zone.is-live .donut .lead, .motion-light .stats.is-live .stat .bar b { animation: none; }
+.motion-light .bubbles { display: none; }
+.motion-light .ring-seg circle { filter: none; }
+#ocean, .no-webgl body { background: radial-gradient(ellipse at 70% -10%, #2a63e8 0, #0d2fa6 30%, #071a66 58%, #040b2e 100%) fixed; }
 .no-webgl #ocean { display: none; }
 .sea-shade { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .bubbles { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }

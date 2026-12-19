@@ -51,7 +51,19 @@ export function Settings() {
       {code: '03 / INTERFACE', label: '当前界面', value: '新界面', foot: '随时切换经典界面'},
     ]}/>
     <section className="psec" id="settings-backup"><SectionHead tag="BACKUP" title="备份与恢复"/><BackupPanels/></section>
-    <section className="psec" id="settings-interface"><SectionHead tag="INTERFACE" title="界面"/><div className="pnl set-pnl"><div className="set-row"><span className="set-label"><b>界面风格</b><small>切换只改变界面，继续使用同一份持仓与设置。</small></span><div className="ui-opts"><button className="ui-opt is-on" aria-pressed="true"><span className="mini mini-reload" aria-hidden="true"><i/><i/><i/><i/></span><b>新界面</b><small>当前使用</small></button><button className="ui-opt" aria-pressed="false" onClick={() => setOpen('classic')}><span className="mini mini-classic" aria-hidden="true"><i/><i/><i/><i/></span><b>经典界面</b><small>切换并记住选择</small></button></div></div><div className="set-row"><span className="set-label"><b>动态视觉</b><small>{motion.reduced ? '系统已开启减少动画，此处跟随系统保持静止。' : '深海背景、数字与转场动画。偏好与经典界面共用。'}</small></span><button className="tgl" role="switch" aria-label="设置动态视觉" aria-checked={motion.moving} onClick={motion.toggle}><i/>{motion.moving ? '已开启' : '已关闭'}</button></div><InterfaceWaveSettings visible={page === 'settings'}/></div></section>
+    <section className="psec" id="settings-interface"><SectionHead tag="INTERFACE" title="界面"/><div className="pnl set-pnl"><div className="set-row"><span className="set-label"><b>界面风格</b><small>切换只改变界面，继续使用同一份持仓与设置。</small></span><div className="ui-opts"><button className="ui-opt is-on" aria-pressed="true"><span className="mini mini-reload" aria-hidden="true"><i/><i/><i/><i/></span><b>新界面</b><small>当前使用</small></button><button className="ui-opt" aria-pressed="false" onClick={() => setOpen('classic')}><span className="mini mini-classic" aria-hidden="true"><i/><i/><i/><i/></span><b>经典界面</b><small>切换并记住选择</small></button></div></div><div className="set-row"><span className="set-label"><b>动态视觉</b><small>{motion.reduced ? '系统已开启减少动画，此处跟随系统保持静止。' : '深海背景、数字与转场动画。偏好与经典界面共用。'}</small></span><button className="tgl" role="switch" aria-label="设置动态视觉" aria-checked={motion.moving} onClick={motion.toggle}><i/>{motion.moving ? '已开启' : '已关闭'}</button></div>
+      <div className="set-row">
+        <span className="set-label"><b>动效模式</b><small aria-live="polite">
+          {!motion.moving ? '动态视觉已暂停，恢复后使用所选模式。' :
+            motion.preference === 'auto' ? `已按设备配置自动选择${motion.light ? '精简' : '完整'}动效。` : ''}
+          精简模式下海面和水晶保持静止，金额直接显示，保留按钮反馈和页面转场。
+        </small></span>
+        <div className="seg" role="group" aria-label="动效模式">
+          {([['auto', '自动'], ['full', '完整'], ['light', '精简']] as const).map(([id, label]) =>
+            <button type="button" key={id} aria-pressed={motion.preference === id} onClick={() => motion.choose(id)}>{label}</button>)}
+        </div>
+      </div>
+      <InterfaceWaveSettings visible={page === 'settings'}/></div></section>
     <section className="psec" id="settings-connections"><SectionHead tag="CONNECTIONS" title="连接设置"/><ErrorNotice message={error} retry={() => void reload()}/><div className="conn-grid">
       <article className="pnl conn"><h3><Icon name="file"/>投资资料邮箱</h3><p>邮件连接共用收件邮箱和登录授权；附件密码、筛选规则与计划在各账户向导管理。</p><dl className="kv"><div><dt>收件邮箱</dt><dd>{connection?.mail_connection?.username || '尚未设置'}</dd></div><div><dt>登录授权</dt><dd className={mailSaved ? 'ok' : ''}>{connection ? mailSaved ? '授权已保存' : '待配置' : '读取中…'}</dd></div></dl><button className="btn btn-ghost btn-sm" disabled={!connection} onClick={() => setOpen('mail')}>管理共用邮箱 ›</button></article>
       <article className="pnl conn"><h3><Icon name="layers"/>网络与代理</h3><p>API 适配包与免费行情共用网络路径；邮箱使用自身连接设置。</p><dl className="kv"><div><dt>当前路径</dt><dd>{connection?.binance_network?.error || connection?.binance_network?.route || '读取中…'}</dd></div></dl><button className="btn btn-ghost btn-sm" disabled={!connection} onClick={() => setOpen('network')}>设置网络 ›</button></article>

@@ -28,13 +28,18 @@ export function App() {
 /** Visited pages stay mounted (hidden), so filters survive a trip to another page; re-entry replays the entrance. */
 function Frame({active, visits, quick, label, children}: {active: boolean; visits: number; quick: boolean; label: string; children: ReactNode}) {
   const ref = useRef<HTMLElement>(null);
+  const entered = useRef(-1);
+  const {moving, light} = useMotion();
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !active) return;
     el.classList.remove('is-entering');
+    if (entered.current === visits) return;
+    entered.current = visits;
+    if (light || !moving) return;
     void el.offsetWidth;
     el.classList.add('is-entering');
-  }, [active, visits]);
+  }, [active, visits, moving, light]);
   return <section ref={ref} className={'page' + (label !== '资产总览' ? ' ipage' : '') + (active ? ' is-current' : '') + (quick ? ' is-quick' : '')} hidden={!active} aria-label={label}>{children}</section>;
 }
 
@@ -43,7 +48,8 @@ const LABEL: Record<Page, string> = {overview: '资产总览', analysis: '盈亏
 function Shell() {
   const {state, bootError, error, instanceLabel, names} = useFolio();
   const {page, visits} = useNav();
-  const {moving} = useMotion();
+  const {moving, light} = useMotion();
+  const [intro] = useState(moving && !light);
   const [seen, setSeen] = useState<Page[]>([page]);
   const [waveActive, setWaveActive] = useState<boolean>(() => loadWaveConfig().active);
   const wipe = useRef<HTMLDivElement>(null);
@@ -66,7 +72,7 @@ function Shell() {
   const today = quoted && new Date(quoted).toDateString() === new Date().toDateString();
   const quotesAt = quoted ? (today ? clock(new Date(quoted)) : stamp(quoted)) : null;
   const render = (p: Page) => (p === 'overview' ? <Overview/> : p === 'analysis' ? <Analysis/> : p === 'collection' ? <Collection/> : p === 'sync' ? <Sync/> : p === 'adapters' ? <Adapters/> : <Settings/>);
-  return <div className="abyss is-intro">
+  return <div className={'abyss' + (intro ? ' is-intro' : '') + (light ? ' motion-light' : '')}>
     <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>跳转到主要内容</a>
     {instanceLabel && <div className="instance-label" role="status">{instanceLabel}</div>}
     <Sea/>
