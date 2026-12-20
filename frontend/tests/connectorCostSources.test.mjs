@@ -20,7 +20,7 @@ test('legacy cost archive keeps amounts and evidence without execution or confir
    {asset:'BBB',trades:1,rewards:'0',quantity:'3',reconstructed_quantity:'3',candidate_cost:'100',applied:true,applied_cost:'90',reason:'Saved basis'}],
   flows:[{id:'flow',kind:'buy',time:1760000000000,asset:'AAA',quantity:'2',amount:'80',fee:'1',fee_asset:'USDT'}]};
  const original=structuredClone(report),html=renderToStaticMarkup(createElement(LegacyCostReport,{report}));
- assert.match(html,/旧版币安流水记录（只读）/);assert.match(html,/历史候选（未应用）/);assert.match(html,/历史已确认基线/);
+ assert.match(html,/旧版流水记录（只读）/);assert.match(html,/历史候选（未应用）/);assert.match(html,/历史已确认基线/);
  assert.match(html,/80\.00/);assert.match(html,/90\.00/);assert.match(html,/Synthetic evidence/);assert.match(html,/1\.00000000 USDT/);
  assert.doesNotMatch(html,/<button|<input|核对并应用|补录合并成本|同步并核对币安成本/);
  assert.deepEqual(report,original);
@@ -41,7 +41,7 @@ test('cost entry points follow declared methods and reuse only their own connect
  const sources=costSources({installed:[adapter]},connections,[{id:'a',name:'Synthetic account'}]);
  assert.equal(sources.length,1);assert.equal(sources[0].method,'history');
  assert.deepEqual(sources[0].connections.map(c=>c.id),['pool']);assert.equal(sources[0].connections[0].account_name,'Synthetic account');
- assert.deepEqual(sources[0].scopes,['现货钱包','资金钱包（非股票）','Simple Earn']);
+ assert.deepEqual(sources[0].scopes,['现货钱包','资金钱包（非股票）','理财 · Simple Earn']);
 });
 
 test('disabled, missing, uninstalled and legacy packages cannot launch cost execution',()=>{
@@ -55,7 +55,7 @@ test('disabled, missing, uninstalled and legacy packages cannot launch cost exec
 
 test('new wizard hides deferred API methods while a retained method remains discoverable',()=>{
  assert.equal(startingMethod(manifest,'costs'),'api');
- assert.deepEqual(defaultScopes(manifest.methods[startingMethod(manifest,'costs')]),['spot','funding','earn']);
+ assert.deepEqual(defaultScopes(manifest.methods[startingMethod(manifest,'costs')]),['spot','funding','earn','stocks']);
  assert.deepEqual(offeredMethods(manifest).map(([id])=>id),['api']);
  assert.deepEqual(offeredMethods(manifest,'stock_history').map(([id])=>id),['api','stock_history']);
  assert.equal(startingMethod(manifest),'api');assert.equal(startingMethod(manifest,'removed-method'),'api');

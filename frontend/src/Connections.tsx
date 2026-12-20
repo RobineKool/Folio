@@ -5,7 +5,7 @@ import {SoftwareUpdate} from './SoftwareUpdate';
 import {MailboxConnection} from './MailboxConnection';
 import {SecretCredentialField} from './SecretCredentialField';
 import {MicrosoftConnect} from './MicrosoftConnect';
-import {BinanceNetwork} from './BinanceNetwork';
+import {ApiNetwork} from './ApiNetwork';
 import {MarketBar} from './PortfolioTools';
 import {FileDropZone} from './FileDropZone';
 import {ImportHistory} from './ImportHistory';
@@ -148,7 +148,7 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
         <div className="connection-settings-grid">
           {adapterData.catalog.installed.some((p:any)=>p.enabled&&!p.missing&&p.manifest.protocol_version===3&&Object.values(p.manifest.methods||{}).some((m:any)=>m.kind==='mail'))&&<SettingCard icon={Mail} title="投资资料邮箱" status={data?(mailCredential?'授权已保存':'待配置授权'):'读取中…'} description="邮件连接共用收件邮箱和登录授权；附件密码、筛选规则及计划在各账户向导中设置。" action="管理共用邮箱" onClick={()=>setDialog('mail')} disabled={!data}><small>{data?.mail_connection?.username||'尚未设置投资收件邮箱'}</small></SettingCard>}
           <SettingCard icon={Link2} title="平台账户与连接" description="安装新版适配包后，选择账户、方式与范围，完成授权和首次核对。" action="管理平台与适配包" onClick={onAdapters}/>
-          <SettingCard icon={Globe2} title="网络与代理" status={data?.binance_network?.error?'需检查':undefined} description="API 适配包和行情查询共用；邮箱使用自身的连接设置。" action="设置网络" onClick={()=>setDialog('network')} disabled={!data}><small>{data?.binance_network?.error||data?.binance_network?.route||'正在读取网络路径…'}</small></SettingCard>
+          <SettingCard icon={Globe2} title="网络与代理" status={data?.api_network?.error?'需检查':undefined} description="API 适配包和行情查询共用；邮箱使用自身的连接设置。" action="设置网络" onClick={()=>setDialog('network')} disabled={!data}><small>{data?.api_network?.error||data?.api_network?.route||'正在读取网络路径…'}</small></SettingCard>
         </div>
         <section className="connection-runtime"><div><h3><Clock3 size={18}/>后台自动运行</h3><p>登录 Windows 后启动持仓簿后台。错过计划是否补跑，由每项任务的设置决定。</p></div><label className="checkbox"><input type="checkbox" checked={data?.autostart||false} disabled={!data||startupBusy} onChange={event=>void autostart(event.target.checked)}/>登录 Windows 时后台启动</label></section>
         <SoftwareUpdate api={api} classic/>
@@ -160,8 +160,10 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
         <BackupPanel api={api} csrfToken={csrfToken} notify={notify} refresh={refresh}/>
         <section className="panel connection-guides"><div className="section-head"><div><h2>设置与使用指南</h2><p>按需展开，查看配置步骤和同步范围。</p></div><CircleHelp size={20}/></div>
           <details><summary>首次使用：按什么顺序配置？</summary><ol><li>先在“平台与适配包”安装并启用对应的平台。</li><li>点击“配置账户”，依次完成账户、方式与范围、凭证和首次持仓核对。</li><li>确认保存后，在向导最后一步设置可选计划并完成配置。</li><li>后续在“同步任务”的本平台分组中管理；在“账户管理”查看最近成功同步时间。</li></ol><button className="text-button" onClick={onAdapters}>前往平台与适配包 <ArrowUpRight size={14}/></button></details>
-          <details><summary>QQ 邮箱：如何设置自动转发？</summary><ol><li>在 QQ 邮箱网页版“设置 → 收信规则”创建过滤规则。</li><li>为盈立和理财通分别建规则，同时匹配各自发件人与主题，转发到独立的投资邮箱。理财通原始发件人为 Licaitong_kf@tencent.com，主题为“腾讯理财通持有明细证明”。</li><li>把规则放在会提前匹配的其他规则之前，保留主邮箱原信。</li><li>在投资邮箱确认自动转发的 PDF 完整，并以转发后实际 From 地址填写筛选。理财通仍需在微信端申请并发送新的资产证明。</li></ol></details>
-          <details><summary>各平台可以同步哪些数据？</summary><p>以已安装适配包声明的方式、范围及兼容说明为准。盈立：美股与碎股、独立美元现金桌面读取，以及完整日结单 PDF / 邮件。币安：现货、资金钱包、Simple Earn，支持读取资金钱包美股，既有高级连接可依据基线和成交重建股数。Bybit：所选且受支持的资金、统一交易现货、理财与非 LST 质押范围。各方式均需先核对账户和完整持仓。</p><p>理财通支持资产证明 PDF / 邮件；网页扫码仍在开发验收，当前只能手动。官网已登录后空白时不能确认空仓，可使用完整原始资产证明。普通手动 / CSV 录入无需适配包。</p><p>来源未提供的份额、净值或成本保持未知。自动成本另需完整证据和连续性核对，不能把同步成功当作成本已确认。</p></details>
+          <details><summary>QQ 邮箱：如何设置自动转发？</summary><ol><li>在 QQ 邮箱网页版“设置 → 收信规则”创建过滤规则。</li><li>按各连接指定的发件人和主题分别建立规则，转发到独立的投资邮箱。</li><li>把规则放在会提前匹配的其他规则之前，保留主邮箱原信。</li><li>在投资邮箱确认自动转发的 PDF 完整，并以转发后实际 From 地址填写筛选。需要新证明时，请先在来源平台申请。</li></ol></details>
+          <details><summary>各平台可以同步哪些数据？</summary><p>打开「平台与适配包」可核对每种方式的授权范围与兼容说明。首次同步请先核对账户和完整持仓。</p>
+           {adapterData.catalog.installed.filter((a:any)=>a.enabled&&!a.missing&&!a.uninstalled&&a.manifest?.protocol_version===3).map((a:any)=><p key={a.id}><b>{a.manifest.name}</b> · {Object.values(a.manifest.scopes||{}).map((s:any)=>s.label).join('、')}</p>)}
+           <p>普通手动 / CSV 录入无需适配包。</p><p>来源未提供的份额、净值或成本保持未知。自动成本另需完整证据和连续性核对，不能把同步成功当作成本已确认。</p></details>
           <details><summary>同步成功了，为什么持仓日期没有变化？</summary><p>同步成功代表本次检查完成。未收到新结单或资产证明时，持仓日期不会前进。更新行情只更新价格，不会更新份额；发生交易或申赎后，请同步或导入新的持仓记录。</p></details>
           <details><summary>关闭浏览器后还会自动同步吗？</summary><p>本机后台运行时会继续按计划同步；电脑关机、休眠或退出后台时暂停。恢复运行后是否补跑一次，由每项任务中的“错过的计划补跑一次”决定。</p></details>
         </section>
@@ -172,7 +174,7 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
     {selected?.adapterConnection?.protocol_version===3&&<AccountWizard adapter={adapterData.catalog.installed.find((p:any)=>p.id===selected.adapterId)} initialAccount={selected.adapterConnection.account_id} initialConnection={selected.adapterConnection.id} initialStep={4} api={api} onChange={changed} onCompleted={notify} onClose={()=>setSelected(null)}/>}
     {editing&&adapterData.catalog.installed.find((p:any)=>p.id===editing.adapterId&&p.enabled&&!p.missing)&&<AccountWizard adapter={adapterData.catalog.installed.find((p:any)=>p.id===editing.adapterId)} initialAccount={editing.adapterConnection.account_id} initialConnection={editing.adapterConnection.id} initialStep={editing.initialStep} api={api} onChange={changed} onCompleted={notify} onClose={()=>setEditing(null)}/>}
     {dialog==='mail'&&data&&<MailboxModal data={data} api={api} onChange={changed} notify={notify} onClose={()=>setDialog(null)}/>}
-    {dialog==='network'&&<Modal title="网络与代理" onClose={()=>setDialog(null)} className="connection-modal"><div className="modal-body"><BinanceNetwork status={data?.binance_network} api={api} onChange={changed}/></div><div className="modal-actions"><button className="secondary" onClick={()=>setDialog(null)}>关闭</button></div></Modal>}
+    {dialog==='network'&&<Modal title="网络与代理" onClose={()=>setDialog(null)} className="connection-modal"><div className="modal-body"><ApiNetwork status={data?.api_network} api={api} onChange={changed}/></div><div className="modal-actions"><button className="secondary" onClick={()=>setDialog(null)}>关闭</button></div></Modal>}
   </div>;
 }
 

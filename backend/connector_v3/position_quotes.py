@@ -9,6 +9,7 @@ from decimal import Decimal,localcontext
 
 from pydantic import Field,model_validator
 
+from ..network import api_settings
 from ..adapters.package import canonical,digest
 from .schema import Strict,Name,CandidateHolding,money_string
 from .errors import ConnectorError
@@ -69,7 +70,7 @@ def enrich(vault,package,manifest,connection,result,output,previous,*,cancel):
     value=HttpPortfolioProof.model_validate(proof)
     prior=getattr(previous,'http',None)
     if prior is None:raise ConnectorError('AUTHORIZATION')
-    broker=HttpBroker(load(vault,package,manifest,connection),vault.get('settings','binance_network',{}))
+    broker=HttpBroker(load(vault,package,manifest,connection),api_settings(vault))
     broker.calls=prior.calls;broker.last_call=prior.last_call
     observed=sum(len(canonical(r['data'])) for r in output.receipts.values())
     try:

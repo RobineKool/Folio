@@ -158,6 +158,8 @@ def run(package, authorization, context, broker, *, host_version=APP_VERSION,
     try:
         manifest,files = package.contents()
         config = authorization.check(package,context)
+        from .observation import observation_policy, guest_observation
+        policy = observation_policy(manifest.methods[context.method], context.scopes)
         available = {'workflow.v1',*broker.capabilities}
         if version(host_version) < version(manifest.min_app) or set(manifest.required_host_capabilities)-available:
             raise ConnectorError('COMPATIBILITY')
@@ -240,7 +242,8 @@ def run(package, authorization, context, broker, *, host_version=APP_VERSION,
                 # Host-only elapsed-clock evidence, never provided by the guest
                 # or inferred from a wall clock that may be adjusted mid-run.
                 receipts[ref]['monotonic_ms']=int(time.monotonic()*1000)
-            event = {'kind':'observation','receipt':ref,'data':observation.data}
+            event = {'kind':'observation','receipt':ref,
+                     'data':guest_observation(policy, request.operation, observation.data)}
             if 'workflow.observation_time.v1' in manifest.required_host_capabilities:event['observed_at']=receipts[ref]['at']
         raise ConnectorError('LIMIT')
     except ConnectorError:

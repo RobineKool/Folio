@@ -14,7 +14,7 @@ export function Receipts({rows}: {rows: Row[]}) {
       <tbody>{receipts.map((h) => <tr key={h.id}>
         <td><strong>{h.symbol}</strong><small>{h.account}</small></td>
         <td className="num">{h.quantity}</td>
-        <td><strong>{h.receipt_match!.symbol}</strong><small>{h.receipt_match!.provider || '币安'} · {h.receipt_match!.label || 'Simple Earn 活期'}</small></td>
+        <td><strong>{h.receipt_match!.symbol}</strong><small>{h.receipt_match!.provider || '来源账户'} · {h.receipt_match!.label || '对应资产'}</small></td>
         <td className="num">{h.receipt_match!.flexible_quantity} {h.receipt_match!.symbol}</td>
         <td><span>{h.receipt_match!.source_label || '现货'}：{when(h.as_of)}</span><small>对应资产：{when(h.receipt_match!.as_of)}</small><small>允许相差 {((h.receipt_match!.max_age_seconds ?? 86400) / 3600).toLocaleString('zh-CN')} 小时</small></td>
         <td><span className="ledger-ok">已排除重复统计</span></td>

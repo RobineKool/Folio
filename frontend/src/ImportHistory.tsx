@@ -1,17 +1,17 @@
+import {historicalPartitions,type HistoricalConnection} from './legacySources.ts';
 import {useEffect, useState} from 'react';
 import {Database, LoaderCircle, RefreshCw, Trash2, Undo2} from 'lucide-react';
 import {Modal} from './Modal';
 
 type Api = (path:string, body?:unknown, method?:string)=>Promise<any>;
-export type RemovalTarget = {snapshot_id?:string; desktop?:boolean; builtin?:'binance'|'licaitong_web'|'usmart_desktop_cash'; connection_id?:string; adapter_id?:string};
+export type RemovalTarget = {snapshot_id?:string; desktop?:boolean; builtin?:HistoricalConnection; connection_id?:string; adapter_id?:string};
 type ConnectionGroup = {target:RemovalTarget; name:string; count:number; accounts:string[]; connected:boolean};
-type ImportRow = {id:string; source:string; account:string; account_id:string; partition_id?:string; method:string; as_of:string; fetched_at:string; holding_count:number; current:boolean; desktop:boolean};
+type ImportRow = {id:string; source:string; account:string; account_id:string; partition_id?:string; partition_label?:string; method:string; as_of:string; fetched_at:string; holding_count:number; current:boolean; desktop:boolean};
 type Plan = {revision:string; count:number; holding_count:number; accounts:string[]; selected?:ImportRow[]; remaining:ImportRow[]; desktop:boolean; disconnect?:boolean; connection_name?:string; connection_notes?:string[]; observation_count:number; paused_jobs:string[];adapter_cleanup?:boolean;account_count?:number;connection_count?:number};
 const date = (s:string)=>new Date(s).toLocaleString('zh-CN',{hour12:false});
-const methods:Record<string,string> = {desktop:'盈立 SG 桌面',web:'理财通网页',api:'API 同步',reconstructed:'API 流水推算',statement:'结单',certificate:'资产证明',pdf:'PDF',csv:'CSV',manual:'手动导入',adapter:'适配包'};
+const methods:Record<string,string> = {desktop:'桌面同步',web:'网页同步',connector:'适配包同步',api:'API 同步',reconstructed:'API 流水推算',statement:'结单',certificate:'资产证明',pdf:'PDF',csv:'CSV',manual:'手动导入',adapter:'适配包'};
 const method = (row:ImportRow)=>methods[row.method]||row.method;
-const partitions:Record<string,string> = {fund:'资金账户',unified:'统一交易账户',earn_flexible:'活期理财',earn_onchain:'链上质押',desktop_us_stocks:'旧版桌面读取',desktop_us_equities:'桌面美股',desktop_usd_cash:'桌面美元现金'};
-const partition = (row:ImportRow)=>row.partition_id&&row.partition_id!=='holdings'?' · '+(partitions[row.partition_id]||row.partition_id):'';
+const partition = (row:ImportRow)=>row.partition_id&&row.partition_id!=='holdings'?' · '+(row.partition_label||historicalPartitions[row.partition_id]||row.partition_id):'';
 
 export function RemovalSummary({plan}:{plan:Plan}) {
   return <div className="import-removal-summary">

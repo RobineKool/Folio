@@ -1,6 +1,6 @@
 import {syncDataScopes} from './syncData.ts';
 export type AdapterApi=(path:string,body?:unknown,method?:string)=>Promise<any>;
-export const platformForAdapter=(id:string)=>['org.folio.binance','org.folio.usmart','org.folio.licaitong'].includes(id)?id.slice(10):id;
+export {historicalPlatformId as platformForAdapter} from './legacySources.ts';
 export function connectionDisplayName(c:any,manifest:any,account:any){
  const v3=c.protocol_version===3;
  const method=v3?manifest?.methods?.[c.method]?.label||c.method:c.kind==='api'?'API':'邮件';

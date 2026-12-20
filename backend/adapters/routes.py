@@ -158,7 +158,7 @@ def adapter_router(engine):
         from datetime import datetime
         from ..portfolio import latest_snapshots
         from ..connector_v3.coverage import account_scope
-        from ..connector_v3.partitions import display_labels
+        from ..connector_v3.partitions import display_labels, account_partition_names
         snapshots = latest_snapshots(vault)
         history = vault.all('snapshot')
         current_connections = vault.all('connector_connection')
@@ -181,6 +181,7 @@ def adapter_router(engine):
             successes = [vault.get('connector_job',key,{}).get('last_success') or vault.get('adapter_job', key, {}).get('last_success') or vault.get('job', key, {}).get('last_success') for key in ids]
             result.append({**account, 'has_imports': bool(imported),
                 'platform_name':platforms.get(account['platform_id'],account['platform_id']),
+                'partition_names':account_partition_names(packages.get(account['platform_id'],{})),
                 'partition_labels':display_labels(packages.get(account['platform_id'],{}),account['id'],account['partitions'],
                     [c for c in current_connections if c.get('adapter_id')==account['platform_id']]),
                 'last_synced_at': latest(successes), 'last_import_at': latest(s.get('fetched_at') for s in imported)})

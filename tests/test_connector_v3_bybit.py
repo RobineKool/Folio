@@ -353,3 +353,28 @@ def test_migration_failure_rolls_back_and_preserves_legacy_archive(installed,api
     assert all(v.all(kind)==rows for kind,rows in before.items())
     assert not v.all('connector_connection')
     assert LegacyAdapterMetadata(v).export(IDENT)['digest']==v.get('adapter',IDENT)['active']
+
+
+def test_absence_checks_keep_position_symbols_out_of_guest_and_block_nonzero(installed, api, monkeypatch):
+    from backend.connector_v3 import runtime
+    service,_,_,raw = installed
+    install(service, raw)
+    connection = configure(service, ['unified'])
+    values, calls = api
+    position = {'symbol':'PRIVATE_PROOF_ONLY', 'size':'0'}
+    values['positions_option']['result'].update(list=[position])
+    original = runtime.execute_step
+    def traced(content, payload, **options):
+        assert 'PRIVATE_PROOF_ONLY' not in str(payload)
+        return original(content, payload, **options)
+    monkeypatch.setattr(runtime, 'execute_step', traced)
+    ui = service._ui_manifest(service.load(IDENT).contents()[0])
+    checks = ui['methods']['api']['absence_checks']
+    assert 'positions_option' in checks['unified'] and not checks['fund']
+    service.commit(service.preview(connection)['preview_id'])
+    assert 'positions_option' in calls
+    previous = service.vault.all('current')
+    position['size'] = '1'
+    with pytest.raises(ConnectorError, match='EVIDENCE'):
+        service.preview(connection)
+    assert service.vault.all('current') == previous

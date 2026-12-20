@@ -4,13 +4,13 @@ import {createServer} from 'vite';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
-let server, AdapterPermissionTable, Adapters, ImportBatches, PolicyDetails, LegacyPolicyArchive, ScopeBindings, AdapterUpdateControl, BinanceNetwork, ConnectionScopes, resolveScopeMap, ImportSource, PlatformManager, fileSelectionError, localDataText;
+let server, AdapterPermissionTable, Adapters, ImportBatches, PolicyDetails, LegacyPolicyArchive, ScopeBindings, AdapterUpdateControl, ApiNetwork, ConnectionScopes, resolveScopeMap, ImportSource, PlatformManager, fileSelectionError, localDataText;
 before(async()=>{
  server=await createServer({server:{middlewareMode:true,watch:null,hmr:false,ws:false},optimizeDeps:{noDiscovery:true,entries:[]},appType:'custom'});
  ({AdapterPermissionTable,Adapters,AdapterUpdateControl}=await server.ssrLoadModule('/src/Adapters.tsx'));
  ({PolicyDetails,LegacyPolicyArchive}=await server.ssrLoadModule('/src/LegacyPolicyArchive.tsx'));
  ({ImportBatches,ScopeBindings,ConnectionScopes,resolveScopeMap}=await server.ssrLoadModule('/tests/fixtures/LegacyAdapterV2.tsx'));
- ({BinanceNetwork}=await server.ssrLoadModule('/src/BinanceNetwork.tsx'));
+ ({ApiNetwork}=await server.ssrLoadModule('/src/ApiNetwork.tsx'));
  ({ImportSource}=await server.ssrLoadModule('/src/ImportSource.tsx'));
  ({PlatformManager,localDataText}=await server.ssrLoadModule('/src/PlatformManager.tsx'));
  ({fileSelectionError}=await server.ssrLoadModule('/src/FileDropZone.tsx'));
@@ -97,8 +97,8 @@ test('update controls explain local scope and disable packages without an update
 });
 
 test('shared network settings disclose proxy route and DNS recipient without requiring Binance',()=>{
- const html=renderToStaticMarkup(createElement(BinanceNetwork,{api:async()=>{},onChange:()=>{},status:{mode:'system',proxy_url:'',route:'http://127.0.0.1:10808',error:''}}));
- assert.match(html,/API 与行情网络连接/);assert.match(html,/Bybit/);assert.match(html,/127\.0\.0\.1:10808/);
+ const html=renderToStaticMarkup(createElement(ApiNetwork,{api:async()=>{},onChange:()=>{},status:{mode:'system',proxy_url:'',route:'http://127.0.0.1:10808',error:''}}));
+ assert.match(html,/API 与行情网络连接/);assert.match(html,/API 适配包和公开行情/);assert.doesNotMatch(html,/Bybit|币安/);assert.match(html,/127\.0\.0\.1:10808/);
  assert.match(html,/Cloudflare（1\.1\.1\.1）/);assert.match(html,/仅发送域名，不发送密钥、请求路径或持仓/);
  assert.match(html,/仍校验公网 IP 和服务证书/);
 });

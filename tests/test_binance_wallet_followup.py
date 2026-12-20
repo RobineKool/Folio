@@ -127,3 +127,68 @@ def test_public_consent_then_prices_and_measured_risk_without_reimport_or_api_cr
         assert pending(vault)['items']==[] and vault.all('snapshot')==original
         with pytest.raises(ValueError):approve(vault,ApprovalBody(revision=p['revision'],selected=[p['items'][0]['id']]))
     finally:vault.db.close()
+
+
+def test_wallet_overview_uses_actual_balances_and_exact_ldu_exception(installed,api):
+    values,_=api
+    values['spot']['balances']=[
+        {'asset':'LDU','free':'9','locked':'0'}, {'asset':'LDO','free':'2','locked':'0'},
+        {'asset':'LDUSDC','free':'13','locked':'0'}, {'asset':'USDC','free':'0.11111111','locked':'0.00000001'}]
+    values['flexible']={'rows':[
+        {'asset':'U','productId':'U001','totalAmount':'10.5','cumulativeTotalRewards':'1'},
+        {'asset':'USDC','productId':'USDC001','totalAmount':'14.00000001','cumulativeTotalRewards':'1'}],'total':2}
+    values['locked']={'rows':[],'total':0}
+    values['stock_quote']={'symbol':'AAPL','bidPrice':'100','askPrice':'102'}
+    service,c=connect(installed,['spot','funding','earn','stocks'])
+    service.commit(service.preview(c)['preview_id'])
+    state=dashboard(service.vault)
+    rows=state['holdings']
+    assert {h['symbol'] for h in rows if h.get('hidden_by_default')}=={'LDU','LDUSDC'}
+    assert {h['symbol'] for h in rows if h.get('partition_name')=='理财'}=={'U','USDC'}
+    assert {h['symbol'] for h in rows if h.get('partition_name')=='资金'}=={'AAPL','USDC'}
+    assert {h['symbol'] for h in rows if h.get('partition_name')=='现货'}=={'LDO','USDC'}
+    totals=[h['partition_total'] for h in rows if 'partition_total' in h]
+    assert len(totals)==1 and totals[0]['quantity']=='30.11111113'
+    assert totals[0]['cost'] is None and totals[0]['unrealized'] is None
+    assert Decimal(state['gross'])==Decimal('30.3')
+    assert len(totals[0]['partition_members'])==3
+    assert next(h for h in rows if h['symbol']=='U')['category']=='stablecoin'
+    assert next(h for h in rows if h['symbol']=='LDU')['receipt_match']['flexible_quantity']=='10.5'
+    assert not any('partition_total' in h for s in service.vault.all('snapshot') for h in s['holdings'])
+
+
+def test_partition_totals_do_not_mix_identities():
+    from backend.portfolio_partitions import annotate
+    rows=[dict(id=ident,account_id='same',snapshot_id=ident,quantity='1',excluded=False,
+               hidden_by_default=False,instrument_id='crypto:USDC',currency='USD') for ident in ('a','b')]
+    snapshots=[dict(id=ident,account_id='same',platform_id='org.folio.binance',method='connector',
+                    summary=dict(kind='quantity',account_fingerprint=ident,identity_kind='stable',identity_namespace='uid',
+                                 connector_scope=scope)) for ident,scope in [('a','spot'),('b','earn')]]
+    annotate(rows,snapshots,'USD',{})
+    assert not any('partition_total' in row for row in rows)
+
+
+@pytest.mark.parametrize('scopes,visible', [
+    (['stocks'], {'EQ_AAPL'}), (['funding'], {'USDC'}),
+    (['funding','stocks'], {'USDC','EQ_AAPL'}),
+])
+def test_shared_inventory_is_redacted_before_the_actual_guest_step(installed, api, monkeypatch, scopes, visible):
+    from backend.connector_v3 import runtime
+    values, calls = api
+    values['stock_quote'] = {'symbol':'AAPL','bidPrice':'100','askPrice':'102'}
+    original = runtime.execute_step
+    seen = []
+    def traced(content, payload, **options):
+        data = payload['event'].get('data', {})
+        rows = data.get('response', {}).get('items')
+        if rows is not None:
+            seen.append({row['asset'] for row in rows})
+            assert set(data) == {'response'}
+        return original(content, payload, **options)
+    monkeypatch.setattr(runtime, 'execute_step', traced)
+    service, connection = connect(installed, scopes)
+    service.commit(service.preview(connection)['preview_id'])
+    assert seen == [visible,visible]
+    assert sum(name=='funding' for name,_ in calls) == 2
+    assert all(row['partition_name']=='资金' for row in dashboard(service.vault)['holdings'])
+    assert len({row['partition_key'] for row in dashboard(service.vault)['holdings']})==1

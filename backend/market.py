@@ -18,7 +18,7 @@ import httpx
 from pydantic import BaseModel, Field, model_validator
 from .instruments import identify, apply_quote_approval
 from .models import Schedule, now
-from .network import resolve_proxy
+from .network import api_settings, resolve_proxy
 from .risk import measure_risk
 from .scheduler import next_run
 
@@ -192,7 +192,7 @@ def proxy_quote(fund, reference, fx_rows, symbol):
 class Providers:
     def __init__(self, vault, settings, client=None):
         self.vault, self.settings = vault, settings
-        self.client = client or httpx.Client(proxy=resolve_proxy(vault.get('settings', 'binance_network', {})),
+        self.client = client or httpx.Client(proxy=resolve_proxy(api_settings(vault)),
                                               timeout=12, trust_env=False, follow_redirects=False)
         self.cache, self.cache_lock = {}, threading.RLock()
         self.deadline = time.monotonic() + 180

@@ -195,7 +195,13 @@ class ConnectorService:
             if retired_method(manifest.id,key):
                 del value['methods'][key]
             else:
-                value['methods'][key]['sync_data']=method_summary(manifest,method)
+                ui = value['methods'][key]
+                ui['sync_data'] = method_summary(manifest,method)
+                if (method.proof or {}).get('kind') == 'http_portfolio':
+                    from .observation import observation_policy
+                    # Display-only, never used to construct or authorize operations.
+                    ui['absence_checks'] = {scope: [name for name, (_, sources) in
+                        observation_policy(method, [scope]).items() if not sources] for scope in method.scopes}
         return {**value,'capabilities':list(dict.fromkeys(m.kind for m in manifest.methods.values()))}
 
     def install(self,token,accepted_digest,permissions,renew_trust=False,migrate_legacy=False):

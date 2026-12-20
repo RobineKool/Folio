@@ -11,7 +11,15 @@ export function ConnectorPermissions({manifest,method,config,scopes}:{manifest:a
  const desktop=ids.filter(id=>manifest.operations[id].capability.startsWith('desktop.'));
  const targets=[...new Set(desktop.map(id=>JSON.stringify(manifest.operations[id].spec.target)))];
  const browsers=Object.entries(manifest.methods).filter(([id,definition]:[string,any])=>(!method||id===method)&&definition.browser);
- return <div className="connector-permissions">{ids.filter(id=>!desktop.includes(id)&&!manifest.operations[id].capability.startsWith('browser.')).map(id=>{const op=manifest.operations[id],s=op.spec,keyNames=op.capability==='http.request'&&[...Object.values(s.fields||{}),...Object.values(s.rows||{}).flatMap((row:any)=>Object.values(row.fields||{}))].some((field:any)=>field.kind==='keys');return <section className="notice" key={id}><div><strong>{op.purpose}</strong>
+ const checks=(scopes||selected?.scopes||[]).filter((scope:string)=>selected?.absence_checks?.[scope]?.length);
+ return <div className="connector-permissions">
+ {checks.map((scope:string)=><section className="notice" key={'check-'+scope}><div>
+   <strong>{manifest.scopes[scope].label} · 额外核验</strong>
+   <p>{manifest.scopes[scope].description}</p>
+   <p>Folio 会在本机核验额外持仓是否为零，核验失败会停止同步。适配包不会收到这些持仓的代码或数量。</p>
+   <details><summary>查看核验请求</summary>{selected.absence_checks[scope].map((id:string)=><p key={id}>{manifest.operations[id].purpose}</p>)}</details>
+ </div></section>)}
+ {ids.filter(id=>!desktop.includes(id)&&!manifest.operations[id].capability.startsWith('browser.')).map(id=>{const op=manifest.operations[id],s=op.spec,keyNames=op.capability==='http.request'&&[...Object.values(s.fields||{}),...Object.values(s.rows||{}).flatMap((row:any)=>Object.values(row.fields||{}))].some((field:any)=>field.kind==='keys');return <section className="notice" key={id}><div><strong>{op.purpose}</strong>
   {op.capability==='file.read_text'&&<p>读取{op.parameters?.handle?'本次获准查询的附件':'本次选择的文件'} · {s.format.toUpperCase()} · 上限 {Math.round((s.max_bytes||12582912)/1024)} KB</p>}
   {op.capability==='mail.attachments'&&<p>只读收件箱 · 发件人：{s.sender_field&&config?config[s.sender_field]??s.sender:s.sender}<br/>主题包含：{s.subject_field&&config?config[s.subject_field]??s.subject:s.subject} · 附件：{s.suffix}<br/>最近 {s.days||45} 天，最多 {s.max_messages||50} 封匹配邮件 / {s.max_attachments||10} 个附件。IMAP 在本机检查最多 200 封近期邮件的发件人、主题与日期；仅从符合条件的邮件提取附件。{(s.sender_field||s.subject_field)&&<><br/>支持由你在连接信息中指定筛选条件；适配包不能自行扩大查询范围。</>}</p>}
   {op.capability==='http.request'&&<><p>{s.method||'GET'} {s.origin}{s.path}<br/>认证：{s.auth?.kind||'none'} · 响应上限 {Math.round((s.max_bytes||2097152)/1024)} KB</p><p>仅发送清单声明的固定参数和已授权字段；凭证由本机加密保存并注入上述目标，适配包不能读取密钥或签名。不跟随重定向；请求仍可能由服务商记录，接口用途由发布者声明。</p>{keyNames&&<p>还会读取响应中的字段名称列表，用于检查接口结构；列表不包含对应字段的值。</p>}{s.auth?.external_clock&&<p>还会通过 GET {s.origin}{s.auth.external_clock.path} 校准服务时间，此请求不携带 API 凭证。仅当声明的签名时间错误匹配时，整次核对最多重新校准并重试一次；所有请求仍受原有上限约束。</p>}</>}

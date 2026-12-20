@@ -17,7 +17,7 @@ from backend.connector_v3.credentials import validate_manifest
 HERE=Path(__file__).resolve().parent
 SCOPES=['spot','funding','earn']
 ALL_SCOPES=[*SCOPES,'stocks']
-STABLES=['USDT','USDC','FDUSD','DAI','TUSD','USDP','USD1']
+STABLES=['USDT','USDC','FDUSD','DAI','TUSD','USDP','USD1','U']
 DENIED=['enableWithdrawals','enableInternalTransfer','enableMargin','enableFutures',
         'permitsUniversalTransfer','enableVanillaOptions','enableFixApiTrade',
         'enableSpotAndMarginTrading','enablePortfolioMarginTrading']
@@ -104,6 +104,8 @@ def build():
             'warnings':['仅核对所选钱包的资产数量。']+(['Simple Earn 仅含活期与定期，不含双币、质押、RWUSD 等产品。'] if scope=='earn' else [])}
     # A complete funding read is independently proved before applying this
     # signed selection. Stocks have their own complete coverage and storage.
+    # LDU is a single-letter exception. Never reinterpret unrelated tickers like LDO.
+    scopes['spot']['instruments']['LDU']={**crypto,'market':'binance_receipt'}
     scopes['funding']['exclude_markets']=['us_stock']
     scopes['funding']['warnings'].append('本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。')
     scopes['stocks']={'evidence':['authorization','stock_history'],'market':'us_stock','unknown_market':'binance_unknown',
@@ -129,8 +131,8 @@ def build():
     proof['scopes']['stocks']['warnings']=['直接读取资金钱包 EQ_ 股票当前数量，无需持仓基线；未知成本可在持仓中人工核对。',
         '独立报价失败保留数量和未知估值；拆股、转入转出等变化须重新同步持仓。']
     proof=HttpPortfolioProof.model_validate(proof).model_dump(mode='json')
-    manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'3.0.0',
-        'description':'读取现货、资金钱包、Simple Earn 和真实美股持仓，支持从完整股票基线及后续成交重建股数。',
+    manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'4.0.0','min_app':'0.5.4',
+        'description':'按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。',
         'required_host_capabilities':['workflow.v1','http.v1','http.request','http.structure.v1','auth.hmac_sha256.v1',
             'auth.external_clock.v1','http.numbered_pages.v1','http.quantity_sources.v1','http.instruments.v1','portfolio.representations.v1','http.accrual.v1',
             'portfolio.baseline.v1','portfolio.baseline.read','http.position_reconstruction.v1','http.position_quotes.v1','auth.header.v1','portfolio.scoped_coverage.v1',
@@ -141,15 +143,18 @@ def build():
             'equities':{'label':'美股持仓','holdings':[{'market':'us_stock'}],'scopes':['stocks']}},
         'credentials':{'api_key':{'label':'API Key','description':'本人账户的只读 HMAC Key，须关闭交易、划转、提现等权限。'},
             'api_secret':{'label':'API Secret','description':'仅由本机宿主在签名声明的只读目标使用，不交给适配包。'}},
-        'scopes':{scope:{'label':{'spot':'现货钱包','funding':'资金钱包（非股票）','earn':'Simple Earn','stocks':'真实美股（资金钱包）'}[scope],
+        'scopes':{scope:{'label':{'spot':'现货钱包','funding':'资金钱包（非股票）','earn':'理财 · Simple Earn','stocks':'真实美股（资金钱包）'}[scope],
             'description':{'spot':'free + locked；保留明确的 LD 凭证原始份额。','funding':'free + locked + freeze + withdrawing；EQ_ 股票数量单独识别。',
                 'earn':'完整分页读取活期与定期本金，分别保存数量分项。','stocks':'普通 API 直接读取 EQ_ 当前余额，无需基线；成交重建方式才需要完整时点基线。'}[scope],
             'kind':'quantity','covers':['equities'] if scope=='stocks' else [scope],
             'storage_partition':'funding_balance' if scope=='funding' else None,
-            'identity_partition':'funding' if scope=='stocks' else scope,'representation_prefixes':[
+            'identity_partition':'funding' if scope=='stocks' else scope,
+            'representations':[{'market':'binance_receipt','symbol':'LDU','target_scope':'earn',
+                'target_market':'crypto','target_symbol':'U','group':'flexible','label':'对应 Simple Earn 活期 U'}] if scope=='spot' else [],
+            'representation_prefixes':[
                 {'market':'binance_receipt','prefix':'LD','target_scope':'earn','target_market':'crypto',
                  'group':'flexible','label':'对应 Simple Earn 活期','max_age_seconds':86400}] if scope=='spot' else []} for scope in ALL_SCOPES},
-        'methods':{'api':{'label':'只读 API','kind':'api','identity_namespace':'uid','scopes':ALL_SCOPES,'default_scopes':SCOPES,
+        'methods':{'api':{'label':'只读 API','kind':'api','identity_namespace':'uid','scopes':ALL_SCOPES,'default_scopes':ALL_SCOPES,
             'operations':[name for name in operations if name not in ('stock_history','opening')],'proof':proof,'progress':{'identity':'核对来源账户','reading':'读取并独立核对所选钱包'}},
             'stock_history':{'label':'股票成交重建（高级）','kind':'api','identity_namespace':'uid','scopes':ALL_SCOPES,'default_scopes':['stocks'],
                 'baseline':{'scope':'stocks','label':'股票成交重建的起始持仓','description':'用于从其后的成交重建股数，不仅用于成本；普通余额同步请选择“只读 API”。',
@@ -157,7 +162,7 @@ def build():
                 'operations':list(operations),'proof':history_proof,
                 'progress':{'identity':'核对来源账户','reading':'从已确认的完整基线与后续成交重建持股'}}},
         'operations':operations,'tests':['tests/'+n+'.json' for n in ['spot','funding','earn','stocks','all','all-with-stocks','empty','permission-rejected','identity-changed','accrual']],
-        'changes':'移除三钱包流水与合并成本核对。可分别同步钱包资产、读取美股余额或使用股票成交重建。'})
+        'changes':'按理财、资金和现货组织总览。识别 U 和 LDU 活期凭证，凭证份额仅供核对。新建普通连接默认勾选资金钱包美股，仍可单独取消。'})
     validate_manifest(manifest);validate_method_proofs(manifest)
     return manifest
 
@@ -189,6 +194,11 @@ def files():
         proof=manifest.methods['api'].proof
         required=sorted({op for s in selected for op in proof['scopes'][s]['evidence']})
         sequence=['identity',*required,*required,'identity'];values=synthetic();transcript=[];refs={}
+        if name=='all-with-stocks':
+            values['spot']['balances'].extend([{'asset':'LDU','free':'11','locked':'0'},
+                                               {'asset':'USDC','free':'1.25','locked':'0'}])
+            values['flexible']['rows'].append({'asset':'U','productId':'U001','totalAmount':'12','cumulativeTotalRewards':'1'})
+            values['flexible']['total']=3
         if name=='permission-rejected':values['authorization']['permitsUniversalTransfer']=True;sequence=['identity','authorization']
         if name=='empty':
             values['spot']['balances']=[];values['funding']=[]
@@ -207,6 +217,12 @@ def files():
             batches=[]
             for scope in sorted(selected):
                 rows=[] if name=='empty' else [{'market':m,'symbol':s,'name':s,'category':c,'currency':'USD','quantity':q} for m,s,c,q in holdings[scope]]
+                if name=='all-with-stocks':
+                    for wallet,market,symbol,category,quantity in [('spot','binance_receipt','LDU','crypto','11'),
+                            ('spot','crypto','USDC','stablecoin','1.25'),('earn','crypto','U','stablecoin','12')]:
+                        if wallet==scope:
+                            rows.append(dict(market=market,symbol=symbol,name=symbol,category=category,currency='USD',quantity=quantity))
+                    rows.sort(key=lambda row:row['symbol'])
                 if name=='accrual':rows[0]['quantity']='2.500000000001'
                 evidence=[refs[n][-1] for n in proof['scopes'][scope]['evidence']]
                 batches.append({'scope':scope,'kind':'quantity','as_of':'2026-01-01T00:00:00Z','timestamp_kind':'retrieved',
@@ -222,7 +238,7 @@ def main():
     for name,value in files().items():
         p=HERE/name;p.parent.mkdir(parents=True,exist_ok=True)
         p.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\r\n')
-    print('Rebuilt Binance 3.0.0 declarations and ten offline replays.')
+    print('Rebuilt Binance 4.0.0 declarations and ten offline replays.')
 
 
 if __name__=='__main__':main()

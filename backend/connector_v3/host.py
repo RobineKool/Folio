@@ -1,6 +1,7 @@
 """Compose available capabilities without giving guests access to host services."""
 import os
 
+from ..network import api_settings
 from .desktop import DesktopBroker
 from .desktop_positions import CLOSED_POSITIONS_CAPABILITY
 from .files import FileBroker
@@ -31,12 +32,12 @@ class HostBroker:
         self.file=MailboxBroker(vault,password,config) if mail else FileBroker(data,password)
         self.validator=MailboxBroker(vault)
         self.desktop=DesktopBroker(interactive=interactive,navigation=navigation)
-        self.http=HttpBroker(credentials, vault.get('settings','binance_network',{}))
+        self.http=HttpBroker(credentials, api_settings(vault))
         self.checkpoints=CheckpointBroker(vault,checkpoint_session)
         self.baselines=BaselineBroker(vault,baseline_session)
         self.browser_manifest=browser_manifest
         self.browser=BrowserBroker(browser_sessions,browser_package,browser_connection,interactive=interactive,
-            network=vault.get('settings','binance_network',{})) if browser_connection is not None else None
+            network=api_settings(vault)) if browser_connection is not None else None
 
     def validate(self,operation):
         if operation.capability.startswith('browser.'):

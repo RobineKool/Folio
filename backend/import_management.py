@@ -39,6 +39,7 @@ class RemovalBody(RemovalTarget):
 
 def describe(vault, snap):
     return {**{k: snap.get(k) for k in ('id', 'source', 'method', 'as_of', 'fetched_at', 'account_id', 'partition_id')},
+        'partition_label': snap.get('summary', {}).get('connector_scope_label'),
         'account': account_name(vault, snap), 'holding_count': len(snap['holdings']),
         'desktop': is_desktop(snap)}
 

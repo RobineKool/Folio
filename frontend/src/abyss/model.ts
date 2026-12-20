@@ -1,3 +1,4 @@
+import {historicalNames} from '../legacySources.ts';
 // View-model helpers: the same data rules as the classic interface (portfolioGrouping, ProfitDisplay,
 // HoldingsSection), shaped for the new screens.
 import {allocationGroups, categories, groupBucket, holdingLocation, holdingTotal, platform, risks, selectAllocation, valued, type GroupMode, type HoldingBranch} from '../portfolioGrouping';
@@ -11,7 +12,7 @@ export {categories, risks, platform, groupBucket, selectAllocation, holdingLocat
 export type {GroupMode, HoldingBranch};
 
 /** Source keys to display names; custom platforms are added from the dashboard. */
-export const SOURCE_NAMES: Record<string, string> = {usmart: '盈立 SG', licaitong: '微信理财通', binance_costs: '币安 · 成本核对', binance_spot: '币安 · 现货', binance_earn: '币安 · Earn', binance_funding: '币安 · 资金钱包', binance_stocks: '币安 · 真实美股', manual: '其他平台', cash: '场外现金', usmart_desktop: '盈立 SG · 美股账户同步', usmart_desktop_cash: '盈立 SG · 现金账户同步', usmart_mail: '盈立 · 邮箱', licaitong_mail: '理财通 · 资产证明邮箱', licaitong_web: '理财通 · 网页市值', fx: 'ECB 汇率'};
+export const SOURCE_NAMES = {...historicalNames};
 
 export const RISK: Record<string, {en: string; label: string; color: string}> = {
   low: {en: 'LOW', label: '低风险', color: '#6de2c8'},
@@ -57,7 +58,7 @@ export function profitOf(h: Row, base: string): Profit {
   const amount = inBase ? h.unrealized : h.pnl_amount ?? null;
   const currency = inBase ? base : h.pnl_currency || h.currency;
   const source = h.pnl_source || (h.cost == null ? 'unknown' : 'cost');
-  const basis = source.startsWith('manual') ? '手动 · 同步保留' : source === 'platform' ? platformProfitLabel(h) : source === 'unknown' ? '待补充成本或盈亏' : amount == null ? '待补行情 / 汇率' : '按成本计算';
+  const basis = source === 'partitions' ? '分区合计' : source.startsWith('manual') ? '手动 · 同步保留' : source === 'platform' ? platformProfitLabel(h) : source === 'unknown' ? '待补充成本或盈亏' : amount == null ? '待补行情 / 汇率' : '按成本计算';
   return {kind: 'value', amount, currency, rate: h.unrealized_percent, rateLabel: h.pnl_rate_estimated ? '参考收益率' : '收益率', basis: basis + (h.valuation_kind === 'estimate' ? ' · 估算' : ''), review: !!h.pnl_needs_review};
 }
 

@@ -32,7 +32,7 @@ def local_proxy_url(value):
         raise NetworkConfigError(error) from None
 
 
-class BinanceNetwork(BaseModel):
+class ApiNetwork(BaseModel):
     mode: Literal['system', 'direct', 'manual', 'tun'] = 'system'
     proxy_url: str = Field(default='', max_length=200)
 
@@ -71,7 +71,7 @@ def read_system_proxy():
 
 def resolve_proxy(config=None):
     try:
-        settings = BinanceNetwork.model_validate(config or {})
+        settings = ApiNetwork.model_validate(config or {})
     except ValueError:
         raise NetworkConfigError('API 与行情网络配置无效，请重新保存网络设置。') from None
     if settings.mode in ('direct','tun'):
@@ -91,7 +91,7 @@ def resolve_proxy(config=None):
 
 def network_status(config=None):
     try:
-        settings = BinanceNetwork.model_validate(config or {})
+        settings = ApiNetwork.model_validate(config or {})
     except ValueError:
         return {'mode': 'system', 'proxy_url': '', 'route': '', 'error': 'API 与行情网络配置无效，请重新保存。'}
     result = settings.model_dump()
@@ -102,3 +102,15 @@ def network_status(config=None):
     except NetworkConfigError as exc:
         result.update(route='', error=str(exc))
     return result
+
+
+# Compatibility with the original settings API.
+BinanceNetwork = ApiNetwork
+
+
+# Keep the original vault key so schedules, proxies and backups need no migration.
+API_NETWORK_KEY = 'binance_network'
+
+
+def api_settings(vault):
+    return vault.get('settings', API_NETWORK_KEY, {})

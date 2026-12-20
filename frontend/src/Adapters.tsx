@@ -62,7 +62,7 @@ export function AdapterPermissionTable({permissions}:{permissions:any[]}){return
 export function AdapterUpdateControl({adapter,busy,onCheck,releases=[],onReview}:{adapter:any;busy:boolean;onCheck:()=>void;releases?:any[];onReview?:(release:any)=>void}){
  const versions=releases.map(r=><div className="adapter-update-release" key={r.digest}><strong>发现新版 {r.version}</strong><button className="secondary" disabled={busy||!onReview} aria-label={"检查更新版本 "+r.version} onClick={()=>onReview?.(r)}>检查此版本</button></div>);
  if(adapter.execution_retired)return adapter.bundled_upgrade?<div className="adapter-update"><button className="secondary" disabled={busy} onClick={onCheck}><RefreshCw size={14}/>检查随附新版</button><small>只检查本机新版；核对迁移和访问范围后才安装。</small>{versions}</div>:<p className="help">此版本的连接已停用。请通过“导入适配包”安装新版，再重新授权并核对。</p>;
- const channel=adapter.update_channel||(adapter.manifest.update_url?'online':adapter.official&&['org.folio.binance','org.folio.usmart','org.folio.licaitong'].includes(adapter.id)?'bundled':'manual');
+ const channel=adapter.update_channel||(adapter.manifest.update_url?'online':'manual');
  const manual=channel==='manual';
  const hint=manual?'未提供在线更新地址；请在“平台管理”导入新版文件。':channel==='bundled'?'随持仓簿发布；仅检查本机随附版本。':'检查开发者发布的签名更新源。';
  return <div className="adapter-update"><button className="secondary" disabled={busy||manual} aria-describedby={'update-hint-'+adapter.id} onClick={onCheck}><RefreshCw size={14}/>{manual?'仅文件更新':channel==='bundled'?'检查随附版本':'检查更新'}</button><small id={'update-hint-'+adapter.id}>{hint}</small>{versions}</div>

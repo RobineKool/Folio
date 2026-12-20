@@ -1,3 +1,4 @@
+import {partitionRows} from '../../../partitionProjection';
 import type {CSSProperties} from 'react';
 import {CountUp} from '../../motion';
 import {fmt, num, pct, signedPct} from '../../format';
@@ -10,7 +11,7 @@ import type {Dashboard} from '../../types';
 const fit = (text: string, max: number, width: number) => Math.min(max, Math.floor(width / (Math.max(1, text.length) * 0.56)));
 
 export function Status({state, base, onImport, onCash}: {state: Dashboard; base: string; onImport: () => void; onCash: () => void}) {
-  const rows = state.holdings.filter((h) => !h.hidden_by_default);
+  const rows = partitionRows(state.holdings.filter((h) => !h.hidden_by_default));
   const counted = rows.filter((h) => !h.excluded && !h.symbol.startsWith('ROUNDING'));
   const valued = counted.filter((h) => h.base_value !== null).length;
   const net = num(state.net), pnl = num(state.pnl.unrealized);

@@ -20,10 +20,7 @@ FUNDS = {
     '040003': ('华安', 'CNY', 'money_fund', None),
 }
 STABLES = {'USDT', 'USDC', 'FDUSD', 'DAI', 'TUSD', 'USDP', 'USD1'}
-# Verified spot-account representations, not a blanket LD-prefix rule.
-# Other wallets (including actual futures LDUSDT collateral) are outside this rule.
-BINANCE_EARN_RECEIPTS = {'LDBTC': 'BTC', 'LDETH': 'ETH', 'LDUSDC': 'USDC',
-                         'LDUSDT': 'USDT', 'LDUSD1': 'USD1'}
+from .legacy_portfolio import BINANCE_EARN_RECEIPTS, historical_market, historical_equity
 STOCK_NAMES = {'MSFT': '微软', 'ORCL': '甲骨文', 'TSLA': '特斯拉', 'NVDA': '英伟达',
                'NFLX': '奈飞', 'AMZN': '亚马逊', 'META': 'Meta', 'GOOGL': 'Alphabet',
                'GOOG': 'Alphabet', 'AVGO': '博通', 'MCD': '麦当劳', 'AAPL': '苹果'}
@@ -63,16 +60,16 @@ def _identify(source, holding, category_override=None):
     if category == 'cash':
         return {**meta, 'id': 'cash:' + currency, 'exposure': currency if currency in EXPOSURES else 'other',
                 'liquidity': 'cash', 'icon': 'cash'}
-    # Binance documents EQ_ as its internal real-equity asset code. It is not a crypto token.
-    equity_code = source == 'binance_funding' and re.fullmatch(r'EQ_[A-Z][A-Z0-9.\-]{0,14}', symbol)
+    equity_code = historical_equity(source, symbol)
+    fallback = historical_market(source)
     if equity_code or (category in ('stock', 'etf') and currency == 'USD' and market in ('', 'us_stock')):
         ticker = symbol[3:] if equity_code else symbol
         if re.fullmatch(r'[A-Z][A-Z0-9.\-]{0,14}', ticker):
             return {**meta, 'id': 'us:' + ticker, 'symbol': ticker, 'market': 'us_stock',
                     'category': 'stock' if equity_code else category, 'quote_currency': 'USD',
                     'exposure': 'USD', 'icon': ticker.lower(), 'display_name': STOCK_NAMES.get(ticker, holding['name']),
-                    'note': '币安真实股票内部代码映射。' if equity_code else ''}
-    if (source == 'licaitong' or category.endswith('_fund') or market == 'cn_fund') and market in ('', 'cn_fund') and re.fullmatch(r'\d{6}', symbol):
+                    'note': '旧版来源股票代码映射。' if equity_code else ''}
+    if (fallback == 'cn_fund' or category.endswith('_fund') or market == 'cn_fund') and market in ('', 'cn_fund') and re.fullmatch(r'\d{6}', symbol):
         issuer, exposure, inferred, proxy = FUNDS.get(symbol, ('', 'unknown', category, None))
         if category_override is not None:
             inferred = category_override
@@ -80,7 +77,7 @@ def _identify(source, holding, category_override=None):
                 'category': inferred, 'exposure': exposure, 'issuer': issuer, 'proxy': proxy,
                 'liquidity': 'cash_equivalent' if inferred == 'money_fund' else 'investment',
                 'icon': 'money-fund' if inferred == 'money_fund' else 'gold-fund' if exposure == 'gold' else 'fund'}
-    if category in ('crypto', 'stablecoin') or source in ('binance_spot', 'binance_earn', 'binance_funding'):
+    if category in ('crypto', 'stablecoin') or fallback == 'crypto':
         if symbol.startswith(('LD', 'EQ_')):
             return {**meta, 'icon': 'receipt', 'category': 'other', 'note': '特殊记账代码尚未独立估值，避免与对应持仓重复计算。'}
         if re.fullmatch(r'[A-Z0-9]{1,20}', symbol):

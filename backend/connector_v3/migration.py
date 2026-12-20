@@ -21,6 +21,10 @@ NATIVE={'usmart_desktop':('desktop_stocks','desktop_us_equities'),
         'usmart_desktop_cash':('desktop_cash','desktop_usd_cash')}
 
 
+# Read-only history. These archived presets must never become executable again.
+RETIRED_METHODS = frozenset({('org.folio.binance', 'costs')})
+
+
 def _constraint(prefix,expected,length=64):
     return {'prefix':prefix,'expected':expected,'length':length}
 

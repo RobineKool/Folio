@@ -55,3 +55,24 @@ def validate(manifest,connection,connections,snapshots,*,code='PARTITION'):
 def validate_plan(manifest,plan):
     for connection in plan['drafts']:
         validate(manifest,connection,plan['drafts'],plan.get('snapshots',plan['state'].get('snapshots',[])),code='MIGRATION')
+
+
+def account_partition(manifest, scope, summary=None):
+    """A display group never changes the physical head, grant or cost identity."""
+    summary = summary or {}
+    scopes = manifest.get('scopes', {})
+    spec = scopes.get(scope, {})
+    key = summary.get('identity_partition') or spec.get('identity_partition') or scope
+    root = scopes.get(key, {})
+    # Existing signed scopes carry the short title and qualifiers together.
+    label = root.get('label') or summary.get('connector_scope_label') or spec.get('label') or key
+    title = label.split(' · ', 1)[0].split('（', 1)[0].strip().removesuffix('钱包')
+    return key, title or label
+
+
+def account_partition_names(manifest):
+    scopes = manifest.get('scopes', {})
+    if not scopes or any(s.get('kind') != 'quantity' for s in scopes.values()):
+        return []
+    groups = dict(account_partition(manifest, name) for name in scopes)
+    return list(groups.values())

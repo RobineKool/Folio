@@ -2,7 +2,7 @@
 
 [返回文档导航](../README.md) · [安装与升级验收指南](installer-acceptance.md) · [公开源码与签名资源维护](public-release.md)
 
-本文面向构建和发布 Folio 持仓簿 Windows 安装包（当前版本 **0.5.4**）的维护者。普通用户从源码直接运行无需构建安装器，请参阅根目录 [README](../../README.md) 或 [用户操作指南](../user-guide.md)。
+本文面向构建和发布 Folio 持仓簿 Windows 安装包（当前版本 **0.5.5**）的维护者。普通用户从源码直接运行无需构建安装器，请参阅根目录 [README](../../README.md) 或 [用户操作指南](../user-guide.md)。
 
 ---
 
@@ -36,7 +36,7 @@ Windows 安装包面向 **Windows 10 / 11 x64**，采用当前用户级安装，
 3. **Python 3.14 x64**（最低 3.14.10，建议使用最新安全修补版本，如 [Python 3.14.11](https://www.python.org/downloads/release/python-31411/)，使用前核对官方 SHA-256 与 PSF 签名）
 4. **Inno Setup 7**（官方编译器 `ISCC.exe`，下载地址：<https://jrsoftware.org/isdl.php>）
 
-可用环境变量 `FOLIO_TOOLS_ROOT` 指向本机维护工具根目录，运行 `scripts/get-maintenance-tools.ps1` 检查本机工具路径。应用运行依赖锁定于 `requirements.lock.txt` 与 `frontend/package-lock.json`；打包工具依赖固定于 `packaging/build-requirements.txt`。主版本号读取自 `frontend/package.json`（Windows PE 文件版本第四位在正式版中为 `0`，如 `0.5.4.0`）。
+可用环境变量 `FOLIO_TOOLS_ROOT` 指向本机维护工具根目录，运行 `scripts/get-maintenance-tools.ps1` 检查本机工具路径。应用运行依赖锁定于 `requirements.lock.txt` 与 `frontend/package-lock.json`；打包工具依赖固定于 `packaging/build-requirements.txt`。主版本号读取自 `frontend/package.json`（Windows PE 文件版本第四位在正式版中为 `0`，如 `0.5.5.0`）。
 
 ---
 
@@ -52,7 +52,8 @@ powershell -NoProfile -File .\packaging\build.ps1 `
 
 - 可选参数：`-WorkDir` 指定全新的绝对工作目录（脚本拒绝覆盖已有非空目录），`-OutputDir` 指定产物输出位置。
 - 默认构建产物输出在已被 Git 忽略的 `outputs/release/` 目录中：
-  - `Folio-0.5.4-windows-x64-setup.exe`
+  - `Folio-0.5.5-windows-x64-setup.exe`
+  - `Folio-0.5.5-windows-x64-setup.exe.sig`（指定更新签名密钥时生成）
   - `SHA256SUMS.txt`
 
 ### 构建流水线内部步骤
@@ -81,7 +82,7 @@ flowchart LR
    - 复核暂存清单、安装后目录与最终归档中不含个人路径、真实账单、凭证或发布私钥，并记录最终安装包 `SHA256SUMS.txt`。
 2. **代码签名与 Release 附件**：
    - 当前社区构建默认未附加 Authenticode 代码签名证书，Windows 首次运行时可能弹出未知发布者或 SmartScreen 提示；发行说明应如实告知，**切勿引导用户关闭系统防护软件**。如后续接入受控代码签名流程，须分别签署主程序、读取助手与安装器，签名后重新执行验收并更新最终 SHA-256，证书与私钥严禁进入仓库。
-   - GitHub Release 仅上传安装器 `Folio-<版本>-windows-x64-setup.exe`、可选 `bybit-accounts-<版本>.folio-adapter` 与 `SHA256SUMS.txt`；切勿上传 PyInstaller 中间构建目录、验收日志或正在使用的运行目录。
+   - GitHub 正式版需附带安装器 `Folio-<版本>-windows-x64-setup.exe`、同名更新签名 `.exe.sig` 和 `SHA256SUMS.txt`，可另附 `bybit-accounts-<版本>.folio-adapter`。切勿上传 PyInstaller 中间构建目录、验收日志或正在使用的运行目录。
 
 ## 正式版自动更新
 

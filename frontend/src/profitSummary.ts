@@ -1,8 +1,9 @@
+import {historicalProvider} from './legacySources.ts';
 import type {Row} from './main';
 
 export function platformProfitLabel(row:Pick<Row,'source'|'method'|'reported_returns'>){
  const provider=row.reported_returns?.provider?.trim();
- return (provider||(row.source==='licaitong'&&row.method==='web'?'理财通':'来源'))+'同步';
+ return (provider||historicalProvider(row.source,row.method))+'同步';
 }
 
 const finite=(value:string|null|undefined)=>value!=null&&Number.isFinite(Number(value));

@@ -4,10 +4,10 @@
   "id": "org.folio.binance",
   "name": "币安",
   "author": "持仓簿",
-  "description": "读取现货、资金钱包、Simple Earn 和真实美股持仓，支持从完整股票基线及后续成交重建股数。",
+  "description": "按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。",
   "license": "MIT",
-  "version": "3.0.0",
-  "min_app": "0.5.0",
+  "version": "4.0.0",
+  "min_app": "0.5.4",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
@@ -41,6 +41,18 @@
         "spot"
       ],
       "identity_partition": "spot",
+      "representations": [
+        {
+          "market": "binance_receipt",
+          "symbol": "LDU",
+          "target_scope": "earn",
+          "target_market": "crypto",
+          "target_symbol": "U",
+          "group": "flexible",
+          "label": "对应 Simple Earn 活期 U",
+          "max_age_seconds": 86400
+        }
+      ],
       "representation_prefixes": [
         {
           "market": "binance_receipt",
@@ -66,7 +78,7 @@
       "storage_partition": "funding_balance"
     },
     "earn": {
-      "label": "Simple Earn",
+      "label": "理财 · Simple Earn",
       "description": "完整分页读取活期与定期本金，分别保存数量分项。",
       "kind": "quantity",
       "covers": [
@@ -144,7 +156,8 @@
       "default_scopes": [
         "spot",
         "funding",
-        "earn"
+        "earn",
+        "stocks"
       ],
       "operations": [
         "identity",
@@ -486,6 +499,18 @@
                 "category": "stablecoin",
                 "currency": "USD",
                 "symbol": null
+              },
+              "U": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "LDU": {
+                "market": "binance_receipt",
+                "category": "crypto",
+                "currency": "USD",
+                "symbol": null
               }
             },
             "instrument_prefixes": [
@@ -582,6 +607,12 @@
                 "symbol": null
               },
               "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "U": {
                 "market": "crypto",
                 "category": "stablecoin",
                 "currency": "USD",
@@ -705,6 +736,12 @@
                 "symbol": null
               },
               "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "U": {
                 "market": "crypto",
                 "category": "stablecoin",
                 "currency": "USD",
@@ -1198,6 +1235,18 @@
                 "category": "stablecoin",
                 "currency": "USD",
                 "symbol": null
+              },
+              "U": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "LDU": {
+                "market": "binance_receipt",
+                "category": "crypto",
+                "currency": "USD",
+                "symbol": null
               }
             },
             "instrument_prefixes": [
@@ -1294,6 +1343,12 @@
                 "symbol": null
               },
               "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "U": {
                 "market": "crypto",
                 "category": "stablecoin",
                 "currency": "USD",
@@ -1417,6 +1472,12 @@
                 "symbol": null
               },
               "USD1": {
+                "market": "crypto",
+                "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "U": {
                 "market": "crypto",
                 "category": "stablecoin",
                 "currency": "USD",
@@ -2259,5 +2320,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "移除三钱包流水与合并成本核对。可分别同步钱包资产、读取美股余额或使用股票成交重建。"
+  "changes": "按理财、资金和现货组织总览。识别 U 和 LDU 活期凭证，凭证份额仅供核对。新建普通连接默认勾选资金钱包美股，仍可单独取消。"
 }

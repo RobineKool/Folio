@@ -2,11 +2,11 @@ import hashlib
 from datetime import datetime, timezone
 from decimal import Decimal
 from .models import Snapshot, now
-from .usmart_desktop_data import compose_snapshots, is_desktop
+from . import legacy_portfolio as legacy
 from .reported_returns import summarize_reported_returns, connector_provenance
 from .profit import resolve_profit, apply_manual_cost
 from .identities import bind_snapshot, current_key, account_name, partition_label
-from .instruments import identify, default_risk, EXPOSURES, LIQUIDITY, BINANCE_EARN_RECEIPTS
+from .instruments import identify, default_risk, EXPOSURES, LIQUIDITY
 
 D = Decimal
 
@@ -86,42 +86,12 @@ def holding_id(snap, holding):
         if original_market is None or original_market == market:
             return hashlib.sha256(f"{source}:{account}:{holding['symbol']}".encode()).hexdigest()[:24]
     if snap.get('account_id'):
-        partition = 'holdings' if is_desktop(snap) else snap.get('partition_id', 'holdings')
+        partition = 'holdings' if legacy.is_desktop(snap) else snap.get('partition_id', 'holdings')
         from .connector_v3.coverage import managed
         if managed(snap):
             partition=snap.get('summary',{}).get('identity_partition',partition)
         return hashlib.sha256(f"{snap['account_id']}:{partition}:{holding.get('market', '')}:{holding['symbol']}".encode()).hexdigest()[:24]
     return hashlib.sha256(f"{snap['source']}:{snap['account']}:{holding['symbol']}".encode()).hexdigest()[:24]
-
-
-def match_earn_receipt(snap, holding, earn_snapshots):
-    """Match only verified spot receipts against a recent, complete flexible snapshot.
-
-    Quantities are different units: never require equality or infer an exchange rate.
-    Legacy snapshots without partition/connection evidence stay unresolved until sync.
-    """
-    asset = BINANCE_EARN_RECEIPTS.get(holding['symbol'])
-    if snap['source'] != 'binance_spot' or snap['method'] != 'api' or not asset:
-        return None
-    connection = snap.get('summary', {}).get('connection_ref')
-    if not isinstance(connection, str) or not connection or D(holding['quantity']) <= 0:
-        return None
-    earn = earn_snapshots.get((snap['account'], connection))
-    if not earn or abs((datetime.fromisoformat(earn['as_of']) - datetime.fromisoformat(snap['as_of'])).total_seconds()) > 86400:
-        return None
-    underlying = next((h for h in earn['holdings'] if h['symbol'] == asset), None)
-    try:
-        amounts = earn.get('summary', {}).get('flexible_amounts', {})
-        if not isinstance(amounts, dict):
-            return None
-        flexible = D(amounts.get(asset, '0'))
-        if not underlying or not flexible.is_finite() or not 0 < flexible <= D(underlying['quantity']):
-            return None
-    except (ArithmeticError, TypeError, ValueError):
-        return None
-    return {'symbol': asset, 'holding_id': holding_id(earn, underlying), 'snapshot_id': earn['id'],
-            'account': earn['account'], 'as_of': earn['as_of'], 'flexible_quantity': str(flexible),
-            'total_quantity': underlying['quantity']}
 
 
 def dashboard(vault, base='USD', include_estimates=None):
@@ -149,33 +119,12 @@ def dashboard(vault, base='USD', include_estimates=None):
     custom_tags = tag_index(taxonomy)
     from .statement_costs import statement_costs
     statement_basis = statement_costs(vault)
-    from .connector_v3.migration_binance_costs import applied_costs
-    binance_basis = applied_costs(vault, original_snapshots)
+    archive = legacy.Archive(vault, original_snapshots)
     from .connector_v3.cost_pools import applied_costs as pooled_costs
     connector_basis=pooled_costs(vault,original_snapshots)
-    earn_snapshots = {(s['account'], s.get('summary', {}).get('connection_ref')): s for s in original_snapshots
-                      if s['source'] == 'binance_earn' and s['method'] == 'api'
-                      and isinstance(s.get('summary', {}).get('connection_ref'), str)}
     if include_estimates is None:
         include_estimates = vault.get('settings', 'market', {}).get('include_estimates', True)
     estimated_value, estimated_count, excluded_count = D(0), 0, 0
-    # Funding-wallet EQ entries and a reconstructed equity baseline can describe
-    # the same Binance position. Select the newer record, never add them together.
-    def equity_scope(snap):
-        # The legacy app had one Binance credential shared by its wallet sources.
-        # New accounts must never suppress the holdings of another account.
-        return 'legacy-binance' if snap.get('legacy_identity') or not snap.get('account_id') else snap['account_id']
-
-    equity_winners = {}
-    for snap in original_snapshots:
-        for h in snap['holdings']:
-            if snap['source'] == 'binance_stocks' or (snap['source'] == 'binance_funding' and h['symbol'].startswith('EQ_')):
-                meta = identify(snap['source'], h)
-                if meta['market'] == 'us_stock':
-                    rank = (datetime.fromisoformat(snap['as_of']), snap['source'] == 'binance_funding')
-                    identity = (equity_scope(snap), meta['id'])
-                    if identity not in equity_winners or rank > equity_winners[identity][0]:
-                        equity_winners[identity] = (rank, snap['id'])
     holdings, debts, gross, missing = [], D(0), D(0), 0
     known_value, pnl, noncash_value = D(0), D(0), D(0)
     known_cost_count = 0
@@ -186,10 +135,10 @@ def dashboard(vault, base='USD', include_estimates=None):
         connector_source = source_metadata.get('valuation') == 'source' and (
             ((snap.get('adapter') or {}).get('protocol') == 3 and snap['method'] == 'connector')
             or source_metadata.get('migrated_coverage'))
-        source_value = connector_source or is_desktop(snap) or (snap['source'] == 'licaitong' and snap['method'] == 'web')
+        source_value = connector_source or legacy.has_source_value(snap)
         for h0 in snap['holdings']:
             h = {**h0}
-            receipt_match = match_earn_receipt(snap, h0, earn_snapshots)
+            receipt_match = archive.receipt(snap, h0)
             representation = receipt_declaration(snap,h0)
             if representation:receipt_match=match_representation(snap,h0,snapshots)
             identity = holding_id(snap, h)
@@ -205,7 +154,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             h['cost_note'] = '缺少成本依据。' if h['cost'] is None else '当前持仓的剩余总成本。'
             h['cost_currency'] = h['currency']
             h.update(statement_basis.get((snap['id'],h.get('market',''),h['symbol'],h['currency']), {}))
-            h.update(binance_basis.get((snap['id'], h['symbol']), {}))
+            h.update(archive.basis.get((snap['id'], h['symbol']), {}))
             h.update(connector_basis.get((snap['id'],h.get('market',''),h['symbol']),{}))
             if override.get('snapshot_id') == snap['id'] and 'cost' in override:
                 h.update(cost=override['cost'], cost_currency=h['currency'], cost_source=override.get('cost_source', 'manual') if override['cost'] is not None else 'unknown', cost_note=override.get('cost_note', '人工核对的当前持仓成本。'))
@@ -279,17 +228,7 @@ def dashboard(vault, base='USD', include_estimates=None):
                              valuation_note=selected.get('note', ''), quote_timestamp_kind=selected.get('timestamp_kind', 'market'))
             if h['category'] == 'money_fund':
                 h['valuation_note'] = '沿用已确认余额；收益结转会改变份额，请定期更新资产证明。'
-            if snap['method'] == 'web':
-                h.update(valuation_kind='web', price_source='理财通网页市值',
-                         valuation_note='直接使用网页显示市值；份额、净值日期未知，不使用独立净值重估。时间为读取时间。',
-                         reported_returns=snap.get('summary', {}).get('reported_returns', {}).get(h['symbol']))
-            if is_desktop(snap):
-                h.update(valuation_kind='desktop', price_source='盈立 SG 桌面市值',
-                         valuation_note='沿用客户端当前交易时段的市值和盈亏；时间为读取时间，独立行情不重估此快照。',
-                         reported_returns=snap.get('summary', {}).get('reported_returns', {}).get(h['symbol']))
-                if h['category'] == 'cash':
-                    h.update(price_source='盈立 SG 桌面现金',
-                             valuation_note='来自交易 → 美股资产的可用现金与冻结资金；时间为读取时间，不叠加可取现金或购买力。')
+            legacy.apply_valuation(snap, h)
             if connector_source:
                 h.update(valuation_kind='source',price_source=snap['summary']['provider']+'来源金额',
                          valuation_note=h.get('note') or '沿用已核对的来源金额；独立行情不会重估此快照。',
@@ -302,9 +241,8 @@ def dashboard(vault, base='USD', include_estimates=None):
             age_hours = (datetime.now(timezone.utc) - datetime.fromisoformat(price_time)).total_seconds() / 3600 if price_time else None
             stale_hours = 36 if meta['market'] == 'crypto' else 168 if meta['market'] == 'cn_fund' else 96
             h['price_stale'] = bool(age_hours is not None and age_hours > stale_hours)
-            winner = equity_winners.get((equity_scope(snap), meta['id']))
-            if winner and snap['source'] in ('binance_funding', 'binance_stocks') and winner[1] != snap['id']:
-                h.update(excluded=True, exclusion_reason='equity_duplicate', valuation_note='与较新的币安美股记录重复，本行未计入合计。')
+            if archive.duplicate(snap, meta):
+                h.update(excluded=True, exclusion_reason='equity_duplicate', valuation_note='与更新的持仓记录重复，本行未计入合计。')
                 excluded_count += 1
             if receipt_match:
                 h.update(excluded=True, exclusion_reason='representation_receipt' if representation else 'earn_receipt',
@@ -366,6 +304,8 @@ def dashboard(vault, base='USD', include_estimates=None):
                 debts += debt
     for h in holdings:
         h['weight'] = str(D(h['base_value']) / gross * 100) if h['base_value'] is not None and gross else None
+    from .portfolio_partitions import annotate
+    annotate(holdings, snapshots, base, manifests)
     effective_summary = {'unrealized': str(effective_pnl) if effective_count else None,
         'percent': str(effective_pnl / effective_basis * 100) if effective_basis > 0 and effective_basis_count == effective_count else None,
         'rate_estimated': bool(reference_count),

@@ -1,4 +1,5 @@
 """Cash-cost evidence from daily statements; never infer cost from market value."""
+from .legacy_portfolio import historical_statement
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -31,7 +32,7 @@ def save_evidence(vault, snap, key):
         from .connector_v3.schema import CostActivity
         activity = CostActivity.model_validate(normalized).model_dump(mode='json')
         vault.put('cost_statement', key, {'snapshot_id': key, 'protocol': 3, 'activity': activity})
-    elif snap.source == 'usmart' and activity is not None:
+    elif historical_statement(snap.source) and activity is not None:
         activity = StatementActivity.model_validate(activity).model_dump(mode='json')
         # Separate versioned evidence enriches a duplicate PDF without rewriting it.
         vault.put('cost_statement', key, {'snapshot_id': key, 'activity': activity})
@@ -53,7 +54,7 @@ def statement_costs(vault):
     superseded = {s.get('supersedes') for s in snapshots if s.get('supersedes')}
     for snap in snapshots:
         normalized=(snap.get('adapter') or {}).get('protocol')==3 and snap.get('summary',{}).get('statement_activity') is not None
-        if (normalized or (snap['source'] == 'usmart' and snap.get('method') != 'desktop')) and snap['id'] not in superseded:
+        if (normalized or (historical_statement(snap['source']) and snap.get('method') != 'desktop')) and snap['id'] not in superseded:
             accounts[(snap.get('account_id') or snap['account'], snap.get('partition_id', 'holdings'))].append(snap)
     overrides = {}
     for entry in sorted(vault.all('override_history'), key=lambda e: e.get('at', '')):

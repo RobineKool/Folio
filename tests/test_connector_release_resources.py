@@ -38,7 +38,7 @@ def test_tracked_source_blobs_reproduce_existing_signed_payloads(ident):
 
 def test_candidate_versions_signed_bytes_sources_and_distribution_channels_agree():
     record = release_record()
-    assert record['host_version'] == APP_VERSION == '0.5.4'
+    assert record['host_version'] == APP_VERSION == '0.5.5'
     assert sum(item['samples'] for item in record['packages']) == 35
     assert {item['id'] for item in record['packages'] if item['channel'] == 'bundled'} == {
         'org.folio.usmart', 'org.folio.licaitong', 'org.folio.binance'}

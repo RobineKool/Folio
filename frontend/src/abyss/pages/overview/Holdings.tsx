@@ -1,3 +1,4 @@
+import {partitionChoices} from '../../../partitionProjection';
 import {lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent} from 'react';
 import {fmt, pct, quantity, signed, signedPct, tone} from '../../format';
 import {useMotion} from '../../motion';
@@ -13,7 +14,7 @@ import {useFlip, useReveal} from './reveal';
 
 const LazyHoldingTideCanvas = lazy(() => import('../../wave/HoldingTideCanvas'));
 
-export type Filters = {platform: string | null; risk: string | null; currency: string | null; tag: string | null};
+export type Filters = {platform: string | null; partition:string|null; risk: string | null; currency: string | null; tag: string | null};
 export type Tab = {key: string | null; label: string; en?: string; n: number};
 export type HoldingActions = {cost: (h: Row) => void; tags: (h: Row) => void; edit: (h: Row) => void; valuation: (h: Row) => void; profit: (h: Row) => void};
 
@@ -95,10 +96,12 @@ function FilterPop({all, catalog, filters, setFilter, small, setSmall, reset, on
   const currencies = [...new Set(all.map((h) => h.currency))].sort();
   const used = new Set(all.flatMap((h) => (h.custom_tags || []).map((t) => t.id)));
   const tags = catalog.groups.flatMap((g) => g.tags.filter((t) => used.has(t.id)).map((t) => ({id: t.id, name: t.name, group: g.name})));
+  const partitions = partitionChoices(all.filter(h=>!filters.platform || platform(h.source)===filters.platform));
   const chip = (k: keyof Filters, v: string | null, label: string, extra?: string) =>
     <button key={k + (v ?? '')} className="fp-chip" aria-pressed={filters[k] === v} onClick={() => setFilter(k, v)}>{label}{extra && <small>{extra}</small>}</button>;
   return <div className="fpop" role="dialog" aria-label="筛选持仓">
     <div className="fp-row"><span>平台</span><div className="fp-chips">{chip('platform', null, '全部')}{platforms.map((p) => chip('platform', p, p))}</div></div>
+    {!!partitions.length && <div className="fp-row"><span title="账户分区">分区</span><div className="fp-chips">{chip('partition', null, '全部')}{partitions.map(p=>chip('partition',p.key,p.label))}</div></div>}
     <div className="fp-row"><span>风险</span><div className="fp-chips">{chip('risk', null, '全部')}{Object.entries(RISK).map(([k, r]) => chip('risk', k, r.label))}</div></div>
     <div className="fp-row"><span>币种</span><div className="fp-chips">{chip('currency', null, '全部')}{currencies.map((c) => chip('currency', c, c))}</div></div>
     <div className="fp-row"><span>标签</span><div className="fp-chips">{chip('tag', null, '全部')}{tags.map((t) => chip('tag', t.id, t.name, showTagGroupNames ? t.group : undefined))}{chip('tag', 'untagged', '尚未打标签')}</div></div>
@@ -138,8 +141,10 @@ function Detail({h, base, names, actions, swapKey}: {h: Row | undefined; base: s
       <strong>{h.excluded ? '—' : fmt(h.base_value)}</strong>
       <button onClick={() => actions.valuation(h)}><Icon name="info" size={13}/>{valuationLabel(h)}</button>
     </div>
+    {h.partition_parts&&<div className="partition-amounts">{h.partition_parts.map(part=>
+      <span key={part.id}>{part.partition_name} · {part.quantity}</span>)}</div>}
     <div className="dt-grid">
-      <div><span>持有数量</span><b>{quantity(h.quantity)}</b></div>
+      <div><span>持有数量</span><b>{h.partition_name||h.partition_parts?h.quantity:quantity(h.quantity)}</b></div>
       <div><span>总仓位占比</span><b>{h.weight == null ? '—' : pct(h.weight)}</b></div>
       <div><span>剩余成本</span><b>{h.cost == null ? (canProfit(h) ? '成本未知' : '—') : `${fmt(h.cost)} ${h.cost_currency || h.currency}`}</b></div>
       <div><span>持仓盈亏</span>{p.kind === 'value'
@@ -198,6 +203,7 @@ export function Holdings(props: Props) {
   const tagName = (id: string) => id === 'untagged' ? '尚未打标签' : props.catalog.groups.flatMap((g) => g.tags.map((t) => ({...t, g: g.name}))).find((t) => t.id === id)?.name || '已删除的标签';
   const chips: [keyof Filters | 'small', string][] = [
     ...(filters.platform ? [['platform', '平台：' + filters.platform] as [keyof Filters, string]] : []),
+    ...(filters.partition ? [['partition', '分区 · ' + (partitionChoices(props.all).find(p=>p.key===filters.partition)?.label || '已选择')] as [keyof Filters, string]] : []),
     ...(filters.risk ? [['risk', '风险：' + (RISK[filters.risk]?.label || filters.risk)] as [keyof Filters, string]] : []),
     ...(filters.currency ? [['currency', '币种：' + filters.currency] as [keyof Filters, string]] : []),
     ...(filters.tag ? [['tag', '标签：' + tagName(filters.tag)] as [keyof Filters, string]] : []),
@@ -260,7 +266,7 @@ export function Holdings(props: Props) {
             onClick={() => onPick(h.id)} aria-pressed={isSelected}>
             <HoldingHighlight asset={h} tide={tideWaveOn ? {id: h.id, hovered: tideHot, view: 'list'} : undefined}/>
             <span className="no">{String(i + 1).padStart(2, '0')}</span><AssetTile asset={h}/>
-            <span className="nm"><strong>{h.name}</strong><small>{holdingLocation(h, names)}</small></span>
+            <span className="nm"><strong>{h.name}</strong><small title={holdingLocation(h, names)}>{(h.partition_name||h.partition_parts)&&h.quantity!=null?h.quantity+' · '+(h.partition_name||'总览')+' · '+h.account:holdingLocation(h, names)}</small></span>
             <span className="val">{h.excluded ? '—' : fmt(h.base_value)}{h.currency !== base && h.value != null && <small>{fmt(h.value)} {h.currency}</small>}</span>
             <ProfitCell h={h} base={base}/>
             <span className="tg-line"><RiskChip h={h}/><HoldingTags h={h} compact/>
@@ -281,7 +287,7 @@ export function Holdings(props: Props) {
             <header className="cd-head"><span className="no">{String(i + 1).padStart(2, '0')}</span><AssetTile asset={h} size={24}/><div className="cd-name"><strong>{h.name}</strong><small>{holdingLocation(h, names)}</small></div></header>
             <div className="cd-tags"><RiskChip h={h}/><HoldingTags h={h} filter={filters.tag} onFilter={id => setFilter('tag', filters.tag === id ? null : id)}/></div>
             <div className="cd-value"><span>当前市值 {base}</span><strong>{h.excluded ? '—' : fmt(h.base_value)}</strong>{h.currency !== base && h.value != null && <small>原币 {fmt(h.value)} {h.currency}</small>}</div>
-            <dl className="cd-facts"><div><dt>持有数量</dt><dd>{quantity(h.quantity)}</dd></div><div><dt>总仓位占比</dt><dd>{h.weight == null ? '—' : pct(h.weight)}</dd></div></dl>
+            <dl className="cd-facts"><div><dt>持有数量</dt><dd>{h.partition_name||h.partition_parts?h.quantity:quantity(h.quantity)}</dd></div><div><dt>总仓位占比</dt><dd>{h.weight == null ? '—' : pct(h.weight)}</dd></div></dl>
             <i className="cd-weight" style={{'--w': Math.min(100, (Number(h.weight || 0) / maxWeight) * 100).toFixed(1) + '%'} as CSSProperties} aria-hidden="true"/>
             {p.kind === 'value'
               ? <div className={'cd-pnl ' + (p.amount == null ? 'none' : tone(p.amount))}><span>{p.amount == null ? p.basis : '持仓盈亏'}</span><b>{p.amount == null ? '—' : signed(p.amount)}{p.amount != null && p.currency !== base && <> {p.currency}</>}{p.amount != null && <small>{signedPct(p.rate)}</small>}</b></div>
@@ -295,7 +301,7 @@ export function Holdings(props: Props) {
         </li>;
       })}</ol>}
     </div> : <div className="items-empty"><p>{props.all.length ? '没有符合条件的持仓。' : '还没有持仓。导入持仓或在“账户与同步”里配置账户。'}</p>{props.all.length > 0 && <button className="btn btn-ghost btn-sm" onClick={props.reset}>清除筛选</button>}</div>}
-    <p className="items-note">每项持仓只计一次盈亏：手动设置优先，理财通网页和盈立桌面采用来源盈亏，其余按市值减成本计算。参考收益率以市值减盈亏为基数；缺失数据保留未知。</p>
+    <p className="items-note">每项持仓只计一次盈亏。优先采用手动设置，其次采用已核对的来源盈亏，其余按市值减成本计算。参考收益率以市值减盈亏为基数；缺失数据保留未知。</p>
   </section>;
 }
 

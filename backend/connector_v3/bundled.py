@@ -7,7 +7,8 @@ from .package import inspect_package
 
 def retired_method(adapter_id, method):
     """An old signed archive can still be installed or restored from backup."""
-    return (adapter_id, method) == ('org.folio.binance', 'costs')
+    from .migration import RETIRED_METHODS
+    return (adapter_id, method) in RETIRED_METHODS
 
 
 def retired_operations(manifest):

@@ -102,7 +102,7 @@ def run():
         assert startup_calls == [{'enabled': True}, {'enabled': True}]
 
         network_calls = []
-        page.route('**/api/settings/binance-network', lambda route: (network_calls.append(route.request.post_data_json), route.fulfill(json={'route': '合成手动代理', 'error': ''})))
+        page.route('**/api/settings/api-network', lambda route: (network_calls.append(route.request.post_data_json), route.fulfill(json={'route': '合成手动代理', 'error': ''})))
         page.get_by_role('button', name='设置网络 ›', exact=True).click()
         dialog = page.get_by_role('dialog')
         dialog.get_by_role('combobox').select_option('manual')

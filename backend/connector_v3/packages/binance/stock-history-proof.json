@@ -362,6 +362,18 @@
           "category": "stablecoin",
           "currency": "USD",
           "symbol": null
+        },
+        "U": {
+          "market": "crypto",
+          "category": "stablecoin",
+          "currency": "USD",
+          "symbol": null
+        },
+        "LDU": {
+          "market": "binance_receipt",
+          "category": "crypto",
+          "currency": "USD",
+          "symbol": null
         }
       },
       "instrument_prefixes": [
@@ -458,6 +470,12 @@
           "symbol": null
         },
         "USD1": {
+          "market": "crypto",
+          "category": "stablecoin",
+          "currency": "USD",
+          "symbol": null
+        },
+        "U": {
           "market": "crypto",
           "category": "stablecoin",
           "currency": "USD",
@@ -581,6 +599,12 @@
           "symbol": null
         },
         "USD1": {
+          "market": "crypto",
+          "category": "stablecoin",
+          "currency": "USD",
+          "symbol": null
+        },
+        "U": {
           "market": "crypto",
           "category": "stablecoin",
           "currency": "USD",

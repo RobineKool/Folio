@@ -106,6 +106,6 @@ def managed(snap):
 def current_view(snapshots,*,keep_empty=False):
     # Legacy coverage rules only interpret records not yet migrated. Otherwise
     # they could filter rows before the generic, index-based coverage is applied.
-    from ..usmart_desktop_data import compose_snapshots
+    from ..legacy_portfolio import compose_snapshots
     legacy=compose_snapshots([s for s in snapshots if not managed(s)])
     return compose([*legacy,*(s for s in snapshots if managed(s))],keep_empty=keep_empty)

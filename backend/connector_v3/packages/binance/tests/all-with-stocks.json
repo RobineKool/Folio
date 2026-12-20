@@ -306,7 +306,7 @@
       "response": {
         "data": {
           "response": {
-            "total": 2,
+            "total": 3,
             "items": [
               {
                 "asset": "BTC",
@@ -319,10 +319,16 @@
                 "product_id": "BTC002",
                 "total_amount": "0.125",
                 "cumulative_total_rewards": "0.02"
+              },
+              {
+                "asset": "U",
+                "product_id": "U001",
+                "total_amount": "12",
+                "cumulative_total_rewards": "1"
               }
             ]
           },
-          "response_hash": "797a431fb1e964b91390320df09c72cc737618fbce94f7e487ca06a87718aed2"
+          "response_hash": "8abbb7c3120635e357a366ec28239334e0a099dec33bd58f22b93f232a413481"
         },
         "complete": false,
         "empty": false
@@ -628,10 +634,20 @@
                 "asset": "LDUNKNOWN",
                 "free": "1",
                 "locked": "0"
+              },
+              {
+                "asset": "LDU",
+                "free": "11",
+                "locked": "0"
+              },
+              {
+                "asset": "USDC",
+                "free": "1.25",
+                "locked": "0"
               }
             ]
           },
-          "response_hash": "196bf3c7a8247a5004a0d06c20539107d414e9d403b3a6a61a4cddd94f4df973"
+          "response_hash": "1a2ede4323afa10d190bbfb0c263b1d4fcc4af91bbaa77fc95041bd5d3521260"
         },
         "complete": false,
         "empty": false
@@ -864,7 +880,7 @@
       "response": {
         "data": {
           "response": {
-            "total": 2,
+            "total": 3,
             "items": [
               {
                 "asset": "BTC",
@@ -877,10 +893,16 @@
                 "product_id": "BTC002",
                 "total_amount": "0.125",
                 "cumulative_total_rewards": "0.02"
+              },
+              {
+                "asset": "U",
+                "product_id": "U001",
+                "total_amount": "12",
+                "cumulative_total_rewards": "1"
               }
             ]
           },
-          "response_hash": "797a431fb1e964b91390320df09c72cc737618fbce94f7e487ca06a87718aed2"
+          "response_hash": "8abbb7c3120635e357a366ec28239334e0a099dec33bd58f22b93f232a413481"
         },
         "complete": false,
         "empty": false
@@ -1186,10 +1208,20 @@
                 "asset": "LDUNKNOWN",
                 "free": "1",
                 "locked": "0"
+              },
+              {
+                "asset": "LDU",
+                "free": "11",
+                "locked": "0"
+              },
+              {
+                "asset": "USDC",
+                "free": "1.25",
+                "locked": "0"
               }
             ]
           },
-          "response_hash": "196bf3c7a8247a5004a0d06c20539107d414e9d403b3a6a61a4cddd94f4df973"
+          "response_hash": "1a2ede4323afa10d190bbfb0c263b1d4fcc4af91bbaa77fc95041bd5d3521260"
         },
         "complete": false,
         "empty": false
@@ -1295,6 +1327,22 @@
             "price_as_of": null,
             "note": "",
             "reported_returns": null
+          },
+          {
+            "market": "crypto",
+            "symbol": "U",
+            "name": "U",
+            "category": "stablecoin",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "12",
+            "price": null,
+            "value": null,
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "",
+            "reported_returns": null
           }
         ],
         "totals": {},
@@ -1389,12 +1437,44 @@
           },
           {
             "market": "binance_receipt",
+            "symbol": "LDU",
+            "name": "LDU",
+            "category": "crypto",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "11",
+            "price": null,
+            "value": null,
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "",
+            "reported_returns": null
+          },
+          {
+            "market": "binance_receipt",
             "symbol": "LDUNKNOWN",
             "name": "LDUNKNOWN",
             "category": "crypto",
             "risk": "unclassified",
             "currency": "USD",
             "quantity": "1",
+            "price": null,
+            "value": null,
+            "cost": null,
+            "settled": null,
+            "price_as_of": null,
+            "note": "",
+            "reported_returns": null
+          },
+          {
+            "market": "crypto",
+            "symbol": "USDC",
+            "name": "USDC",
+            "category": "stablecoin",
+            "risk": "unclassified",
+            "currency": "USD",
+            "quantity": "1.25",
             "price": null,
             "value": null,
             "cost": null,

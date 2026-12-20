@@ -1,3 +1,5 @@
+import {usePartitionActions} from '../../../PartitionActions';
+import {partitionParts, partitionRows} from '../../../partitionProjection';
 // 01 资产总览, which also holds what used to be the separate 全部持仓 page: status, allocation ring,
 // risk bars, attention strip and the holdings list. Filters work like the classic overview.
 import {useCallback, useEffect, useMemo, useState} from 'react';
@@ -24,7 +26,7 @@ import {Status} from './Status';
 import {TagDialog} from './TagDialog';
 import {CashDialog} from '../sync/CashDialog';
 
-const NO_FILTERS: Filters = {platform: null, risk: null, currency: null, tag: null};
+const NO_FILTERS: Filters = {platform: null, partition: null, risk: null, currency: null, tag: null};
 type Open = {kind: 'cost' | 'tags' | 'edit' | 'valuation' | 'profit'; row: Row} | {kind: 'cash'; id: string} | {kind: 'import'} | {kind: 'remove'; preset?: Row[]} | null;
 
 export function Overview() {
@@ -46,7 +48,13 @@ export function Overview() {
 
   const dims = useMemo(() => dimensions(state.tag_catalog), [state.tag_catalog]);
   const dim = dims[Math.min(dimIndex, dims.length - 1)] || dims[0];
-  const main = useMemo(() => mainHoldings(state.holdings), [state.holdings]);
+  const raw = useMemo(() => mainHoldings(state.holdings), [state.holdings]);
+  const partitions = usePartitionActions();
+  const main = useMemo(() => partitionRows(raw, filters.partition), [raw, filters.partition]);
+  useEffect(() => {
+    if (filters.partition && !raw.some(h=>h.partition_key===filters.partition))
+      setFilters(f=>({...f,partition:null}));
+  }, [raw, filters.partition]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return main.filter((h) => (!filters.platform || platform(h.source) === filters.platform)
@@ -70,7 +78,7 @@ export function Overview() {
   const isFiltered = Object.values(filters).some(Boolean) || !!query.trim();
 
   // Like the classic overview: a new filter or dimension clears the chart selection.
-  const setFilter = useCallback((k: keyof Filters, v: string | null) => { setFilters((f) => ({...f, [k]: v})); setSelection(null); }, []);
+  const setFilter = useCallback((k: keyof Filters, v: string | null) => { setFilters((f) => ({...f, ...(k === 'platform' ? {partition:null} : {}), [k]: v})); setSelection(null); }, []);
   const setQuery = useCallback((q: string) => { setQueryState(q); setSelection(null); }, []);
   const setSmall = useCallback((s: SmallFilter) => { setSmallState(s); store.set('folio-small-filter', JSON.stringify(s)); }, []);
   const setView = (v: 'list' | 'cards') => { setViewState(v); store.set(KEYS.view, v === 'cards' ? 'cards' : 'table'); };
@@ -90,10 +98,11 @@ export function Overview() {
 
   // Jump to one holding: clear everything that could hide it, select it and pulse it.
   const jump = useCallback((id: string) => {
-    setFilters(NO_FILTERS); setQueryState(''); setSelection(null);
+    const part=raw.find(h=>h.id===id);
+    setFilters({...NO_FILTERS,partition:part?.partition_key||null}); setQueryState(''); setSelection(null);
     if (small.enabled && hidden.has(id)) setSmall({...small, enabled: false});
     setPicked(id); setTarget(id);
-  }, [small, hidden, setSmall]);
+  }, [small, hidden, setSmall, raw]);
   useEffect(() => {
     if (!target) return;
     const frame = requestAnimationFrame(() => document.querySelector(`#holdings [data-flip="${CSS.escape(target)}"]`)?.scrollIntoView({behavior: moving ? 'smooth' : 'instant', block: 'center'}));
@@ -125,7 +134,7 @@ export function Overview() {
     go('sync', a.target.records ? {kind: 'records', source: a.target.source} : {kind: 'task', source: a.target.source});
   }
 
-  const actions: HoldingActions = {
+  const sourceActions: HoldingActions = {
     cost: (h) => {
       if (!isCash(h)) return setOpen({kind: 'cost', row: h});
       if (h.cash_account_id) return setOpen({kind: 'cash', id: h.cash_account_id});
@@ -136,6 +145,9 @@ export function Overview() {
     valuation: (h) => setOpen({kind: 'valuation', row: h}),
     profit: (h) => setOpen({kind: 'profit', row: h}),
   };
+  const actions: HoldingActions = {...sourceActions,
+    cost:partitions.choose(sourceActions.cost), edit:partitions.choose(sourceActions.edit),
+    profit:partitions.choose(sourceActions.profit), valuation:partitions.choose(sourceActions.valuation)};
   const close = () => setOpen(null);
   const saved = (title: string, text?: string) => { setOpen(null); void refresh(); toast({title, text, kind: 'ok'}); };
 
@@ -162,18 +174,19 @@ export function Overview() {
       <Stats rows={filtered} selection={dim.mode === 'risk' ? selection : null} live={live} onPick={pickRisk}/>
     </section>
     <Attention items={items} onOpen={openAttention}/>
-    <Holdings rows={shown} all={main} base={base} names={names} catalog={state.tag_catalog}
+    {partitions.dialog}
+    <Holdings rows={shown} all={raw} base={base} names={names} catalog={state.tag_catalog}
       dim={dim} tabs={tabs} selection={selection} onSelect={pick}
       filters={filters} setFilter={setFilter} small={small} setSmall={setSmall} hiddenCount={hiddenCount} hiddenSum={hiddenSum}
       query={query} setQuery={setQuery} reset={reset} view={view} setView={setView}
       picked={picked} onPick={setPicked} target={target} actions={actions}
-      onTrash={(preset) => setOpen({kind: 'remove', preset})} onExport={() => downloadCsv(shown, base)}/>
+      onTrash={(preset) => setOpen({kind: 'remove', preset:preset?.flatMap(partitionParts)})} onExport={() => downloadCsv(shown, base)}/>
     <Receipts rows={state.holdings}/>
     <footer><span>个人持仓统计 · 不含交易功能</span><span>汇率参考：{state.fx_as_of ? `ECB · ${state.fx_as_of}` : '尚未同步，原币种仍可查看'} · 数据时间以各来源为准</span></footer>
 
     {open?.kind === 'cost' && <CostDialog h={open.row} onClose={close} onSaved={(text) => saved(open.row.pnl_needs_review ? '成本已核对' : '成本已更新', text)}/>}
     {open?.kind === 'tags' && <TagDialog h={open.row} catalog={state.tag_catalog} onClose={close} onSaved={() => saved('标签已更新', `${open.row.symbol} 的标签已保存，在各平台共用。`)} onManage={() => { close(); go('collection'); }}/>}
-    {open?.kind === 'remove' && <RemoveFlow rows={main} preset={open.preset} onClose={close} onDone={removed} onSync={() => { close(); go('sync', {kind: 'section', id: 'sync-imports'}); }}/>}
+    {open?.kind === 'remove' && <RemoveFlow rows={raw} preset={open.preset} onClose={close} onDone={removed} onSync={() => { close(); go('sync', {kind: 'section', id: 'sync-imports'}); }}/>}
     {open?.kind === 'edit' && <EditModal row={open.row} api={api} names={names} onClose={close} onDone={() => saved('分类与成本已保存')}/>}
     {open?.kind === 'valuation' && <ValuationModal row={open.row} onClose={close}/>}
     {open?.kind === 'profit' && <ProfitModal row={open.row} base={base} api={api} onClose={close} onDone={() => saved('盈亏设置已保存')}/>}

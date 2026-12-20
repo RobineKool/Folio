@@ -16,7 +16,8 @@ def _carry_predecessor(vault,current,row,snapshots):
     from .connector_v3.coverage import managed
     from .connector_v3.cost_carry import POLICY,same_identity
     if not managed(current):
-        if current['source']!='licaitong':return None
+        from .legacy_portfolio import historical_market
+        if historical_market(current['source'])!='cn_fund':return None
         return next((s for s in snapshots if s['source']==current['source'] and s['account']==current['account']
             and datetime.fromisoformat(s['as_of'])<datetime.fromisoformat(current['as_of'])),None)
     if current.get('summary',{}).get('cost_carry')!=POLICY:return None
@@ -95,23 +96,30 @@ def carry_candidates(vault, current_rows):
         if cost is None:
             continue
         candidates.append({'holding_id': row['id'], 'snapshot_id': row['snapshot_id'], 'previous_snapshot_id': previous['id'],
-            'previous_as_of': previous['as_of'],'provider':current.get('summary',{}).get('provider','理财通'),
+            'previous_as_of': previous['as_of'],'provider':current.get('summary',{}).get('provider') or vault.get('platform', current.get('platform_id',''),{}).get('name','来源'),
             'account':row['account'],'symbol': row['symbol'], 'name': row['name'], 'quantity': row['quantity'], 'cost': cost, 'currency': row['currency']})
     return candidates
 
 
 def status(vault):
     rows = dashboard(vault)['holdings']
-    # Native execution is retired even before a protocol-3 package is installed.
-    # Keep the compatibility field for consumers of the read-only archive.
-    native_available = False
-    report = vault.get('cost_report', 'binance')
-    if report:
-        report = {**report, 'flow_count': len(report['flows'])}
-        # No raw remote data, wallet addresses or transaction hashes are stored.
-        report['stale'] = True
-        report['rows'] = [{**r, 'applied': (b := vault.get('cost_binance_basis', report['connection'] + ':' + r['asset'], {})).get('snapshot_ids') == report['snapshot_ids'], 'applied_cost': b.get('cost')} for r in report['rows']]
-    return {'carry': carry_candidates(vault, rows), 'binance': report, 'binance_available':native_available,
+    # Derive advertised features from installed, enabled source proofs.
+    providers = {'statement': [], 'carry': []}
+    for package in vault.all('connector_package'):
+        if not package.get('installed') or not package.get('enabled'):
+            continue
+        manifest = package['manifest']
+        for op in manifest.get('operations', {}).values():
+            if op.get('capability') != 'file.read_text':
+                continue
+            proof = op['spec'].get('proof') or {}
+            feature = {'text_portfolio': 'statement', 'paged_portfolio': 'carry'}.get(proof.get('kind'))
+            if not feature or (feature == 'statement' and not proof.get('activity')):
+                continue
+            if manifest['name'] not in providers[feature]:
+                providers[feature].append(manifest['name'])
+    from .legacy_portfolio import archived_costs
+    return {'carry': carry_candidates(vault, rows), 'providers': providers, **archived_costs(vault),
         'statement_known': sum(h['cost_source'] == 'statement_trades' for h in rows)}
 
 

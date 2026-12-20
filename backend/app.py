@@ -26,7 +26,7 @@ from .scheduler import next_run
 from .backup import export_backup, preview_backup, restore_backup
 from .windows import autostart_enabled, set_autostart
 from .microsoft import MicrosoftAuth
-from .network import BinanceNetwork, network_status
+from .network import API_NETWORK_KEY, ApiNetwork, api_settings, network_status
 from .market import MarketEngine, MarketSettings
 from .market_approvals import ApprovalBody,pending as pending_quotes,approve as approve_quotes
 from .cash import CashBody, CashConflict, save_cash
@@ -452,7 +452,8 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             if not account or snap.partition_id not in account['partitions']:
                 raise HTTPException(400, '目标账户或分区不匹配。')
             current = next((s for s in latest_snapshots(vault) if s.get('account_id') == account['id'] and s.get('partition_id', 'holdings') == snap.partition_id), None)
-            snap.source = current['source'] if current else account.get('legacy_source', account['platform_id'] if account['platform_id'] in ('manual', 'usmart', 'licaitong') else 'custom.' + account['platform_id'])
+            from .legacy_portfolio import import_source
+            snap.source = current['source'] if current else account.get('legacy_source', import_source(account['platform_id']))
             snap.platform_id = account['platform_id']
             snap.account = account.get('legacy_account', account['id'])
         else:
@@ -609,14 +610,16 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
 
     @app.get('/api/connections')
     def connections():
-        return {'jobs': engine.list(), 'mail_connection': mailbox_profile(vault), 'binance_network': network_status(vault.get('settings', 'binance_network', {})), 'microsoft': engine.microsoft.status(), 'autostart': autostart_enabled(ROOT), 'credentials': {kind: {key: bool(value) for key, value in vault.get('secret', kind, {}).items()} for kind in ('binance', 'mail')}, 'usmart_accounts': [s['account'] for s in latest_snapshots(vault) if s['source'] == 'usmart'], 'licaitong_accounts': certificate_accounts(vault)}
+        route = network_status(api_settings(vault))
+        return {'jobs': engine.list(), 'mail_connection': mailbox_profile(vault), 'api_network': route, 'binance_network': route, 'microsoft': engine.microsoft.status(), 'autostart': autostart_enabled(ROOT), 'credentials': {kind: {key: bool(value) for key, value in vault.get('secret', kind, {}).items()} for kind in ('binance', 'mail')}, 'usmart_accounts': [s['account'] for s in latest_snapshots(vault) if s['source'] == 'usmart'], 'licaitong_accounts': certificate_accounts(vault)}
 
-    @app.post('/api/settings/binance-network')
-    def set_binance_network(body: BinanceNetwork):
+    @app.post('/api/settings/binance-network', include_in_schema=False)
+    @app.post('/api/settings/api-network')
+    def set_api_network(body: ApiNetwork):
         with engine.lock, engine.connectors.lock, engine.market.lock, vault.lock:
             if engine.connectors.active or engine.market.running:
                 raise HTTPException(409, '请等待连接器读取或行情更新结束后再修改网络设置。')
-            vault.put('settings', 'binance_network', body.model_dump())
+            vault.put('settings', API_NETWORK_KEY, body.model_dump())
         return network_status(body.model_dump())
 
     def require_mail_idle():

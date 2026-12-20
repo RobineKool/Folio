@@ -2,7 +2,7 @@
 
 [返回文档导航](../README.md) · [Windows 安装包构建与发版指南](windows-installer.md) · [连接器协议 3 开发指南](../development/connectors-v3.md)
 
-本文汇总 Folio 持仓簿（当前版本 **0.5.4**）公开源码仓库的隐私审查规范、官方签名适配包维护流程以及本地历史构建归档工具说明。
+本文汇总 Folio 持仓簿（当前版本 **0.5.5**）公开源码仓库的隐私审查规范、官方签名适配包维护流程以及本地历史构建归档工具说明。
 
 ---
 
@@ -34,7 +34,7 @@
 | --- | --- | --- | --- | --- |
 | 盈立 SG | `org.folio.usmart` | `2.0.11` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.usmart.folio-adapter` |
 | 微信理财通 | `org.folio.licaitong` | `2.0.2` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.licaitong.folio-adapter` |
-| 币安 | `org.folio.binance` | `3.0.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.binance.folio-adapter` |
+| 币安 | `org.folio.binance` | `4.0.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.binance.folio-adapter` |
 | Bybit 国际版 · 可选账户 | `org.folio.bybit.accounts` | `2.0.4` | 可选附件（`optional`） | `packaging/optional/bybit-accounts-2.0.4.folio-adapter` |
 
 `backend/adapters/bundled/trust.json` 仅保存公开发布者的 Ed25519 公钥与指纹（`5005ee03...`）；签名私钥必须独立保存在仓库之外。已发布的适配包版本内容不可变，任何规则、清单或样本改动均须递增版本号后重新签发（旧协议 1 / 2 包已退役，其只读兼容测试夹具保存在 `tests/fixtures/legacy_packages/`）。

@@ -105,7 +105,7 @@ test('allocation legend toggles compact profit amounts and weighted rates withou
 test('pooled crypto cost preserves original USDT denomination and its evidence',()=>{
  const html=render({cost_source:'binance_ledger',cost_currency:'USDT',cost_note:'合并成本核对依据'});
  assert.match(html,/100\.00 USDT/);
- assert.match(html,/已核对币安流水/);
+ assert.match(html,/已核对历史流水/);
  assert.match(html,/合并成本核对依据/);
  assert.doesNotMatch(html,/100\.00 USD；/);
 });

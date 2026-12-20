@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from .adapters.schema import APP_VERSION
 from .installation import frozen
-from .network import resolve_proxy
+from .network import api_settings, resolve_proxy
 
 RELEASES = 'https://github.com/RobineKool/Folio/releases'
 PUBLIC_KEY = base64.b64decode('MJ8m/Tuv/1FZ/Qi+ya7v/YFvFSsvOoGnMMDzRK49Mzk=')
@@ -170,7 +170,7 @@ class Updates:
         def cancelled():
             return revision!=self.revision
         try:
-            proxy = resolve_proxy(self.vault.get('settings','binance_network',{}))
+            proxy = resolve_proxy(api_settings(self.vault))
             with httpx.Client(proxy=proxy,timeout=25,trust_env=False,follow_redirects=False,
                               headers={'Accept-Encoding':'identity'}) as client:
                 version = latest(client)
