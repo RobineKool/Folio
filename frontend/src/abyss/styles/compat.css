@@ -109,3 +109,12 @@ dialog.modal .modal-head .icon-button { flex-shrink: 0; }
 dialog.modal .modal-actions > button { max-width: 100%; height: auto; min-height: 40px; padding-top: 10px; padding-bottom: 10px; white-space: normal; line-height: 1.5; }
 dialog.modal .notice::before { transform: none; }
 @media (max-width: 720px) { dialog.modal .form-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Keep the shared IMAP editor usable in both settings and the account wizard. */
+dialog.modal .mailbox-edit-fields { margin: 14px 0; padding: 0; border: 0; min-width: 0; }
+dialog.modal .mailbox-edit-fields > * + * { margin-top: 13px; }
+dialog.modal .mailbox-edit-fields .form-actions { display: flex; gap: 12px; flex-wrap: wrap; padding-inline: 7px; }
+dialog.modal .mailbox-profile-saved { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; margin-top: 12px; padding: 16px; background: #0d235d; border-left: 3px solid var(--cyan); overflow-wrap: anywhere; }
+dialog.modal .mailbox-profile-saved > svg { color: var(--cyan); }
+dialog.modal .mailbox-profile-saved > p { width: 100%; color: var(--text-2); font-size: 13px; }
+dialog.modal .connection-form-section > h3 > span:first-child { color: var(--cyan); margin-right: 8px; }

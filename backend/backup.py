@@ -148,7 +148,7 @@ def _read_archive(data, password):
             if record['kind'] == 'config':
                 if record['id'] == 'mail_connection':
                     from .mail_connection import MailConnectionBody
-                    record['value'] = MailConnectionBody.model_validate(record['value']).model_dump()
+                    record['value'] = MailConnectionBody.model_validate(record['value']).profile()
                 else:
                     Schedule.model_validate(record['value']['schedule'])
                     record['value']['schedule']['mode'] = 'off'

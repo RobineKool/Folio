@@ -21,7 +21,7 @@ from .models import Holding, Snapshot, Schedule, now
 from .portfolio import dashboard, save_snapshot, record_observation, latest_snapshots
 from .source_errors import StatementError, SyncError
 from .reference_fx import sync_fx
-from .mail_connection import MailConnectionBody, read as mailbox_profile, save as save_mailbox
+from .mail_connection import MailConnectionBody, read as mailbox_profile, save as save_mailbox, inbox, identify_mail_client, destination, HOSTS
 from .scheduler import next_run
 from .backup import export_backup, preview_backup, restore_backup
 from .windows import autostart_enabled, set_autostart
@@ -58,6 +58,7 @@ class ReferenceConfigBody(BaseModel):
 
 
 class Credentials(BaseModel):
+    mailbox: MailConnectionBody | None = None
     api_key: str = Field(default='', max_length=300)
     api_secret: str = Field(default='', max_length=300)
     auth_code: str = Field(default='', max_length=300)
@@ -608,8 +609,21 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             require_mail_idle()
             with engine.microsoft.lock:
                 engine.microsoft.flow = None
-            save_mailbox(vault, body.model_dump())
-        return {'ok': True}
+            profile = save_mailbox(vault, body.model_dump())
+        return {'ok': True, 'profile':profile}
+
+    @app.post('/api/mail/test')
+    def test_mail(body: MailConnectionBody):
+        with vault.transaction():
+            config = mailbox_profile(vault)
+            if body.profile() != config or body.mail_provider != 'imap':
+                raise HTTPException(409, '请先保存当前 IMAP 配置。')
+            secret = vault.get('secret', 'mail', {})
+        try:
+            with inbox(config, secret, identify_mail_client):
+                return {'ok': True}
+        except SyncError as exc:
+            raise HTTPException(400, str(exc)) from None
 
     @app.post('/api/microsoft/start')
     def microsoft_start(body: MicrosoftLoginBody):
@@ -655,7 +669,14 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             require_mail_idle()
             existing = vault.get('secret', 'mail', {})
             if body.auth_code:
-                existing['auth_code'] = body.auth_code.strip()
+                config = mailbox_profile(vault)
+                if body.mailbox:
+                    if body.mailbox.profile() != config or body.mailbox.mail_provider != 'imap':
+                        raise HTTPException(409, '邮箱配置已更改，请重新打开设置并核对服务器。')
+                elif config.get('host') and (config['host'] not in HOSTS or config.get('port') or config.get('security') or config.get('login')):
+                    raise HTTPException(409, '请先核对当前 IMAP 服务器。')
+                existing['mail_target'] = destination(config)
+                existing['auth_code'] = body.auth_code
             vault.put('secret', 'mail', existing)
         return {'ok': True}
 
@@ -666,6 +687,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
                 require_mail_idle()
                 existing = vault.get('secret', 'mail', {})
                 existing.pop('auth_code', None)
+                existing.pop('mail_target', None)
                 vault.put('secret', 'mail', existing)
                 engine.microsoft.disconnect()
             else:

@@ -170,9 +170,13 @@ flowchart LR
 
 ![投资资料邮箱：配置共用收件箱与登录授权](../screenshots/v0.5.4/annotated/settings-mailbox.svg)
 
-- **① 保存收件地址与方式**：支持 **其他邮箱 · IMAP 授权码**（内置 163、QQ、126、Gmail 等常用配置）以及 **Outlook / Microsoft · 授权登录**。注意：更换共用邮箱后，之前依赖它的邮件连接需重新核对确认。
+- **① 保存收件地址与方式**：支持 **其他邮箱 · IMAP 授权码**（内置 163、QQ、126、Gmail、mailbox.org、Disroot、Purelymail，也可以自定义服务器）以及 **Outlook / Microsoft · 授权登录**。注意：更换共用邮箱后，之前依赖它的邮件连接需重新核对确认。
 - **② 保存登录授权**：IMAP 模式填入邮箱服务商生成的专用授权码（非网页登录密码）；个人 Outlook 模式使用自己注册的 Microsoft Entra 应用 ID 与设备码完成只读授权，完整图文步骤请参阅 [Outlook 个人邮箱授权指南](../outlook-setup.md)。
 - [查看原图](../screenshots/v0.5.4/settings-mailbox.jpg)
+
+自建或其他邮箱选择「自定义 IMAP 服务器」，填入主机名、端口和可选的独立登录名。支持 SSL/TLS（通常 993）或强制 STARTTLS（通常 143），需可信证书，优先使用应用专用密码。仅允许 OAuth 的服务请使用对应的专用登录。更换服务器、账号、端口或加密方式会清除旧 IMAP 授权。保存授权后点击「测试已保存的连接」只读打开 INBOX，不搜索邮件。
+
+邮箱网络默认直连，可独立选择 Windows 本机系统代理或手填本机 HTTP／混合端口。代理须允许 CONNECT 到邮箱端口，TUN 用户可继续选直连。
 
 ### 2. 配置网络与代理（支持 Clash Verge 等虚拟网卡 TUN 模式）
 

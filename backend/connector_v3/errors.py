@@ -1,6 +1,7 @@
 """Host-controlled diagnostics: never expose guest text, responses or exceptions."""
 
 MESSAGES = {
+    'IMAP': 'IMAP 收件失败。请在投资资料邮箱中测试连接，检查授权、加密和代理设置。',
     'RETIRED_METHOD': '此同步方式已停用。历史报告与已保存的持仓可继续查看。',
     'MANUAL_ONLY': '此桌面来源需要前台窗口，仅支持手动同步；不会在后台自动切换窗口。原持仓保留。',
     'PARTITION': '连接的持仓范围与已有配置冲突，请调整连接配置；原持仓保留。',

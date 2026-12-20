@@ -3,7 +3,6 @@ import base64
 import email
 import imaplib
 import re
-import ssl
 import time
 from datetime import datetime,timedelta,timezone
 from email import policy
@@ -14,7 +13,8 @@ from urllib.parse import quote,urlencode
 from pydantic import Field
 
 from ..adapters.package import canonical,digest
-from ..mail_connection import read as shared_profile, identify_mail_client
+from ..mail_connection import read as shared_profile, identify_mail_client, inbox
+from ..source_errors import SyncError
 from .broker import Observation
 from .errors import ConnectorError
 from .files import FileBroker
@@ -109,44 +109,36 @@ def collect(config,credentials,spec):
                         attach_path=checked_next_link(page_attach.get('@odata.nextLink'),attach_resource)
                 path=checked_next_link(page.get('@odata.nextLink'),resource)
         return {'attachments':attachments,'auth':record}
-    host=config.get('host')
-    if host not in ('imap.qq.com','imap.163.com','imap.126.com','imap.gmail.com') or not credentials.get('auth_code'):
-        raise ConnectorError('LOGIN_REQUIRED')
-    client=imaplib.IMAP4_SSL(host,993,ssl_context=ssl.create_default_context(),timeout=20)
     try:
-        client.login(config['username'],credentials['auth_code'])
-        identify_mail_client(client)
-        typ,_=client.select('INBOX',readonly=True)
-        if typ!='OK':raise ConnectorError('LOGIN_REQUIRED')
-        since=(datetime.now()-timedelta(days=rules.days)).strftime('%d-%b-%Y')
-        # Some IMAP servers miss RFC 2047 encoded From headers after forwarding.
-        # Inspect bounded metadata locally; never fetch unrelated message bodies.
-        typ,result=client.uid('search',None,'SINCE',since)
-        if typ!='OK':raise ConnectorError('INCOMPLETE')
-        uids=result[0].split()
-        if len(uids)>200:raise ConnectorError('MAIL_SCAN_LIMIT')
-        matched=0
-        for uid in uids:
-            typ,result=client.uid('fetch',uid,'(RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])')
-            headers=[v for v in result if isinstance(v,tuple)]
-            if typ!='OK' or len(headers)!=1:raise ConnectorError('INCOMPLETE')
-            header=email.message_from_bytes(headers[0][1],policy=policy.default)
-            if not matches_header(header,rules):continue
-            matched+=1
-            if matched>rules.max_messages:raise ConnectorError('LIMIT')
-            size=re.search(rb'RFC822.SIZE (\d+)',headers[0][0])
-            if not size or int(size[1])>14*1024*1024:raise ConnectorError('LIMIT')
-            typ,result=client.uid('fetch',uid,'(BODY.PEEK[])')
-            raw=next((v[1] for v in result if isinstance(v,tuple)),None)
-            if typ!='OK' or not raw or len(raw)>14*1024*1024:raise ConnectorError('INCOMPLETE')
-            message=email.message_from_bytes(raw,policy=policy.default)
-            for part in message.walk():
-                if str(part.get_filename() or '').lower().endswith(rules.suffix):
-                    add(part.get_payload(decode=True) or b'',str(header.get('Date',''))[:100])
-        return {'attachments':attachments}
-    finally:
-        try:client.logout()
-        except Exception:pass
+        with inbox(config, credentials, identify_mail_client) as client:
+            since=(datetime.now()-timedelta(days=rules.days)).strftime('%d-%b-%Y')
+            # Some IMAP servers miss RFC 2047 encoded From headers after forwarding.
+            # Inspect bounded metadata locally; never fetch unrelated message bodies.
+            typ,result=client.uid('search',None,'SINCE',since)
+            if typ!='OK':raise ConnectorError('INCOMPLETE')
+            uids=result[0].split()
+            if len(uids)>200:raise ConnectorError('MAIL_SCAN_LIMIT')
+            matched=0
+            for uid in uids:
+                typ,result=client.uid('fetch',uid,'(RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])')
+                headers=[v for v in result if isinstance(v,tuple)]
+                if typ!='OK' or len(headers)!=1:raise ConnectorError('INCOMPLETE')
+                header=email.message_from_bytes(headers[0][1],policy=policy.default)
+                if not matches_header(header,rules):continue
+                matched+=1
+                if matched>rules.max_messages:raise ConnectorError('LIMIT')
+                size=re.search(rb'RFC822.SIZE (\d+)',headers[0][0])
+                if not size or int(size[1])>14*1024*1024:raise ConnectorError('LIMIT')
+                typ,result=client.uid('fetch',uid,'(BODY.PEEK[])')
+                raw=next((v[1] for v in result if isinstance(v,tuple)),None)
+                if typ!='OK' or not raw or len(raw)>14*1024*1024:raise ConnectorError('INCOMPLETE')
+                message=email.message_from_bytes(raw,policy=policy.default)
+                for part in message.walk():
+                    if str(part.get_filename() or '').lower().endswith(rules.suffix):
+                        add(part.get_payload(decode=True) or b'',str(header.get('Date',''))[:100])
+            return {'attachments':attachments}
+    except SyncError:
+        raise ConnectorError('IMAP') from None
 
 
 def mailbox_binding(vault):

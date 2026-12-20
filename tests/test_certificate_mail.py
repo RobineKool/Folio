@@ -168,7 +168,8 @@ def test_shared_mail_settings_preserve_retired_rules_passwords_and_current_read_
         assert client.post('/api/connections/licaitong_mail', json=CONFIG, headers=headers).status_code == 410
         for password in ('fund-only', ''):
             assert client.post('/api/credentials/mail', json={'licaitong_pdf_password': password}, headers=headers).status_code == 410
-        assert vault.get('secret', 'mail') == secret
+        # Changing the login invalidates IMAP auth only. Keep all retired PDF secrets.
+        assert vault.get('secret', 'mail') == {k:v for k,v in secret.items() if k != 'auth_code'}
         with pytest.raises(LegacyConnectorRetired):engine.config('licaitong_mail')
         with pytest.raises(LegacyConnectorRetired):engine.trigger('usmart_mail')
         vault.put('connector_connection', 'current-mail', {'kind': 'mail'})

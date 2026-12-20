@@ -36,3 +36,11 @@ test('saved Microsoft mailbox exposes its own provider and escapes the address',
  assert.match(html,/Outlook \/ Microsoft · 授权登录/);assert.match(html,/AUTH:microsoft/);
  assert.doesNotMatch(html,/IMAP · imap.qq.com|<label>/);
 });
+
+test('custom IMAP profile shows endpoint, separate login and test action',()=>{
+ const initial=render(undefined);
+ assert.match(initial,/自定义 IMAP 服务器/);assert.match(initial,/Windows 系统代理/);
+ const saved=render({username:'folio@example.test',host:'imap.example.test',port:1143,security:'starttls',login:'reader'});
+ assert.match(saved,/imap.example.test · 1143 · STARTTLS/);
+ assert.match(saved,/登录名 · reader/);assert.match(saved,/测试已保存的连接/);
+});
