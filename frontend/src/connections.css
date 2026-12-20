@@ -169,3 +169,11 @@ button.import-delete { background: #a62d45; color: #fff; border-color: #e490a2; 
   .connection-modal .form-grid { grid-template-columns: 1fr; }
   .connections-workspace .backup-panel .form-actions { flex-wrap: wrap; gap: 12px; }
 }
+
+.software-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; justify-content:flex-end; }
+.software-actions a { text-decoration:none; }
+.update-classic.connection-runtime { display:block; padding:0; }
+.update-classic .connection-runtime { margin:0; border:0; }
+.update-classic .set-label { display:grid; gap:6px; }
+.update-classic small { color:var(--muted); line-height:1.6; }
+@media (prefers-reduced-motion:reduce) { .software-actions .spin { animation:none; } }

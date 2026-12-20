@@ -360,12 +360,38 @@ begin
   end;
 end;
 
+function OpenProcess(Access: Cardinal; Inherit: Boolean; Id: Cardinal): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Timeout: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function WaitForFolioExit(): Boolean;
+var
+  ParentId: Integer;
+  ParentHandle: THandle;
+begin
+  Result := True;
+  ParentId := StrToIntDef(ExpandConstant('{param:FolioParent|0}'), 0);
+  if ParentId <= 0 then Exit;
+  ParentHandle := OpenProcess($00100000, False, ParentId);
+  if ParentHandle = 0 then Exit;
+  try
+    Result := WaitForSingleObject(ParentHandle, 60000) = 0;
+  finally
+    CloseHandle(ParentHandle);
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ErrorMsg: String;
 begin
   Result := '';
-  if not ValidateInstallDir(ExpandConstant('{app}'), ErrorMsg) then
+  if not WaitForFolioExit() then
+    Result := 'Folio is still running.'
+  else if not ValidateInstallDir(ExpandConstant('{app}'), ErrorMsg) then
     Result := ErrorMsg;
 end;
 

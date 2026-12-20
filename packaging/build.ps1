@@ -2,7 +2,8 @@ param(
     [string]$Python = 'python',
     [Parameter(Mandatory=$true)][string]$Iscc,
     [string]$WorkDir,
-    [string]$OutputDir
+    [string]$OutputDir,
+    [string]$UpdateSigningKey
 )
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
@@ -49,4 +50,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $installer = Join-Path $OutputDir "Folio-$version-windows-x64-setup.exe"
 $digest = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $OutputDir 'SHA256SUMS.txt'), "$digest  $([IO.Path]::GetFileName($installer))`n", [Text.UTF8Encoding]::new($false))
+if ($UpdateSigningKey) {
+    & $buildPython (Join-Path $PSScriptRoot 'sign_update.py') $installer --key $UpdateSigningKey
+    if ($LASTEXITCODE -ne 0) { throw 'Update signing failed.' }
+} else {
+    Write-Warning 'Unsigned build. Automatic update clients require the matching .exe.sig file.'
+}
 Write-Host "Built $installer"

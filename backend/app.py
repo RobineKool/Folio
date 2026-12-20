@@ -48,6 +48,7 @@ from .connector_v3.service import ConnectorService
 from .connector_v3.routes import connector_router
 from .connector_v3.errors import ConnectorError
 from .sync_history import recent_events
+from .updates import Updates
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {'fx': '参考汇率 · ECB'}
@@ -241,6 +242,25 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
     app.router.route_class = MemoryUploadRoute
     app.add_middleware(RequestBodyLimit)
     app.state.vault, app.state.engine = vault, engine
+    updates = app.state.updates = Updates(vault)
+
+    @app.get('/api/updates')
+    def update_status():
+        return updates.status()
+
+    @app.post('/api/updates/settings')
+    def update_settings(body: StartupBody):
+        updates.configure(body.enabled)
+        return updates.start(automatic=True) if body.enabled else updates.status()
+
+    @app.post('/api/updates/check')
+    def check_for_updates():
+        return updates.start()
+
+    @app.post('/api/updates/download')
+    def download_update():
+        return updates.start(download=True)
+
     app.include_router(adapter_router(engine))
     app.include_router(legacy_router(engine))
     app.include_router(import_router(engine))

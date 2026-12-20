@@ -1,6 +1,7 @@
 import {useEffect, useState, type ReactNode, type KeyboardEvent} from 'react';
 import {ArrowDownToLine, ArrowUpRight, Check, ChevronRight, CircleHelp, Clock3, Database, FolderInput, Globe2, History, Landmark, Link2, LoaderCircle, LockKeyhole, Mail, RefreshCw, Settings2, ShieldCheck} from 'lucide-react';
 import {Modal} from './Modal';
+import {SoftwareUpdate} from './SoftwareUpdate';
 import {MailboxConnection} from './MailboxConnection';
 import {SecretCredentialField} from './SecretCredentialField';
 import {MicrosoftConnect} from './MicrosoftConnect';
@@ -150,6 +151,7 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
           <SettingCard icon={Globe2} title="网络与代理" status={data?.binance_network?.error?'需检查':undefined} description="API 适配包和行情查询共用；邮箱使用自身的连接设置。" action="设置网络" onClick={()=>setDialog('network')} disabled={!data}><small>{data?.binance_network?.error||data?.binance_network?.route||'正在读取网络路径…'}</small></SettingCard>
         </div>
         <section className="connection-runtime"><div><h3><Clock3 size={18}/>后台自动运行</h3><p>登录 Windows 后启动持仓簿后台。错过计划是否补跑，由每项任务的设置决定。</p></div><label className="checkbox"><input type="checkbox" checked={data?.autostart||false} disabled={!data||startupBusy} onChange={event=>void autostart(event.target.checked)}/>登录 Windows 时后台启动</label></section>
+        <SoftwareUpdate api={api} classic/>
         <div className="connection-next"><button className="secondary" onClick={onImport}><FolderInput size={16}/>导入文件验证账户</button><button className="primary" onClick={()=>setSection('tasks')}>返回同步任务 <ArrowUpRight size={16}/></button></div>
       </>}
       {section==='history'&&<><section className="panel connection-history"><div className="section-head"><div><h2>最近同步记录</h2><p>展示最近 30 条中的{eventFilter==='errors'?'失败':'全部'}记录 · 当前 {events.length} 条</p></div><label className="connection-event-filter">显示<select aria-label="同步记录筛选" value={eventFilter} onChange={event=>setEventFilter(event.target.value)}><option value="all">全部记录</option><option value="errors">仅失败</option></select></label></div>

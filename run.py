@@ -57,6 +57,8 @@ def main():
 
     icon = pystray.Icon('folio-local', icon_image, '持仓簿 · 本地运行', menu=pystray.Menu(pystray.MenuItem('打开资产面板', open_window, default=True), pystray.MenuItem('退出（停止自动同步）', quit_app)))
     app.state.engine.connectors.feedback.notify = icon.notify
+    app.state.updates.notify = icon.notify
+    threading.Thread(target=app.state.updates.schedule, args=(app.state.engine.stop,), daemon=True).start()
     if '--no-open' not in sys.argv:
         open_window()
     try:
@@ -65,6 +67,8 @@ def main():
         server.should_exit = True
         thread.join(timeout=5)
         kernel.CloseHandle(ctypes.c_void_p(mutex))
+        if not thread.is_alive() and app.state.engine.stop.is_set():
+            app.state.updates.finish()
 
 
 if __name__ == '__main__':

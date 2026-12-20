@@ -82,3 +82,9 @@ flowchart LR
 2. **代码签名与 Release 附件**：
    - 当前社区构建默认未附加 Authenticode 代码签名证书，Windows 首次运行时可能弹出未知发布者或 SmartScreen 提示；发行说明应如实告知，**切勿引导用户关闭系统防护软件**。如后续接入受控代码签名流程，须分别签署主程序、读取助手与安装器，签名后重新执行验收并更新最终 SHA-256，证书与私钥严禁进入仓库。
    - GitHub Release 仅上传安装器 `Folio-<版本>-windows-x64-setup.exe`、可选 `bybit-accounts-<版本>.folio-adapter` 与 `SHA256SUMS.txt`；切勿上传 PyInstaller 中间构建目录、验收日志或正在使用的运行目录。
+
+## 正式版自动更新
+
+发布时给 `packaging/build.ps1` 传 `-UpdateSigningKey <仓库外官方签名密钥路径>`。若还要签 Authenticode，请在最后一次改动安装文件之后执行 `python packaging/sign_update.py <安装文件> --key <仓库外官方签名密钥路径>` 并刷新 SHA256SUMS.txt。把安装文件、同名追加 `.sig` 的文件和 SHA256SUMS.txt 一起上传至 GitHub 的 vX.Y.Z 正式版，核对后标为 latest。草稿、预发布、回退版本和未通过签名校验的文件不会自动安装。
+
+客户端固定检查官方仓库，先验证包含安装文件名、版本和 SHA-256 的 Ed25519 签名，再核对下载内容与退出时的文件。此签名独立于 Windows Authenticode。安装版需从托盘正常退出，安装器等待原进程退出并保留自定义目录。源码运行仅提示版本，不会更新工作树。早于 0.5.5 的用户需先手动升级一次。

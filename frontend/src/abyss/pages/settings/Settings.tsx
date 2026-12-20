@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {SoftwareUpdate} from '../../../SoftwareUpdate';
 import {BinanceNetwork} from '../../../BinanceNetwork';
 import {Modal} from '../../../Modal';
 import {switchUi} from '../../../uiPreference';
@@ -70,6 +71,7 @@ export function Settings() {
       <article className="pnl conn"><h3><Icon name="clock"/>后台自动运行</h3><p>登录 Windows 后启动持仓簿后台。关机与休眠时暂停；是否补跑由各任务计划决定。</p><dl className="kv"><div><dt>登录启动</dt><dd>{connection ? connection.autostart ? '已开启' : '已关闭' : '读取中…'}</dd></div></dl><button className="tgl" role="switch" aria-label="登录 Windows 时后台启动" aria-checked={!!connection?.autostart} disabled={!connection || startupBusy} onClick={() => void autostart()}><i/>{startupBusy ? '保存中…' : '后台启动'}</button></article>
     </div></section>
     <section className="psec" id="settings-market"><SectionHead tag="MARKET & RISK" title="行情与风险"/><div className="pnl set-pnl"><div className="set-row"><span className="set-label"><b>行情来源与更新计划</b><small>仅查询已授权标的的代码，价格与持仓日期分别显示。数据源中断时保留旧值。</small></span><button className="btn btn-ghost btn-sm" disabled={!state.market?.settings} onClick={() => setOpen('market')}>管理设置 ›</button></div><div className="set-row"><span className="set-label"><b>参考估值</b><small>是否将参考估值纳入当前统计。</small></span><span className="st ready">{state.market?.settings?.include_estimates ? '包含参考估值' : '不含参考估值'}</span></div><div className="set-row"><span className="set-label"><b>波动分界</b><small>至少 60 个有效日收益后计算；默认风险同时考虑产品类型。</small></span><span className="kv-inline"><b>{state.market?.settings?.low_volatility}% / {state.market?.settings?.high_volatility}%</b><small>年化波动</small></span></div></div></section>
+    <section className="psec" id="settings-updates"><SectionHead tag="UPDATES" title="软件更新"/><SoftwareUpdate api={api}/></section>
     <section className="psec" id="settings-guide"><SectionHead tag="GUIDE" title="使用指南"/><div className="faq">{FAQ.map(([q, a], i) => <details className="faq-item" key={q}><summary><span className="faq-n">{String(i + 1).padStart(2, '0')}</span><b>{q}</b></summary><p>{a}</p></details>)}</div></section><PageFooter/>
     {open === 'classic' && <Dialog tag="INTERFACE" title="切换到经典界面" onClose={() => setOpen(null)} actions={[cancelAction(), {label: '切换经典界面', kind: 'primary', icon: 'check', onClick: () => switchUi('classic')}]}><p className="am-sub">页面会重新加载，继续使用当前持仓与设置。可以从经典界面右上角再次试用新界面。</p></Dialog>}
     {open === 'market' && <MarketSettingsDialog onClose={() => setOpen(null)} onSaved={() => { setOpen(null); changed(); notify('行情与风险设置已保存'); }}/ >}
