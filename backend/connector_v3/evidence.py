@@ -170,6 +170,11 @@ def verify(manifest,output,*,cancel=None):
         identity,expected=statement(operation.spec['proof'],receipt['data'],ref,deadline=deadline,cancel=cancel)
         if not same_batch(batch,expected) or result.identity.value!=identity.value or result.identity.kind!=identity.kind or ref not in result.identity.evidence:
             raise ConnectorError('EVIDENCE')
+        # The host text verifier builds exactly one optional non-security,
+        # non-cash line from the reconciled statement difference. Guests cannot
+        # supply row roles or turn an arbitrary symbol into an adjustment.
+        if operation.spec['proof'].get('kind')=='text_portfolio':
+            batch._adjustments = {h.symbol for h in expected.holdings if h.category=='other' and not h.market}
         read_refs.add(ref)
     if set(result.identity.evidence)!=read_refs:
         raise ConnectorError('EVIDENCE')

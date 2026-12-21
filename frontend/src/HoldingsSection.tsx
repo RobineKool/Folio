@@ -16,7 +16,7 @@ const fmt=(n:string|number|null|undefined,digits=2)=>n==null?'—':Number(n).toL
 const fullDate=(s:string)=>new Date(s).toLocaleDateString('zh-CN');
 const age=(s:string)=>Math.floor((Date.now()-new Date(s).getTime())/86400000);
 const quantity=(h:Row)=>h.quantity===null?'未知':fmt(h.quantity,Math.min(8,(h.quantity.split('.')[1]||'').length));
-const canHavePnl=(h:Row)=>h.category!=='cash'&&!h.symbol.startsWith('ROUNDING')&&!h.excluded;
+const canHavePnl=(h:Row)=>h.category!=='cash'&&h.row_kind!=='adjustment'&&!h.excluded;
 function priceDate(h:Row){
  if(!h.price_as_of)return '';
  return h.valuation_kind==='nav'?fullDate(h.price_as_of):new Date(h.price_as_of).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});

@@ -9,7 +9,7 @@ from ..legacy_connectors import LegacyConnectorRetired
 
 BUNDLED = Path(__file__).parent / 'bundled'
 # Only the pre-protocol-3 archive uses these native source aliases.
-LEGACY_ALIASES = {'binance': 'org.folio.binance', 'usmart': 'org.folio.usmart', 'licaitong': 'org.folio.licaitong'}
+from ..legacy_accounts import LEGACY_ALIASES, retire_native
 
 
 def official_key():
@@ -111,24 +111,7 @@ class ArchiveRegistry:
                     self.vault.put('adapter_connection', connection['id'], connection)
                     if action == 'uninstall':
                         self.vault.delete('secret', 'adapter:' + connection['id'])
-            platform = next((k for k, v in LEGACY_ALIASES.items() if v == ident), None)
-            if platform:
-                for key, _ in self.vault.db.execute("SELECT id,payload FROM records WHERE kind='config'").fetchall():
-                    if key.startswith(platform + '_'):
-                        config = self.vault.get('config', key)
-                        config.setdefault('schedule', {})['mode'] = 'off'
-                        self.vault.put('config', key, config)
-                if action == 'uninstall':
-                    if platform == 'binance':
-                        self.vault.delete('secret', 'binance')
-                    else:
-                        native = 'usmart_desktop' if platform == 'usmart' else 'licaitong_web'
-                        self.vault.delete('secret', native)
-                        if platform == 'usmart':
-                            self.vault.delete('secret', 'usmart_desktop_cash')
-                        secret = self.vault.get('secret', 'mail', {})
-                        secret.pop('pdf_password' if platform == 'usmart' else 'licaitong_pdf_password', None)
-                        self.vault.put('secret', 'mail', secret)
+            retire_native(self.vault, ident, uninstall=action == 'uninstall')
             if action == 'uninstall':
                 for release in record['versions']:
                     self.vault.delete('adapter_blob', release['digest'])

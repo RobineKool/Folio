@@ -1,5 +1,5 @@
 type Choice = {id: string, name: string};
-type Settings = {sources?: Record<string, string>, allow_yahoo: boolean};
+type Settings = {sources?: Record<string, string>, allow_yahoo: boolean, include_source_quotes?: boolean};
 type Catalog = {sources?: Record<string, Choice[]>, selected?: Record<string, string>};
 
 const labels: Record<string, string> = {us_stock:'美股行情', cn_fund:'基金净值', crypto:'加密资产行情'};
@@ -23,7 +23,16 @@ export function QuoteSources<T extends Settings>({status, config, onChange, clas
         return classic ? <label key={market} className="field">{label}{field}</label>
           : <label key={market} className="fld"><span>{label}</span>{field}</label>;
       })}
+      <label className={classic ? 'field' : 'fld'}>
+        <span>同步时获取来源报价</span>
+        <select aria-label="同步时获取来源报价" value={config.include_source_quotes === false ? 'off' : 'on'}
+          onChange={e => onChange({...config, include_source_quotes: e.target.value === 'on'})}>
+          <option value="on">开启 · 仅限已授权范围</option>
+          <option value="off">关闭 · 跳过额外报价请求</option>
+        </select>
+      </label>
     </div>
-    <p className={classic ? 'help' : 'am-sub'}>公开行情独立于账户同步，只查询获准标的和参考指数。切换来源后，下次更新使用新来源。仅提供现价的来源会保留已有风险记录。</p>
+    <p className={classic ? 'help' : 'am-sub quote-source-note'}>公开行情独立于账户同步，只查询获准标的和参考指数。切换来源后，下次更新使用新来源。仅提供现价的来源会保留已有风险记录。</p>
+    <p className={classic ? 'help' : 'am-sub quote-source-note'}>来源报价单独控制所有账户同步中的额外询价。关闭后仍会核验数量，缺少价格的持仓显示为未知。已保存的价格和公开行情设置不受影响。</p>
   </>;
 }

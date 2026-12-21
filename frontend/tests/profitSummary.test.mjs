@@ -17,7 +17,7 @@ test('group percentages use summed bases rather than averaging percentages',()=>
  assert.equal(result.amount,50);assert.equal(result.percent,50/300*100);assert.equal(result.estimated,true);
 });
 test('hidden, excluded, cash and rounding rows cannot add profit twice',()=>{
- const result=profitSummary([row,{...row,excluded:true},{...row,hidden_by_default:true},{...row,category:'cash'},{...row,symbol:'ROUNDING.USD'}]);
+ const result=profitSummary([row,{...row,excluded:true},{...row,hidden_by_default:true},{...row,category:'cash'},{...row,symbol:'ROUNDING.USD',row_kind:'adjustment'}]);
  assert.equal(result.amount,20);assert.equal(result.count,1);assert.equal(result.percent,20);
 });
 test('missing amounts are partial, zero is known and nonpositive bases have no rate',()=>{

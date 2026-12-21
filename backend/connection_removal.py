@@ -5,16 +5,9 @@ import json
 from fastapi import HTTPException
 
 from .identities import account_name
-from .usmart_desktop_data import SOURCE, CASH_SOURCE, is_desktop
+from . import legacy_accounts as archive
+from . import legacy_removal
 from .connector_v3.history import connection_owner
-
-
-BINANCE_SOURCES = ('binance_spot', 'binance_earn', 'binance_funding', 'binance_stocks', 'binance_costs')
-
-
-def builtin_binance(snap):
-    return (snap['source'] in BINANCE_SOURCES and not snap.get('connection_id')
-            and not snap.get('summary',{}).get('migrated_coverage') and snap.get('method') in ('api', 'reconstructed'))
 
 
 def connection_scope(vault, target, records):
@@ -23,28 +16,8 @@ def connection_scope(vault, target, records):
     if target.adapter_id:
         from .adapter_cleanup import cleanup_scope
         return cleanup_scope(vault, target.adapter_id, records,validate_retained=True)
-    if target.desktop or target.builtin == CASH_SOURCE:
-        key = CASH_SOURCE if target.builtin == CASH_SOURCE else SOURCE
-        name = '盈立 SG · 现金账户同步' if key == CASH_SOURCE else '盈立 SG · 美股账户同步'
-        secret_key = key
-        selected = [s for s in records if is_desktop(s) and s.get('connection_id') == key]
-        jobs = [key]
-        notes = ['删除本任务的账户关联、自动计划和历次导入；另一项桌面任务及完整结单保留。']
-        if any(s.get('summary', {}).get('coverage') == 'us_stocks_usd_cash' for s in selected):
-            notes.append('此连接含旧版美股与现金合并记录，删除这些旧记录也会移除其现金；独立现金任务的记录保留。')
-    elif target.builtin == 'binance':
-        key, name, secret_key = 'binance', '币安 · 内置 API 连接', 'binance'
-        selected = [s for s in records if builtin_binance(s)]
-        jobs = list(BINANCE_SOURCES)
-        notes = ['删除本机保存的币安 API Key、API Secret 和全部内置币安同步计划。',
-                 '清理此内置连接历次导入的现货、Simple Earn、资金钱包及美股推算记录，以及相关成本核对数据。',
-                 '手工持仓基线、文件导入及其他适配包连接的记录保留；不在币安网站撤销 API Key。']
-    elif target.builtin == 'licaitong_web':
-        key, name, secret_key = 'licaitong_web', '理财通 · 网页登录', 'licaitong_web'
-        selected = [s for s in records if s.get('connection_id') == key and s['source'] == 'licaitong' and s['method'] == 'web']
-        jobs = [key]
-        notes = ['删除本机保存的理财通网页登录会话和网页自动同步计划。',
-                 '清理历次网页登录导入的持仓；资产证明、文件与邮箱导入、其他连接及共用邮箱凭证继续保留。']
+    if target.desktop or target.builtin:
+        key, name, secret_key, selected, jobs, notes = legacy_removal.removal_scope(target, records)
     else:
         key, secret_key = target.connection_id, 'adapter:' + target.connection_id
         connection = vault.get('adapter_connection', key) or vault.get('connector_connection',key)
@@ -76,7 +49,7 @@ def connection_scope(vault, target, records):
             if any(s.get('summary',{}).get('migration_connection_id')==key for s in selected):
                 notes.append('包括迁移时明确关联到此连接的旧导入历史；未采用旧任务的历史及其他连接的记录保留。')
             retained=vault.get('platform',adapter_id,{}).get('connector_migration_retained_records',[])
-            if isinstance(retained,list) and any(ref.get('kind') in ('baseline','cost_binance_basis','cost_basis_history','cost_report','cost_report_history')
+            if isinstance(retained,list) and any(ref.get('kind') in archive.HISTORY_TABLES
                     for ref in retained if isinstance(ref,dict)):
                 notes.append('平台共用的旧成本记录和股票基线保留；如需一并清理，请使用“清除本平台本地数据”。')
     connection = (vault.get('adapter_connection', key) or vault.get('connector_connection',key)) if target.connection_id else None
@@ -84,7 +57,7 @@ def connection_scope(vault, target, records):
     account_ids = {s.get('account_id') for s in selected}
     if connection:
         account_ids.add(connection['account_id'])
-    elif key in (SOURCE, CASH_SOURCE, 'licaitong_web') and credential.get('account_id'):
+    elif key in archive.ACCOUNT_KEYS and credential.get('account_id'):
         account_ids.add(credential['account_id'])
     account_ids.discard(None)
     cost_revision=None
@@ -104,8 +77,8 @@ def connection_targets(vault, records):
     from .import_management import RemovalTarget
     adapter_ids = {c['id'] for c in vault.all('adapter_connection')}
     adapter_ids.update(c['id'] for c in vault.all('connector_connection'))
-    adapter_ids.update(connection_owner(s) for s in records if connection_owner(s) not in (None, SOURCE, CASH_SOURCE, 'licaitong_web', 'binance'))
-    targets = [{'desktop': True}, {'builtin': CASH_SOURCE}, {'builtin': 'binance'}, {'builtin': 'licaitong_web'}]
+    adapter_ids.update(connection_owner(s) for s in records if connection_owner(s) not in (None, *archive.RESERVED))
+    targets = list(legacy_removal.TARGETS)
     targets.extend({'connection_id': key} for key in sorted(adapter_ids))
     result = []
     for target in targets:
@@ -148,14 +121,5 @@ def delete_connection(vault, scope, removed):
             row = vault._decode(kind, ident, payload)
             if row.get('connection_id', row.get('source')) in scope['jobs']:
                 vault.delete(kind, ident)
-    if key == 'binance':
-        # These records can contain several snapshot IDs. Delete only evidence
-        # derived from the removed imports, never costs for a surviving account.
-        surviving = {s['id'] for s in vault.all('snapshot')} - removed
-        for kind in ('cost_binance_basis', 'cost_basis_history', 'cost_report', 'cost_report_history'):
-            for ident, payload in vault.db.execute('SELECT id,payload FROM records WHERE kind=?', (kind,)).fetchall():
-                row = vault._decode(kind, ident, payload)
-                versions = (row.get('previous') or {}, row.get('next') or {}) if kind == 'cost_basis_history' else (row,)
-                ids = {ident for value in versions for ident in value.get('snapshot_ids', [])}
-                if ids and (removed.intersection(ids) or not surviving.intersection(ids)):
-                    vault.delete(kind, ident)
+    if not scope['adapter_connection']:
+        legacy_removal.prune_costs(vault, key, removed)

@@ -23,6 +23,11 @@ test('disabled, invalid, or missing currency cannot hide holdings',()=>{
  for(const update of [{enabled:false},{amount:'NaN'},{amount:'-2'},{currency:'USD'}])assert.equal(smallHoldingIds(rows,{...filter,...update}).size,0);
 });
 test('rounding adjustments and excluded duplicates stay visible',()=>{
- const rows=[row('1','ROUNDING.USD','0.01'),{...row('2','A','1'),excluded:true}];
+ const rows=[{...row('1','ROUNDING.USD','0.01'),row_kind:'adjustment'},{...row('2','A','1'),excluded:true}];
  assert.equal(smallHoldingIds(rows,filter).size,0);
+});
+
+test('normal tickers sharing a statement prefix still follow the ordinary value filter',()=>{
+ const rows=[row('a','ROUNDING.A','0.01'),row('b','ROUNDING','0.01')];
+ assert.deepEqual([...smallHoldingIds(rows,filter)],['a','b']);
 });

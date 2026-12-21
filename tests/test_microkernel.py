@@ -22,6 +22,10 @@ def test_other_platform_symbols_and_labels_are_not_translated():
         meta = identify('custom.dev.external', holding)
         assert meta['market'] == 'crypto' and meta['category'] == 'crypto'
         assert meta['icon'] != 'receipt'
+    for symbol in ('ROUNDING.A', 'ROUNDING.USD'):
+        meta = identify('custom.dev.external', dict(symbol=symbol, name=symbol, market='us_stock',
+            category='stock', quantity='5', value='50', currency='USD'))
+        assert meta['market']=='us_stock' and meta['icon']!='adjustment'
     raw = dict(symbol='EQ_UNKNOWN', name='EQ_UNKNOWN', category='other', currency='USD')
     assert identify('custom.dev.external', raw)['symbol'] == 'EQ_UNKNOWN'
     names = ['账户（美元）', '账户（港币）', '现货 · 美元', '移动钱包']
@@ -90,6 +94,11 @@ def test_independent_package_lifecycle_and_no_bundle_dependency(tmp_path,monkeyp
             assert not client.get('/api/adapters').json()['bundled']
             key = configure(client, ident, build(ident))
             assert not calls and not v.all('snapshot')
+            def scope_rows():
+                account,=[a for a in client.get('/api/accounts').json() if a['platform_id']==ident]
+                return account['scope_status']
+            scope,=scope_rows()
+            assert scope['selected'] and scope['authorized'] and not scope['verified']
             path = '/api/connectors/connections/'+key
             response=client.post(path+'/preview')
             assert response.status_code==200,response.text
@@ -103,6 +112,7 @@ def test_independent_package_lifecycle_and_no_bundle_dependency(tmp_path,monkeyp
             assert client.post('/api/connectors/commit',json={'preview_id':preview['preview_id']}).is_success
             assert client.post('/api/connectors/commit',json={'preview_id':preview['preview_id']}).is_error
             assert len(v.all('snapshot'))==1
+            assert scope_rows()[0]['verified']
             rows = client.get('/api/dashboard').json()['holdings']
             assert {h['partition_name'] for h in rows}=={'储备账户（美元）'}
             assert {h['symbol']:h['quantity'] for h in rows}=={'SYNTHA':'3.125','SYNTHB':'8'}
@@ -116,6 +126,7 @@ def test_independent_package_lifecycle_and_no_bundle_dependency(tmp_path,monkeyp
             calls.clear()
             for action in ('disable','uninstall'):
                 service.action(ident,action,v.get('connector_package',ident)['revision'])
+                assert not any(s['authorized'] or s['verified'] for s in scope_rows())
                 service.tick()
                 assert client.post(path+'/preview').is_error
                 assert not calls and len(dashboard(v)['holdings'])==2
@@ -241,10 +252,10 @@ def test_signed_previous_version_reuses_grant_until_explicit_review(tmp_path,mon
         v.db.close()
 
 
-def seed_manual(client):
+def seed_manual(client, symbol='ABCD'):
     from datetime import datetime, timezone, timedelta
     stamp = datetime.now(timezone.utc) - timedelta(hours=2)
-    item = dict(symbol='ABCD',name='模拟持仓',category='stock',currency='USD',risk='medium',
+    item = dict(symbol=symbol,name='模拟持仓',category='stock',currency='USD',risk='medium',
                 quantity='2',price='20',value='40',cost='34')
     def post(path,body):
         r=client.post('/api/'+path,json=body)
@@ -270,14 +281,15 @@ def seed_manual(client):
     post('cash',dict(name='手动余额',currency='USD',balance='100',as_of=stamp.isoformat()))
 
 
-def test_no_packages_manual_cost_tags_history_and_portable_restore(tmp_path,monkeypatch):
+@pytest.mark.parametrize('symbol',['ABCD','ROUNDING.A','ROUNDING.USD'])
+def test_no_packages_manual_cost_tags_history_and_portable_restore(tmp_path,monkeypatch,symbol):
     monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED', tmp_path/'empty')
     local=Vault(tmp_path/'local',test_key=b'A'*32)
     restored=Vault(tmp_path/'restore',test_key=b'B'*32)
     try:
         with TestClient(create_app(local,run_scheduler=False)) as client:
             client.headers['X-Folio-Token']=client.get('/api/bootstrap').json()['token']
-            seed_manual(client)
+            seed_manual(client,symbol)
             assert client.get('/api/adapters').json()['installed']==[]
             assert not local.all('connector_package') and not local.all('connector_connection')
             assert len(local.all('snapshot'))==3
@@ -285,10 +297,17 @@ def test_no_packages_manual_cost_tags_history_and_portable_restore(tmp_path,monk
             for v in (local,restored):
                 d=dashboard(v, 'USD')
                 assert len(d['holdings'])==2 and float(d['gross'])==140
-                row=next(h for h in d['holdings'] if h['symbol']=='ABCD')
+                row=next(h for h in d['holdings'] if h['symbol']==symbol)
+                assert row.get('row_kind')!='adjustment'
                 assert row['cost']=='34' and float(row['unrealized'])==6
                 assert [t['name'] for t in row['custom_tags']]==['储备']
                 assert len(v.all('snapshot'))==3 and not v.all('secret')
+            # Editing must stay available even when the symbol resembles a statement difference.
+            route='/api/holdings/'+row['id']
+            assert client.post(route+'/cost',json={'snapshot_id':row['snapshot_id'],'cost':'32'}).is_success
+            assert client.post(route+'/profit',json={'snapshot_id':row['snapshot_id'],'amount':'9'}).is_success
+            edited=next(h for h in dashboard(local,'USD')['holdings'] if h['symbol']==symbol)
+            assert edited['cost']=='32' and float(edited['unrealized'])==9
     finally:
         local.db.close()
         restored.db.close()

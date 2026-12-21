@@ -9,7 +9,7 @@ before(async()=>{
  server=await createServer({server:{middlewareMode:true,watch:null,hmr:false,ws:false},optimizeDeps:{noDiscovery:true,entries:[]},appType:'custom'});
  ({costSources,CostSourceCards,costWizardStart}=await server.ssrLoadModule('/src/ConnectorCostSources.tsx'));
  ({startingMethod,defaultScopes,offeredMethods,deferredApiMethod}=await server.ssrLoadModule('/src/connectorConfig.ts'));
- ({LegacyCostReport}=await server.ssrLoadModule('/src/CostAutomation.tsx'));
+ ({LegacyCostReport}=await server.ssrLoadModule('/src/LegacyCostReport.tsx'));
  manifest=JSON.parse(await readFile('../backend/connector_v3/packages/binance/manifest.json','utf8'));
 });
 after(async()=>{await server?.close()});

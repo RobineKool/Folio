@@ -5,6 +5,7 @@ import json
 from fastapi import HTTPException
 
 from .identities import PLATFORMS, current_key
+from . import legacy_accounts as archive
 from .portfolio import holding_id
 from .connector_v3.history import connection_owner
 
@@ -15,13 +16,11 @@ def rows(vault, kind):
 
 
 def cleanup_scope(vault, ident, records,*,validate_retained=False):
-    from .adapters.archive_registry import LEGACY_ALIASES as OFFICIAL
-    from .connection_removal import BINANCE_SOURCES
     from .mail_documents import CONNECTION_FIELDS
     if ident in PLATFORMS:
         raise HTTPException(400, '请选择平台适配包；手动录入和场外现金请在对应账户中管理。')
     connector = vault.get('connector_package',ident)
-    native = None if connector else next((key for key, value in OFFICIAL.items() if value == ident), None)
+    native = None if connector else next((key for key, value in archive.LEGACY_ALIASES.items() if value == ident), None)
     platform_id = native or ident
     adapter = vault.get('adapter', ident) or connector
     platform = vault.get('platform', platform_id)
@@ -32,8 +31,7 @@ def cleanup_scope(vault, ident, records,*,validate_retained=False):
     connections = [c for c in all_connections if c['adapter_id'] == ident]
     jobs = {c['id'] for c in connections}
     sources = {platform_id, 'custom.' + ident}
-    native_jobs = {'binance': list(BINANCE_SOURCES), 'usmart': ['usmart_mail', 'usmart_desktop', 'usmart_desktop_cash'],
-                   'licaitong': ['licaitong_mail', 'licaitong_web']}.get(native, [])
+    native_jobs = list(archive.JOBS.get(native, ()))
     sources.update(native_jobs)
     selected = [s for s in records if s.get('account_id') in accounts or s.get('platform_id') == platform_id
                 or s['source'] in sources or (s.get('adapter') or {}).get('id') == ident
@@ -45,8 +43,9 @@ def cleanup_scope(vault, ident, records,*,validate_retained=False):
     jobs.update(connection_owner(s) for s in selected if connection_owner(s))
     jobs.update(r['connection_id'] for r in vault.all('import_run')
                 if (r.get('adapter') or {}).get('id') == ident and r.get('connection_id'))
-    reserved = {*BINANCE_SOURCES, 'binance', 'usmart_mail', 'usmart_desktop', 'usmart_desktop_cash', 'licaitong_mail', 'licaitong_web'}
-    if jobs.intersection(reserved - set(native_jobs) - ({'binance'} if native == 'binance' else set())):
+    reserved = archive.JOB_IDS | {archive.SHARED_API}
+    allowed = set(native_jobs) | set(archive.SECRETS.get(native, ()))
+    if jobs.intersection(reserved - allowed):
         raise HTTPException(409, '平台记录与内置连接冲突，请先核对导入来源。')
     if any(c['id'] in jobs and c['adapter_id'] != ident for c in all_connections):
         raise HTTPException(409, '平台记录与其他平台的连接冲突，请先核对导入来源。')
@@ -55,14 +54,14 @@ def cleanup_scope(vault, ident, records,*,validate_retained=False):
     credentials = {'adapter:' + key: vault.get('secret', 'adapter:' + key) for key in sorted(adapter_jobs)}
     credentials.update({'connector:'+key:vault.get('secret','connector:'+key) for key in sorted(adapter_jobs)})
     credentials.update({'connector-browser:'+key:vault.get('secret','connector-browser:'+key) for key in sorted(adapter_jobs)})
-    native_secrets = {'binance': ['binance'], 'usmart': ['usmart_desktop', 'usmart_desktop_cash'], 'licaitong': ['licaitong_web']}.get(native, [])
+    native_secrets = list(archive.SECRETS.get(native, ()))
     credentials.update({key: vault.get('secret', key) for key in native_secrets})
-    mail_field = {'usmart': 'pdf_password', 'licaitong': 'licaitong_pdf_password'}.get(native)
+    mail_field = archive.MAIL_FIELDS.get(native)
     if mail_field:
         credentials['mail:' + mail_field] = vault.get('secret', 'mail', {}).get(mail_field)
     configs = {key: vault.get('config', key) for key in native_jobs}
-    if native == 'usmart' and configs.get('usmart_mail'):
-        configs['usmart_mail'] = {key: value for key, value in configs['usmart_mail'].items() if key not in CONNECTION_FIELDS}
+    if archive.SHARED_MAIL in native_jobs and configs.get(archive.SHARED_MAIL):
+        configs[archive.SHARED_MAIL] = {key: value for key, value in configs[archive.SHARED_MAIL].items() if key not in CONNECTION_FIELDS}
     accounts.update(s['account_id'] for s in selected if s.get('account_id'))
     owned_rows = {holding_id(s, h) for s in selected for h in s['holdings']}
     selected_ids = {s['id'] for s in selected}
@@ -81,8 +80,8 @@ def cleanup_scope(vault, ident, records,*,validate_retained=False):
             or row.get('snapshot_id') in selected_ids
             or (kind in ('override', 'pnl_override') and key in owned_rows)
             or (kind == 'asset_exclusion' and key in scopes)}
-    if native == 'binance':
-        for kind in ('baseline', 'cost_binance_basis', 'cost_basis_history', 'cost_report', 'cost_report_history'):
+    if native == archive.SHARED_API:
+        for kind in archive.HISTORY_TABLES:
             metadata[kind] = rows(vault, kind)
     retained_conflict=False
     if connector and platform:
@@ -97,8 +96,8 @@ def cleanup_scope(vault, ident, records,*,validate_retained=False):
     state = {'adapter': adapter, 'platform': platform, 'accounts': owned_accounts, 'connections': connections,
              'credentials': credentials, 'configs': configs, 'metadata': metadata, 'jobs': job_states}
     native_connections = sum(bool(configs.get(key) or job_states.get(key) or credentials.get(key)) for key in native_jobs)
-    if native == 'binance':
-        native_connections = int(bool(native_connections or credentials.get('binance')))
+    if native == archive.SHARED_API:
+        native_connections = int(bool(native_connections or credentials.get(archive.SHARED_API)))
     status = {'accounts': len(owned_accounts), 'connections': len(connections) + native_connections,
               'credentials': sum(bool(value) for value in credentials.values()), 'imports': len(selected),
               'holdings': sum(len(s['holdings']) for s in selected),
@@ -133,7 +132,7 @@ def delete_adapter_connections(vault, scope, removed):
             vault.put('secret', 'mail', mail)
     for key in scope['native_jobs']:
         config = vault.get('config', key, {})
-        shared = {field: config[field] for field in CONNECTION_FIELDS if field in config} if key == 'usmart_mail' else {}
+        shared = {field: config[field] for field in CONNECTION_FIELDS if field in config} if key == archive.SHARED_MAIL else {}
         if shared:
             vault.put('config', key, shared)
         else:

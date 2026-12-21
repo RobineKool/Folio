@@ -4,6 +4,10 @@ from fastapi import APIRouter, HTTPException
 from .adapters.package import AdapterError
 
 
+# A rollback or restored template cannot re-enable a retired operation.
+RETIRED_METHODS = frozenset({('org.folio.binance', 'costs')})
+
+
 class LegacyConnectorRetired(AdapterError):
     def __init__(self):
         super().__init__('旧版连接入口已停用。请安装协议 3 适配包，在“连接与同步”中重新授权并完成首次核对；原有持仓和历史仍可查看。')

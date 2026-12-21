@@ -146,7 +146,7 @@ def assign_tags(vault, holding_id, body):
         data = read_catalog(vault)
         check_version(data, body.version)
         row = next((h for h in dashboard(vault)['holdings'] if h['id'] == holding_id), None)
-        if not row or row['excluded'] or row['symbol'].startswith('ROUNDING.'):
+        if not row or row['excluded'] or row.get('row_kind') == 'adjustment':
             raise TagConflict('持仓已变化或是对账记录，请在当前标的上设置标签。')
         if not set(body.tag_ids) <= tag_index(data).keys() or len(set(body.tag_ids)) != len(body.tag_ids):
             raise TagConflict('所选标签已不存在或重复，请重新选择。')

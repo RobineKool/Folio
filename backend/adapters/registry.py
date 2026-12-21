@@ -7,12 +7,13 @@ from .package import AdapterError, canonical, digest, inspect_package, permissio
 from .runtime import test_package
 from .schema import version
 from .compatibility import software_compatibility
+from ..network import api_settings
 from .network import fetch, verified_index
 from .policy_archive import validate_policy
 from ..models import now
 
 BUNDLED = Path(__file__).parent / 'bundled'
-OFFICIAL = {'binance': 'org.folio.binance', 'usmart': 'org.folio.usmart', 'licaitong': 'org.folio.licaitong'}
+from ..legacy_accounts import LEGACY_ALIASES as OFFICIAL, retire_native
 
 
 def official_key():
@@ -248,24 +249,7 @@ class Registry:
                     self.vault.put('adapter_connection', connection['id'], connection)
                     if action == 'uninstall':
                         self.vault.delete('secret', 'adapter:' + connection['id'])
-            platform = next((k for k, v in OFFICIAL.items() if v == ident), None)
-            if platform:
-                for key, _ in self.vault.db.execute("SELECT id,payload FROM records WHERE kind='config'").fetchall():
-                    if key.startswith(platform + '_'):
-                        config = self.vault.get('config', key)
-                        config.setdefault('schedule', {})['mode'] = 'off'
-                        self.vault.put('config', key, config)
-                if action == 'uninstall':
-                    if platform == 'binance':
-                        self.vault.delete('secret', 'binance')
-                    else:
-                        native = 'usmart_desktop' if platform == 'usmart' else 'licaitong_web'
-                        self.vault.delete('secret', native)
-                        if platform == 'usmart':
-                            self.vault.delete('secret', 'usmart_desktop_cash')
-                        secret = self.vault.get('secret', 'mail', {})
-                        secret.pop('pdf_password' if platform == 'usmart' else 'licaitong_pdf_password', None)
-                        self.vault.put('secret', 'mail', secret)
+            retire_native(self.vault, ident, uninstall=action == 'uninstall')
             if action == 'uninstall':
                 for release in record['versions']:
                     self.vault.delete('adapter_blob', release['digest'])
@@ -300,7 +284,7 @@ class Registry:
             releases = [{'id': ident, 'version': manifest['version'], 'digest': package['digest'], 'source': 'bundled'}] if newer else []
             message = '发现应用随附的新版，检查并确认后安装。' if newer else '当前应用随附的此包没有更高版本。官方包随持仓簿发布；此检查不访问在线发布源。'
             return {'channel': channel, 'releases': releases, 'message': message}
-        data = fetch(record['manifest']['update_url'], network=self.vault.get('settings', 'binance_network', {}), limit=256 * 1024)
+        data = fetch(record['manifest']['update_url'], network=api_settings(self.vault), limit=256 * 1024)
         releases = verified_index(data, record['publisher'])
         updates = [r for r in releases if r['id'] == ident and version(r['version']) > version(record['manifest']['version'])]
         return {'channel': channel, 'releases': updates, 'message': '发现新版，请检查版本和权限后安装。' if updates else '此更新源暂未发布更高版本。'}

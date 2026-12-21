@@ -17,7 +17,7 @@ export function EditorDialog({title,children,onClose}:{title:string;children:Rea
 }
 
 export function BookmarkTags({row,onEdit,onFilter,activeTag}:{row:Row;onEdit?:(row:Row)=>void;onFilter?:(id:string)=>void;activeTag?:string}){
- if(row.excluded||row.symbol.startsWith('ROUNDING.'))return null;
+ if(row.excluded||row.row_kind==='adjustment')return null;
  return <div className="bookmark-strip" aria-label={row.symbol+' 自定义标签'}>{(row.custom_tags||[]).map(t=><button key={t.id} className={'bookmark-tag bookmark-'+t.color} title={t.group_name+' / '+t.name+(activeTag===t.id?' · 再次点击取消筛选':' · 点击筛选')} aria-pressed={activeTag===t.id} aria-label={(activeTag===t.id?'取消筛选标签 ':'筛选标签 ')+t.group_name+' / '+t.name} onClick={()=>onFilter?.(t.id)}><span className="bookmark-stitch"/><span className="bookmark-group">{t.group_name}</span><strong>{t.name}</strong>{activeTag===t.id&&<Check className="bookmark-selected" size={11}/>}</button>)}{onEdit&&<button className="bookmark-add" onClick={()=>onEdit(row)} aria-label={'设置标签 '+row.symbol}><Bookmark size={13}/>{row.custom_tags?.length?'编辑标签':'打标签'}<Plus size={11}/></button>}</div>;
 }
 

@@ -2,6 +2,7 @@
 the host's standard asset table without permissions to write to the ledger.
 """
 import time
+from decimal import Decimal
 
 from ..adapters.package import canonical, digest
 from ..models import Holding, Snapshot
@@ -55,6 +56,10 @@ def standardize(*, package, manifest, connection, account, output, result, finge
         if batch.scope not in selected or batch.kind != manifest.scopes[batch.scope].kind:
             raise ConnectorError('EVIDENCE')
         proof = evidence_summary(manifest, batch, result.identity, output)
+        proof['adjustments'] = sorted(batch._adjustments)
+        if any(h.value is not None and Decimal(h.value) < 0 and
+               (h.market or h.symbol not in batch._adjustments) for h in batch.holdings):
+            raise ConnectorError('EVIDENCE')
         raw=batch.model_dump(mode='json',exclude={'evidence','empty_evidence'})
         relations=representation_description(manifest,batch,representation_binding) if representation_binding else {}
         instruments=instrument_description(batch)

@@ -378,3 +378,34 @@ def test_absence_checks_keep_position_symbols_out_of_guest_and_block_nonzero(ins
     with pytest.raises(ConnectorError, match='EVIDENCE'):
         service.preview(connection)
     assert service.vault.all('current') == previous
+
+
+def test_migration_extends_catalog_without_inheriting_new_authorization(installed,api):
+    from types import SimpleNamespace
+    from backend.connector_v3.package import inspect_package
+    from backend.connector_v3.migration import prepare
+
+    service,_,_,raw=installed
+    _,account,key=legacy(installed,api)
+    old=service.vault.get('adapter_connection',key)
+    package=inspect_package(raw)
+    manifest,files=package.contents()
+    manifest=manifest.model_copy(deep=True)
+    # Exercise the conversion in isolation. No archive is modified or re-signed.
+    fixture=SimpleNamespace(publisher=package.publisher,contents=lambda:(manifest,files))
+    manifest.scopes['future']=manifest.scopes['fund'].model_copy(deep=True)
+    manifest.methods['api'].scopes.append('future')
+    plan=prepare(service.vault,fixture)
+    assert plan['profile']==(IDENT,2,1)
+    assert plan['state']['inherit_credentials']
+    task,=plan['drafts']
+    assert task['account_id']==account and not task.get('grant')
+    assert set(task['scopes'])=={'fund','earn_flexible'}
+    manifest.methods['api'].operations.append('future_read')
+    manifest.operations['future_read']=next(iter(manifest.operations.values()))
+    assert not prepare(service.vault,fixture)['state']['inherit_credentials']
+    manifest.scopes['fund'].identity_partition='unified'
+    with pytest.raises(ConnectorError,match='MIGRATION'):
+        prepare(service.vault,fixture)
+    assert service.vault.get('adapter_connection',key)==old
+    assert not service.vault.get('connector_connection',key)

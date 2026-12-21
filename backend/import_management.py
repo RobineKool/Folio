@@ -3,7 +3,6 @@ import hashlib
 import json
 import secrets
 from datetime import datetime
-from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -11,8 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .identities import account_name
 from .models import Schedule, now
 from .portfolio import latest_snapshots, select_latest_snapshots, record_observation, holding_id
-from .usmart_desktop_data import SOURCE, CASH_SOURCE, PARTITION, CASH_PARTITION, LEGACY_PARTITION, is_desktop, compose_snapshots
-from .connection_removal import BINANCE_SOURCES, connection_scope, connection_targets, delete_connection
+from . import legacy_accounts as archive
+from .legacy_removal import SOURCE, is_desktop, restore_baseline, release_desktop_partitions, related_jobs as archived_jobs
+from .connection_removal import connection_scope, connection_targets, delete_connection
 from .connector_v3.history import connection_owner,overlapping_connections
 
 
@@ -20,7 +20,7 @@ class RemovalTarget(BaseModel):
     model_config = ConfigDict(extra='forbid')
     snapshot_id: str | None = Field(default=None, min_length=1, max_length=64)
     desktop: bool = False
-    builtin: Literal['binance', 'licaitong_web', 'usmart_desktop_cash'] | None = None
+    builtin: archive.Builtin | None = None
     connection_id: str | None = Field(default=None, min_length=1, max_length=100)
     adapter_id: str | None = Field(default=None, min_length=1, max_length=100)
 
@@ -28,7 +28,7 @@ class RemovalTarget(BaseModel):
     def one_target(self):
         if sum((bool(self.snapshot_id), self.desktop, bool(self.builtin), bool(self.connection_id), bool(self.adapter_id))) != 1:
             raise ValueError('请选择一条导入记录、一个连接或一个平台。')
-        if self.connection_id in (SOURCE, CASH_SOURCE, 'licaitong_web', 'binance'):
+        if self.connection_id in archive.RESERVED:
             raise ValueError('内置连接请使用对应的来源入口。')
         return self
 
@@ -39,6 +39,8 @@ class RemovalBody(RemovalTarget):
 
 def describe(vault, snap):
     return {**{k: snap.get(k) for k in ('id', 'source', 'method', 'as_of', 'fetched_at', 'account_id', 'partition_id')},
+        'protocol': (snap.get('adapter') or {}).get('protocol'),
+        'platform_id': snap.get('platform_id'),
         'partition_label': snap.get('summary', {}).get('connector_scope_label'),
         'account': account_name(vault, snap), 'holding_count': len(snap['holdings']),
         'desktop': is_desktop(snap)}
@@ -99,19 +101,7 @@ def related_jobs(vault, selected, desktop=False):
         if connection_owner(snap):jobs.add(connection_owner(snap))
         if snap.get('summary',{}).get('migrated_coverage'):
             continue  # Migration provenance must not resurrect retired native jobs.
-        account = vault.get('account', snap.get('account_id'), {})
-        legacy_source = account.get('legacy_source', snap['source'])
-        if partition == 'holdings' and legacy_source in BINANCE_SOURCES and (account.get('legacy_source') or not snap.get('connection_id')):
-            jobs.add(legacy_source)
-            if legacy_source in ('binance_spot', 'binance_earn', 'binance_funding'):
-                jobs.add('binance_costs')
-        elif partition == 'holdings' and legacy_source in ('usmart', 'licaitong'):
-            source = legacy_source + '_mail'
-            if vault.get('config', source, {}).get('expected_account') == account.get('legacy_account', snap['account']):
-                jobs.add(source)
-        for source, source_partition in ((SOURCE, PARTITION), (SOURCE, LEGACY_PARTITION), (CASH_SOURCE, CASH_PARTITION), ('licaitong_web', 'holdings')):
-            if partition == source_partition and vault.get('secret', source, {}).get('account_id') == snap.get('account_id'):
-                jobs.add(source)
+        jobs.update(archived_jobs(vault, snap, partition))
     return sorted(jobs)
 
 
@@ -180,7 +170,7 @@ def remove_imports(vault, target):
             if connector:connection['verified']=False
             vault.put('connector_connection' if connector else 'adapter_connection', source, connection)
         else:
-            if source not in (*BINANCE_SOURCES, SOURCE, CASH_SOURCE, 'licaitong_web', 'usmart_mail', 'licaitong_mail'):
+            if source not in archive.JOB_IDS:
                 continue  # Orphan adapter imports must not create native jobs.
             config = vault.get('config', source, {'schedule': Schedule().model_dump()})
             config['schedule']['mode'] = 'off'
@@ -201,15 +191,7 @@ def remove_imports(vault, target):
     for document in vault.all('adapter_document'):
         if document.get('snapshot_id') in removed:
             vault.delete('adapter_document', document['id'])
-    # Imported stock baselines also drive subsequent API reconstruction.
-    baseline = vault.get('baseline', 'stocks')
-    if baseline and any(s['source'] == 'binance_stocks' and s['method'] not in ('api', 'reconstructed') and s['account'] == baseline['account']
-            and s['as_of'] == baseline['as_of'] and s.get('source_hash') == baseline.get('source_hash') for s in selected):
-        prior = [s for s in remaining if s['source'] == 'binance_stocks' and s['method'] not in ('api', 'reconstructed')]
-        if prior:
-            vault.put('baseline', 'stocks', max(prior, key=lambda s: (datetime.fromisoformat(s['as_of']), datetime.fromisoformat(s['fetched_at']))))
-        else:
-            vault.delete('baseline', 'stocks')
+    restore_baseline(vault, selected, remaining)
     surviving_rows = {holding_id(s, h) for s in remaining for h in s['holdings']}
     for snap in selected:
         for holding in snap['holdings']:
@@ -223,7 +205,7 @@ def remove_imports(vault, target):
             continue
         account_snaps = [s for s in remaining if s.get('account_id') == account_id]
         linked = any(c.get('account_id') == account_id for c in vault.all('adapter_connection')+vault.all('connector_connection')) or any(
-            vault.get('secret', source, {}).get('account_id') == account_id for source in (SOURCE, CASH_SOURCE, 'licaitong_web'))
+            vault.get('secret', source, {}).get('account_id') == account_id for source in archive.ACCOUNT_KEYS)
         associated=any(a.get('platform_id')==account.get('platform_id') and (a.get('connector_account_alias')==account_id
             or any(t['account_id']==account_id for t in a.get('connector_migration_targets',[]))) for a in vault.all('account'))
         retained=associated or account.get('connector_migration_task_history') or account.get('connector_migration_targets')
@@ -236,9 +218,7 @@ def remove_imports(vault, target):
             account.pop('connector_identity',None)
             vault.put('account', account_id, account)
         else:
-            for partition in (PARTITION, CASH_PARTITION, LEGACY_PARTITION):
-                if partition in account['partitions'] and not any(s.get('partition_id') == partition for s in account_snaps):
-                    account['partitions'].remove(partition)
+            release_desktop_partitions(account, account_snaps)
             vault.put('account', account_id, account)
     if target.adapter_id:
         from .adapter_cleanup import finish_cleanup
@@ -275,7 +255,7 @@ def import_router(engine):
         with engine.lock, engine.connectors.lock, engine.market.lock, vault.transaction():
             if engine.active or engine.adapters.active or engine.connectors.active:
                 raise HTTPException(409, '请等待同步结束，并完成或取消持仓预览后再撤销导入。')
-            if (body.builtin == 'binance' or body.adapter_id) and engine.market.running:
+            if (body.builtin == archive.SHARED_API or body.adapter_id) and engine.market.running:
                 raise HTTPException(409, '请等待行情更新结束后再清理本地数据。')
             result=remove_imports(vault, body)
             engine.connectors.prune_removed()

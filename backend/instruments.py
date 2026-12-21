@@ -55,7 +55,7 @@ def _identify(source, holding, category_override=None):
     market = holding.get('market', '')
     if market and market not in ('us_stock', 'cn_fund', 'crypto', 'cash'):
         return meta
-    if symbol.startswith('ROUNDING.'):
+    if holding.get('row_kind') == 'adjustment':
         return {**meta, 'icon': 'adjustment', 'liquidity': 'unknown', 'note': '结单舍入差额，仅用于对账。'}
     if category == 'cash':
         return {**meta, 'id': 'cash:' + currency, 'exposure': currency if currency in EXPOSURES else 'other',

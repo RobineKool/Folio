@@ -476,6 +476,7 @@ class Batch(Strict):
     _quantity_groups: dict[str,dict[str,str]] = PrivateAttr(default_factory=dict)
     _instrument_mapping: dict = PrivateAttr(default_factory=dict)
     _position_reconstruction: dict = PrivateAttr(default_factory=dict)
+    _adjustments: set[str] = PrivateAttr(default_factory=set)
     _position_quotes: dict = PrivateAttr(default_factory=dict)
     _pooled_activity: dict = PrivateAttr(default_factory=dict)
     scope: Name

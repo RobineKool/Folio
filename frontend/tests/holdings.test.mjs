@@ -120,7 +120,7 @@ test('unknown cost offers entry while zero cost retains a known gain without an 
  assert.match(render({unrealized:null,unrealized_percent:null}),/待补行情 \/ 汇率/);
 });
 test('cash and duplicate rows do not show investment gains',()=>{
- for(const changes of [{category:'cash'},{excluded:true},{symbol:'ROUNDING.USD'}]){
+ for(const changes of [{category:'cash'},{excluded:true},{symbol:'ROUNDING.USD',row_kind:'adjustment'}]){
   const html=render(changes);
   assert.match(html,/不计算盈亏/);
   assert.doesNotMatch(html,/\+20\.00|补充成本/);
@@ -141,7 +141,7 @@ test('known and zero costs offer shortcut even when quotes are unavailable',()=>
  for(const changes of [{},{cost:'0'},{unrealized:null,unrealized_percent:null}]){
   assert.match(render(changes),/aria-label="修改成本 BTC"/);
  }
- for(const changes of [{category:'cash'},{excluded:true},{symbol:'ROUNDING.USD'}]){
+ for(const changes of [{category:'cash'},{excluded:true},{symbol:'ROUNDING.USD',row_kind:'adjustment'}]){
   assert.doesNotMatch(render(changes),/修改成本 BTC/);
  }
 });

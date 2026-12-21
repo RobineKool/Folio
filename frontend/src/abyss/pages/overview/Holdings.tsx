@@ -29,7 +29,7 @@ type Props = {
   actions: HoldingActions; onTrash: (rows?: Row[]) => void; onExport: () => void;
 };
 
-const tagChips = (h: Row) => (h.excluded || h.symbol.startsWith('ROUNDING.') ? [] : h.custom_tags || []);
+const tagChips = (h: Row) => (h.excluded || h.row_kind==='adjustment' ? [] : h.custom_tags || []);
 
 function HoldingHighlight({asset, tide}: {asset: Row; tide?: {id: string; hovered: boolean; view: 'list' | 'cards'}}) {
   return <span className="holding-highlight" aria-hidden="true">
@@ -158,7 +158,7 @@ function Detail({h, base, names, actions, swapKey}: {h: Row | undefined; base: s
     {h.excluded && <p className="dt-note">这条是重复的凭证记录，已由对应资产统计，不计入合计。</p>}
     {!h.excluded && <div className="dt-actions">
       <button className="btn btn-primary btn-sm" onClick={() => actions.cost(h)}><Icon name={isCash(h) ? 'wallet' : 'pencil'} size={14}/>{costAction(h)}</button>
-      {!h.symbol.startsWith('ROUNDING.') && <button className="btn btn-ghost btn-sm" onClick={() => actions.tags(h)}><Icon name="bookmark" size={14}/>{h.custom_tags?.length ? '编辑标签' : '打标签'}</button>}
+      {h.row_kind!=='adjustment' && <button className="btn btn-ghost btn-sm" onClick={() => actions.tags(h)}><Icon name="bookmark" size={14}/>{h.custom_tags?.length ? '编辑标签' : '打标签'}</button>}
     </div>}
     {!h.excluded && <div className="dt-more">
       <button className="text-link" onClick={() => actions.edit(h)}><Icon name="gear" size={13}/>调整分类与风险</button>
@@ -295,7 +295,7 @@ export function Holdings(props: Props) {
             {p.kind === 'value' && p.review ? <p className="cd-note">数量有变化，成本待核对</p> : isStale(h) ? <p className="cd-note">持仓记录已超过 3 天</p> : null}
             <footer className="cd-foot"><span className={isStale(h) ? 'stale' : ''}>{asOfLabel(h)}</span>{!h.excluded && <span className="cd-acts">
               <button className={'cd-act' + (p.kind === 'value' && p.review ? ' is-hot' : '')} onClick={() => actions.cost(h)}><Icon name="pencil" size={13}/>{costAction(h)}</button>
-              {!h.symbol.startsWith('ROUNDING.') && <button className="cd-act" onClick={() => actions.tags(h)}><Icon name="bookmark" size={13}/>标签</button>}
+              {h.row_kind!=='adjustment' && <button className="cd-act" onClick={() => actions.tags(h)}><Icon name="bookmark" size={13}/>标签</button>}
             </span>}</footer>
           </article>
         </li>;

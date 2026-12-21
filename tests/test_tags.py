@@ -155,10 +155,12 @@ def test_cost_shortcut_preserves_classifications_tags_and_rejects_stale(api):
 
 def test_cash_and_rounding_cannot_get_costs_or_rounding_tags(api):
     c,v,headers=api
-    s=Snapshot(source='manual',account='cash',as_of='2026-09-01T00:00:00+08:00',holdings=[Holding(symbol='CASH.USD',name='Cash',category='cash',quantity=10,currency='USD'),Holding(symbol='ROUNDING.USD',name='Rounding',quantity=1,currency='USD')])
+    s=Snapshot(source='usmart',method='statement',account='cash',as_of='2026-09-01T00:00:00+08:00',holdings=[Holding(symbol='CASH.USD',name='Cash',category='cash',quantity=10,currency='USD'),Holding(symbol='ROUNDING.USD',name='Rounding',quantity=1,currency='USD',value='0.01')])
     save_snapshot(v,s)
-    for h in dashboard(v)['holdings']:
-        if h['source']=='manual':
-            assert c.post('/api/holdings/'+h['id']+'/cost',json={'snapshot_id':h['snapshot_id'],'cost':'1'},headers=headers).status_code==400
-            if h['symbol'].startswith('ROUNDING.'):
-                assert assign(api,h,[]).status_code==409
+    rows=[h for h in dashboard(v)['holdings'] if h['source']=='usmart' and h['account']=='cash']
+    assert {h['symbol'] for h in rows}=={'CASH.USD','ROUNDING.USD'}
+    for h in rows:
+        assert c.post('/api/holdings/'+h['id']+'/cost',json={'snapshot_id':h['snapshot_id'],'cost':'1'},headers=headers).status_code==400
+        if h['symbol']=='ROUNDING.USD':
+            assert h['row_kind']=='adjustment'
+            assert assign(api,h,[]).status_code==409

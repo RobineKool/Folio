@@ -440,3 +440,4 @@ button.hub-slab:hover::before { filter: brightness(1.1); }
 @keyframes rv-in { 0% { opacity: 0; transform: translateX(150px) skewX(-14deg); } 100% { opacity: 1; } }
 @keyframes rv-head { 0% { opacity: 0; transform: translateX(-160px) skewX(-12deg); } 100% { opacity: 1; } }
 .is-intro .ipage [data-reveal]:not(.is-in) { opacity: 0; }
+.am-sub.quote-source-note { margin-top: 8px; }

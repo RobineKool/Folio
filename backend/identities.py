@@ -3,16 +3,13 @@ import hashlib
 import uuid
 from .models import now
 
-PLATFORMS = {'binance': '币安', 'usmart': '盈立 SG', 'licaitong': '微信理财通',
-             'manual': '其他平台', 'cash': '场外现金'}
+from .legacy_accounts import PLATFORMS as ARCHIVED_PLATFORMS, platform_for
+
+PLATFORMS = {**ARCHIVED_PLATFORMS, 'manual': '其他平台', 'cash': '场外现金'}
 
 
 def stable(*parts):
     return uuid.uuid5(uuid.NAMESPACE_URL, 'folio:' + ':'.join(parts)).hex
-
-
-def platform_for(source):
-    return 'binance' if source.startswith('binance_') else source
 
 
 def holding_aliases(record, account):

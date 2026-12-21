@@ -4,6 +4,7 @@ from fastapi.responses import Response
 from pydantic import Field
 from .package import AdapterError, MAX_PACKAGE, digest, canonical, read_json, read_signed_archive
 from .schema import Strict
+from ..network import api_settings
 from .network import fetch
 from ..legacy_connectors import LegacyConnectorRetired
 from ..uploads import MemoryUploadRoute
@@ -88,7 +89,7 @@ def adapter_router(engine):
     @router.post('/api/adapters/inspect-url')
     async def inspect_url(body: InspectURL):
         def work():
-            data = fetch(body.url, network=vault.get('settings', 'binance_network', {}))
+            data = fetch(body.url, network=api_settings(vault))
             if body.expected_digest and digest(data) != body.expected_digest:
                 raise AdapterError('下载内容与更新索引摘要不一致。')
             return inspect_data(data)
@@ -157,12 +158,12 @@ def adapter_router(engine):
         from datetime import datetime
         from ..portfolio import latest_snapshots
         from ..connector_v3.coverage import account_scope
-        from ..connector_v3.partitions import display_labels, account_partition_names
+        from ..connector_v3.partitions import display_labels, account_partition_names, account_scope_status
         snapshots = latest_snapshots(vault)
         history = vault.all('snapshot')
         current_connections = vault.all('connector_connection')
         connections = vault.all('adapter_connection')+current_connections
-        packages={p['id']:p['manifest'] for p in vault.all('connector_package')}
+        packages={p['id']:p for p in vault.all('connector_package')}
         platforms={p['id']:p['name'] for p in vault.all('platform')}
         def latest(values):
             return max((v for v in values if v), key=lambda v: datetime.fromisoformat(v).timestamp(), default=None)
@@ -173,6 +174,8 @@ def adapter_router(engine):
                     s.get('summary',{}).get('migration_source_account_id')==account['id'] or
                     'migration_source_account_id' not in s.get('summary',{}) and account.get('connector_migration_parent')==s.get('account_id') and
                     s.get('partition_id','holdings') in account.get('connector_migration_partitions',[]))
+            package = packages.get(account['platform_id'])
+            manifest = (package or {}).get('manifest', {})
             owned = [s for s in snapshots if belongs(s)]
             imported = [s for s in history if belongs(s)]
             ids = {c['id'] for c in connections if c['account_id'] == account['id']}
@@ -180,8 +183,9 @@ def adapter_router(engine):
             successes = [vault.get('connector_job',key,{}).get('last_success') or vault.get('adapter_job', key, {}).get('last_success') or vault.get('job', key, {}).get('last_success') for key in ids]
             result.append({**account, 'has_imports': bool(imported),
                 'platform_name':platforms.get(account['platform_id'],account['platform_id']),
-                'partition_names':account_partition_names(packages.get(account['platform_id'],{})),
-                'partition_labels':display_labels(packages.get(account['platform_id'],{}),account['id'],account['partitions'],
+                'scope_status': account_scope_status(package, account['id'], current_connections),
+                'partition_names':account_partition_names(manifest),
+                'partition_labels':display_labels(manifest,account['id'],account['partitions'],
                     [c for c in current_connections if c.get('adapter_id')==account['platform_id']]),
                 'last_synced_at': latest(successes), 'last_import_at': latest(s.get('fetched_at') for s in imported)})
         return result

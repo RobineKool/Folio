@@ -24,7 +24,7 @@ from backend.vault import Vault
 from tests.test_microkernel import configure, seed_manual, synthetic_api
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'tmp'/'microkernel-ui'
+OUT=ROOT/'tmp'/'microkernel-ui-revised'
 PORT=8957
 URL=f'http://127.0.0.1:{PORT}'
 
@@ -55,6 +55,9 @@ def check_settings(page, vault):
     page.get_by_role('button',name='管理设置 ›',exact=True).click()
     dialog=page.get_by_role('dialog')
     dialog.get_by_label('加密资产行情',exact=True).select_option('coinbase')
+    source=dialog.get_by_label('同步时获取来源报价',exact=True)
+    expect(source).to_have_value('on')
+    source.select_option('off')
     page.screenshot(path=OUT/'market.png')
     dialog.get_by_role('button',name='保存设置',exact=True).click()
     expect(dialog).to_have_count(0)
@@ -64,10 +67,15 @@ def check_settings(page, vault):
     expect(page.locator('#holdings-detail')).to_contain_text('模拟持仓')
     page.get_by_role('button',name='行情更新设置').first.click()
     expect(dialog.get_by_label('加密资产行情',exact=True)).to_have_value('coinbase')
+    expect(source).to_have_value('off')
+    assert vault.get('settings','market')['include_source_quotes'] is False
+    page.screenshot(path=OUT/'market-classic.png')
+    source.select_option('on')
     dialog.get_by_label('基金净值',exact=True).select_option('off')
     dialog.get_by_role('button',name='保存设置',exact=True).click()
     expect(dialog).to_have_count(0)
     assert vault.get('settings','market')['sources']['cn_fund']=='off'
+    assert vault.get('settings','market')['include_source_quotes'] is True
 
 
 def check_signed_partitions(service, page, patch):
@@ -145,6 +153,27 @@ def check_signed_partitions(service, page, patch):
     expect(page.locator('#holdings-detail')).not_to_contain_text('LDO')
     page.get_by_label('账户分区',exact=True).scroll_into_view_if_needed()
     page.screenshot(path=OUT/'classic.png')
+    # A granted subset with no completed import must not look like the full account.
+    partial=service.create_account(ident,'单范围演示')['id']
+    service.configure(ConnectionBody(adapter_id=ident,account_id=partial,method='api',scopes=['stocks'],
+        accepted_digest=preview['digest'],accepted_permissions=preview['permission_hash']))
+    for mode,route in [('new','sync'),('classic','adapters')]:
+        page.goto(URL+'/?ui='+mode+'#'+route)
+        page.reload()
+        if mode=='classic':
+            page.get_by_role('button',name='平台与适配包',exact=True).click()
+        verified=page.get_by_role('group',name='币安演示的同步范围',exact=True)
+        subset=page.get_by_role('group',name='单范围演示的同步范围',exact=True)
+        expect(verified).to_contain_text('最近已核验 4')
+        expect(subset).to_contain_text('已选 1')
+        expect(subset).to_contain_text('最近已核验 0')
+        expect(subset.locator('.scope-detail').filter(has_text='真实美股')).to_contain_text('已授权 · 待核验')
+        expect(subset.get_by_text('未选',exact=True)).to_have_count(3)
+        subset.evaluate("el=>el.scrollIntoView({block:'center'})")
+        page.wait_for_timeout(400)
+        assert subset.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+        page.screenshot(path=OUT/f'accounts-{mode}.png')
+    print('PASS both account pages distinguish verified, selected and unselected scopes', flush=True)
 
 
 def run():
@@ -160,7 +189,7 @@ def run():
         with closing(vault.db), TestClient(app,base_url=URL) as client:
             client.headers['X-Folio-Token']=client.get('/api/bootstrap').json()['token']
             assert not client.get('/api/adapters').json()['bundled']
-            seed_manual(client)
+            seed_manual(client,'ROUNDING.A')
             thread.start()
             try:
                 for _ in range(100):
@@ -196,7 +225,7 @@ def run():
                             service.action(record['id'],'uninstall',record['revision'])
                         assert not client.get('/api/dashboard').json()['installed_adapters']
                         visit_all(page)
-                        assert {r['symbol'] for r in export(page)}>={'SYNTHA','USDC','ABCD'}
+                        assert {r['symbol'] for r in export(page)}>={'SYNTHA','USDC','ROUNDING.A'}
                         assert not errors,errors
                         print('PASS six pages after uninstalling every platform, historical rows and export',flush=True)
                     except Exception:

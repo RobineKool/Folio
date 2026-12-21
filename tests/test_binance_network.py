@@ -102,10 +102,10 @@ def test_network_settings_api_and_auth(tmp_path, monkeypatch):
         assert client.post(endpoint, json={'mode': 'direct'}).status_code == 401
         token = client.get('/api/bootstrap').json()['token']
         headers = {'X-Folio-Token': token}
-        assert client.get('/api/connections').json()['binance_network']['route'] == 'http://127.0.0.1:10808'
+        assert client.get('/api/connections').json()['api_network']['route'] == 'http://127.0.0.1:10808'
         result = client.post(endpoint, headers=headers, json={'mode': 'manual', 'proxy_url': '127.0.0.1:7897'})
         assert result.status_code == 200
-        assert vault.get('settings', 'binance_network')['proxy_url'] == 'http://127.0.0.1:7897'
+        assert vault.get('settings', 'api_network')['proxy_url'] == 'http://127.0.0.1:7897'
         result = client.post(endpoint, headers=headers, json={'mode': 'manual', 'proxy_url': 'http://user:PRIVATE@127.0.0.1:10808'})
         assert result.status_code == 422
         assert 'PRIVATE' not in result.text
@@ -118,7 +118,7 @@ def test_network_settings_api_and_auth(tmp_path, monkeypatch):
             vault.put('connector_connection','synthetic-read',{'kind':kind})
             try:
                 assert client.post(endpoint, headers=headers, json={'mode': 'direct'}).status_code == 409
-                assert vault.get('settings','binance_network')['mode']=='manual'
+                assert vault.get('settings','api_network')['mode']=='manual'
             finally:app.state.engine.connectors.active.clear()
         assert client.post(endpoint, headers=headers, json={'mode': 'direct'}).status_code == 200
 
@@ -144,3 +144,26 @@ def test_current_http_host_passes_saved_network_to_transport(tmp_path, monkeypat
         assert vault.all('snapshot')==before and dashboard(vault)['gross']=='3'
     finally:
         broker.close();vault.db.close()
+
+
+def test_network_key_upgrade_and_restore_do_not_replace_local_route(tmp_path):
+    from backend.backup import export_backup, preview_backup, restore_backup
+    from backend.vault import Vault
+    old=Vault(tmp_path/'old',test_key=b'O'*32)
+    target=Vault(tmp_path/'local',test_key=b'P'*32)
+    try:
+        old.put('settings','binance_network',{'mode':'direct'})
+        assert network.api_settings(old)['mode']=='direct'
+        password='synthetic-password'
+        data=export_backup(old,password)
+        target.put('settings','binance_network',{'mode':'tun'})
+        assert preview_backup(target,data,password)['kinds']['settings']['keep']==1
+        restore_backup(target,data,password)
+        assert network.api_settings(target)['mode']=='tun'
+        network.save_api_settings(target,network.ApiNetwork(mode='system'))
+        assert target.get('settings','binance_network') is None
+        restore_backup(target,data,password)
+        assert network.api_settings(target)['mode']=='system'
+    finally:
+        old.db.close()
+        target.db.close()

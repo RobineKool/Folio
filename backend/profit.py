@@ -64,7 +64,7 @@ def resolve_profit(holding, manual, convert, base, cost_gain, base_cost):
     amount, currency, source = cost_gain, base, 'cost' if cost_gain is not None else 'unknown'
     basis, estimated, note = base_cost, False, h['cost_note']
     review = False
-    eligible = not (h['excluded'] or h['hidden_by_default'] or h['category'] == 'cash' or h['symbol'].startswith('ROUNDING'))
+    eligible = not (h['excluded'] or h['hidden_by_default'] or h['category'] == 'cash' or h.get('row_kind') == 'adjustment')
     reported = h.get('reported_returns') or {}
     platform_gain = number(reported.get('cumulative'))
     if eligible and platform_gain is not None:

@@ -76,3 +76,39 @@ def account_partition_names(manifest):
         return []
     groups = dict(account_partition(manifest, name) for name in scopes)
     return list(groups.values())
+
+
+def account_scope_status(package, account_id, connections):
+    """Per-scope state for display. A physical partition never implies consent."""
+    if not package or not package.get('installed'):
+        return []
+    from .bundled import retired_method
+    ident = package['id']
+    manifest = package['manifest']
+    methods = {name: set(spec['scopes']) for name, spec in manifest['methods'].items()
+               if not retired_method(ident, name)}
+    scopes = {key: spec for key, spec in manifest['scopes'].items()
+              if any(key in targets for targets in methods.values())}
+    coverage = {key: set(spec.get('covers') or [key]) for key, spec in scopes.items()}
+    selected, authorized, verified = set(), set(), set()
+    for c in connections:
+        if c['account_id'] != account_id or c['adapter_id'] != ident:
+            continue
+        targets = methods.get(c['method'], set())
+        chosen = set(c['scopes'])
+        selected.update(chosen & targets)
+        grant = c.get('grant') or {}
+        if not (package.get('enabled') and chosen <= targets and
+                grant.get('package_digest') == package['active'] and
+                grant.get('publisher') == package['publisher'] and
+                grant.get('permissions') == package['permissions'] and
+                grant.get('connection_id') == c['id'] and grant.get('account_id') == account_id and
+                grant.get('method') == c['method'] and set(grant.get('scopes', [])) == chosen):
+            continue
+        authorized.update(chosen)
+        if c.get('verified'):
+            verified.update(chosen)
+    return [{'id': key, 'label': spec['label'], 'selected': key in selected,
+             'authorized': key in authorized, 'verified': key in verified,
+             'overlaps': [other for other in coverage if other != key and coverage[key] & coverage[other]]}
+            for key, spec in scopes.items()]

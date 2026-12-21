@@ -194,3 +194,19 @@ def test_shared_inventory_is_redacted_before_the_actual_guest_step(installed, ap
     assert sum(name=='funding' for name,_ in calls) == 2
     assert all(row['partition_name']=='资金' for row in dashboard(service.vault)['holdings'])
     assert len({row['partition_key'] for row in dashboard(service.vault)['holdings']})==1
+
+
+@pytest.mark.parametrize('source_enabled,public_enabled',[(False, True),(False, False),(True,False)])
+def test_source_quote_switch_is_independent_of_public_prices(installed,api,source_enabled,public_enabled):
+    from backend.market import MarketSettings
+    values,calls=api
+    values['stock_quote']={'symbol':'AAPL','bidPrice':'100','askPrice':'102'}
+    service,key=connect(installed,['stocks'])
+    settings=MarketSettings(include_source_quotes=source_enabled,
+        sources={} if public_enabled else dict.fromkeys(['us_stock','crypto','cn_fund'],'off'))
+    service.vault.put('settings','market',settings.model_dump(mode='json'))
+    snapshot,=service.preview(key)['snapshots']
+    stock,=snapshot['holdings']
+    assert stock['quantity']=='0.3'
+    assert (stock['price'],stock['value']) == (('101','30.3') if source_enabled else (None,None))
+    assert sum(name=='stock_quote' for name,_ in calls)==int(source_enabled)

@@ -9,6 +9,7 @@ from .errors import ConnectorError
 from .http import HttpSpec
 
 IDENT='org.folio.bybit.accounts'
+LEGACY_SCOPES=frozenset({'fund','unified','earn_flexible','earn_onchain'})
 SERVICE='bybit.international.mainnet'
 
 
@@ -25,8 +26,11 @@ def prepare(vault,package):
             or old['manifest'].get('protocol_version')!=2 or
             any(c['account_id'] not in ids for c in connections) or
             any(s.get('account_id') not in ids for s in snapshots) or
-            set(manifest.methods)!={'api'} or manifest.methods['api'].kind!='api' or manifest.methods['api'].identity_namespace!='account' or
-            set(manifest.scopes)!={'fund','unified','earn_flexible','earn_onchain'}):
+            'api' not in manifest.methods or manifest.methods['api'].kind!='api' or manifest.methods['api'].identity_namespace!='account' or
+            not LEGACY_SCOPES<=set(manifest.methods['api'].scopes) or
+            any(k not in manifest.scopes or manifest.scopes[k].kind!='quantity'
+                or manifest.scopes[k].identity_partition not in (None,k)
+                or (manifest.scopes[k].covers or [k])!=[k] for k in LEGACY_SCOPES)):
         raise ConnectorError('MIGRATION')
     try:
         policy=Registry(vault).policy(old['manifest']['api_policy'],old['manifest']['api_policy_hash'])
@@ -35,7 +39,13 @@ def prepare(vault,package):
         # Credential inheritance is permitted only for the same publisher,
         # endpoint, verb, fixed parameters and key/secret use as the pinned old
         # signed policy. No raw response, token or credential goes to the guest.
-        for name,operation in manifest.operations.items():
+        inherit = True
+        for name in manifest.methods['api'].operations:
+            operation = manifest.operations[name]
+            if name not in policy['operations']:
+                # A new endpoint cannot inherit an old credential envelope.
+                inherit = False
+                continue
             spec=HttpSpec.model_validate(operation.spec);previous=policy['operations'][name]
             if (spec.origin!=policy['origin'] or spec.path!=previous['path'] or spec.method!=previous['method']
                     or spec.constants!=previous.get('constants',{}) or spec.encoding!='query'):
@@ -47,14 +57,14 @@ def prepare(vault,package):
                 raise ValueError('Different authentication')
     except Exception:raise ConnectorError('MIGRATION') from None
     state={'adapter':old,'platform':vault.get('platform',IDENT),'accounts':accounts,'connections':connections,
-        'snapshots':snapshots,'policy':policy,
+        'snapshots':snapshots,'policy':policy,'inherit_credentials':inherit,
         'jobs':{c['id']:vault.get('adapter_job',c['id'],{}) for c in connections},
         'secrets':{c['id']:vault.get('secret','adapter:'+c['id'],{}) for c in connections}}
     drafts=[]
     for c in connections:
         account=next(a for a in accounts if a['id']==c['account_id'])
         mapping=c.get('partition_map',{})
-        if (c['kind']!='api' or c.get('parameters') or not mapping or set(mapping)-manifest.scopes.keys()
+        if (c['kind']!='api' or c.get('parameters') or not mapping or set(mapping)-LEGACY_SCOPES
                 or len(set(mapping.values()))!=len(mapping) or set(mapping.values())-set(account['partitions'])
                 or vault.get('connector_connection',c['id'])):
             raise ConnectorError('MIGRATION')
@@ -80,12 +90,13 @@ def apply(vault,package,plan,checkpoint):
         c.update(verified=False,grant=None,schedule=Schedule().model_dump(),revision=secrets.token_hex(16))
         vault.put('connector_connection',c['id'],c)
         previous=state['secrets'][c['id']]
-        if previous:
+        if previous and state['inherit_credentials']:
             if set(previous)!={'api_key','api_secret'} or any(not isinstance(v,str) or not v for v in previous.values()):
                 raise ConnectorError('MIGRATION')
             vault.put('secret','connector:'+c['id'],{'api':{'binding':binding(package,manifest,c),'values':previous}})
         success=state['jobs'][c['id']].get('last_success')
-        vault.put('connector_job',c['id'],{'status':'review_required','message':'连接已迁移，请重新授权并核对；原计划尚未恢复。',
+        vault.put('connector_job',c['id'],{'status':'review_required','message':('连接已迁移，请重新授权并核对。原计划尚未恢复。' if state['inherit_credentials']
+                        else '请求范围已变更，请重新填写凭证并核对授权。原计划尚未恢复。'),
             **({'last_success':success} if success else {})})
         vault.delete('secret','adapter:'+c['id']);vault.delete('adapter_connection',c['id']);vault.delete('adapter_job',c['id'])
     old=copy.deepcopy(state['adapter']);old.update(enabled=False,migrated_to=3,revision=secrets.token_hex(16))

@@ -62,8 +62,8 @@ class MailConnectionBody(BaseModel):
 def read(vault):
     current = vault.get('config', 'mail_connection')
     if current is None:
-        old = vault.get('config', 'usmart_mail', {})
-        return {key: old.get(key, '') for key in PROFILE_FIELDS}
+        from .legacy_settings import old_mailbox
+        return old_mailbox(vault, PROFILE_FIELDS)
     return {k:v for k,v in current.items() if k in MailConnectionBody.model_fields}
 
 

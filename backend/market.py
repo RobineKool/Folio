@@ -34,6 +34,7 @@ class QuoteSchedule(Schedule):
 class MarketSettings(BaseModel):
     schedule: QuoteSchedule = Field(default_factory=lambda: QuoteSchedule(mode='interval'))
     include_estimates: bool = True
+    include_source_quotes: bool = True
     allow_yahoo: bool = True  # Legacy opt-out includes benchmark queries.
     sources: dict[str, str] = Field(default_factory=dict)
 

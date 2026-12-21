@@ -39,11 +39,13 @@ def prepare(vault,package):
         raise ConnectorError('MIGRATION')
     expected={'file':('file','holdings','certificate'),'mail':('mail','holdings','certificate'),
         'web':('browser','web_holdings','web_display')}
-    if (set(manifest.methods)!=set(expected) or set(manifest.coverage)!={'funds'}
-            or set(manifest.scopes)!={'holdings','web_holdings'} or
-            any((manifest.methods[k].kind,manifest.methods[k].scopes,manifest.methods[k].identity_namespace)
-                !=(kind,[scope],namespace) for k,(kind,scope,namespace) in expected.items()) or
-            any(s.covers!=['funds'] or s.identity_partition!='holdings' for s in manifest.scopes.values())):
+    if (not set(expected)<=manifest.methods.keys() or 'funds' not in manifest.coverage
+            or not {'holdings','web_holdings'}<=manifest.scopes.keys() or
+            manifest.scopes['holdings'].kind!='quantity_value' or manifest.scopes['web_holdings'].kind!='value' or
+            any((manifest.methods[k].kind,manifest.methods[k].identity_namespace)!=(kind,namespace)
+                or scope not in manifest.methods[k].scopes for k,(kind,scope,namespace) in expected.items()) or
+            any(manifest.scopes[k].covers!=['funds'] or manifest.scopes[k].identity_partition!='holdings'
+                   for k in ('holdings','web_holdings'))):
         raise ConnectorError('MIGRATION')
     by_id={a['id']:a for a in accounts};constraints={};drafts=[]
     for account in accounts:

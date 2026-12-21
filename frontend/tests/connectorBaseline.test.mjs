@@ -71,7 +71,7 @@ test('Binance selected stock scope discloses host quotes and wallet-only does no
  const html=render(['stocks']);assert.doesNotMatch(html,/equity\/trade\/history/);assert.match(html,/equity\/market\/quote/);
  const advanced=renderToStaticMarkup(createElement(ConnectorPermissions,{manifest,method:'stock_history',scopes:['stocks']}));
  assert.match(advanced,/equity\/trade\/history/);assert.match(advanced,/从基线重建持仓/);
- assert.match(html,/由本机按已核验的股票代码/);assert.match(html,/不发送数量或成本/);assert.match(html,/报价失败仍保留数量/);
+ assert.match(html,/开启“同步时获取来源报价”/);assert.match(html,/本机才会按已核验的股票代码/);assert.match(html,/公开行情由其他开关控制/);assert.match(html,/不发送数量或成本/);assert.match(html,/报价失败仍保留数量/);
  assert.doesNotMatch(render(['spot']),/equity\/trade\/history|equity\/market\/quote|读取你在此账户与连接中确认/);
  const snapshot={partition_id:'stocks',as_of:'2026-01-15T00:00:00Z',holdings:[{market:'us_stock',symbol:'AAPL',name:'Synthetic',currency:'USD',quantity:'2',price:'101',value:'202',price_as_of:'2026-01-15T00:01:00Z'}],
   summary:{connector_scope:'stocks',totals:{},position_quotes:{prices:{'us_stock:AAPL':{price:'101'}}}}};

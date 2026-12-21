@@ -12,7 +12,7 @@ const fit = (text: string, max: number, width: number) => Math.min(max, Math.flo
 
 export function Status({state, base, onImport, onCash}: {state: Dashboard; base: string; onImport: () => void; onCash: () => void}) {
   const rows = partitionRows(state.holdings.filter((h) => !h.hidden_by_default));
-  const counted = rows.filter((h) => !h.excluded && !h.symbol.startsWith('ROUNDING'));
+  const counted = rows.filter((h) => !h.excluded && h.row_kind!=='adjustment');
   const valued = counted.filter((h) => h.base_value !== null).length;
   const net = num(state.net), pnl = num(state.pnl.unrealized);
   const platforms = new Set(state.sources.map((s) => platform(s.source))).size;

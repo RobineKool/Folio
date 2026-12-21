@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from .instruments import identify
+from .row_kinds import is_adjustment
 
 SOURCE = 'usmart_desktop'
 CASH_SOURCE = 'usmart_desktop_cash'
@@ -52,7 +53,7 @@ def compose_snapshots(snapshots):
                 result.append({**s, 'holdings': kept})
         elif (stock or cash) and s is baseline.get(account):
             kept = [h for h in s['holdings'] if not (stock and identify('usmart', h)['market'] == 'us_stock')
-                    and not (stock and h['symbol'].startswith('ROUNDING.'))
+                    and not (stock and is_adjustment(s, h))
                     and not (cash and cash_holding(h))]
             if kept or s.get('liabilities'):
                 result.append({**s, 'holdings': kept, 'warnings': [*s.get('warnings', []),

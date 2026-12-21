@@ -17,7 +17,7 @@ test('dragging a filtered platform selects only its displayed descendants',()=>{
 });
 test('drag selections omit receipts and rounding, deduplicate IDs and preserve revisions',()=>{
  const receipt={...row,id:'receipt',symbol:'LDBTC',hidden_by_default:true};
- const rounding={...row,id:'rounding',symbol:'ROUNDING.USD'};
+ const rounding={...row,id:'rounding',symbol:'ROUNDING.USD',row_kind:'adjustment'};
  const selection=selectDraggedAssets('当前分组',[row,row,receipt,rounding]);
  assert.deepEqual(selection,{label:'当前分组',holdings:[{id:'one',snapshot_id:'snapshot-one'}]});
  assert.equal(selectionIsCurrent(selection,[]),false);

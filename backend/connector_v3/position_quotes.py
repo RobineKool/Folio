@@ -62,9 +62,14 @@ def validate(quote,manifest,method,history,scope):
         raise ValueError('Position quotes must stay at the authorized history origin')
 
 
+def _allowed(vault):
+    # Independent of the public price feeds. Never grants a new operation.
+    return vault.get('settings','market',{}).get('include_source_quotes',True) is True
+
+
 def enrich(vault,package,manifest,connection,result,output,previous,*,cancel):
     proof=manifest.methods[connection['method']].proof or {}
-    if not operations(proof,connection['scopes']):return
+    if not operations(proof,connection['scopes']) or not _allowed(vault):return
     from .http_evidence import HttpPortfolioProof
     from .credentials import load
     value=HttpPortfolioProof.model_validate(proof)
@@ -87,6 +92,7 @@ def enrich(vault,package,manifest,connection,result,output,previous,*,cancel):
                     audit[key]={'available':False,'reason':'budget'};continue
                 started=time.monotonic();deadline=min(output.deadline,started+quote.timeout_seconds)
                 try:
+                    if not _allowed(vault):return
                     observation=broker.execute(operation,{quote.argument:holding.symbol},deadline=deadline,cancel=cancel)
                     observed+=len(canonical(observation.data))
                     if observed>16*1024*1024:raise ConnectorError('LIMIT')

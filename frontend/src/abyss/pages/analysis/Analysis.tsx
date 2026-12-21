@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {ConnectorCosts} from '../../../ConnectorCosts';
-import {LegacyCostReport} from '../../../CostAutomation';
+import {LegacyCostReport} from '../../../LegacyCostReport';
 import {api} from '../../api';
 import {useDashboard} from '../../data';
 import {day, fmt, num, signed, signedPct, tone} from '../../format';

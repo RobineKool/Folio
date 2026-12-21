@@ -8,7 +8,7 @@ export function platformProfitLabel(row:Pick<Row,'source'|'method'|'reported_ret
 
 const finite=(value:string|null|undefined)=>value!=null&&Number.isFinite(Number(value));
 export function profitSummary(rows:Row[]){
- const included=rows.filter(h=>!h.excluded&&!h.hidden_by_default&&h.category!=='cash'&&!h.symbol.startsWith('ROUNDING'));
+ const included=rows.filter(h=>!h.excluded&&!h.hidden_by_default&&h.category!=='cash'&&h.row_kind!=='adjustment');
  const known=included.filter(h=>finite(h.unrealized));
  const amount=known.reduce((sum,h)=>sum+Number(h.unrealized),0);
  const hasBasis=known.every(h=>finite(h.pnl_basis)&&Number(h.pnl_basis)>0);

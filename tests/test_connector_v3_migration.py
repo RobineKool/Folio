@@ -335,3 +335,21 @@ def test_legacy_cost_basis_continues_into_new_statement_without_reset(legacy):
     rows={h['symbol']:h for h in dashboard(v,'USD')['holdings']}
     assert rows['AAA']['cost']=='40' and rows['AAA']['cost_source']=='statement_trades'
     assert rows['BBB']['cost']=='50.80'
+
+
+def test_new_optional_scope_never_changes_old_desktop_or_mail_scope(legacy):
+    from types import SimpleNamespace
+    from backend.connector_v3.migration import prepare
+    service,package,*_=legacy
+    manifest,files=package.contents()
+    manifest=manifest.model_copy(deep=True)
+    fixture=SimpleNamespace(publisher=package.publisher,contents=lambda:(manifest,files))
+    def mapping():
+        drafts=prepare(service.vault, fixture)['drafts']
+        return {c['id']:(list(c['scopes']), c['partition_map'], c.get('grant')) for c in drafts}
+    original=mapping()
+    assert original
+    manifest.scopes['future']=manifest.scopes['holdings'].model_copy(deep=True)
+    for method in manifest.methods.values():
+        method.scopes.insert(0,'future')
+    assert mapping()==original

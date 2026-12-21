@@ -1,3 +1,4 @@
+import {AccountScopes} from './AccountScopes';
 import {ChevronRight,Clock3,UserRound} from 'lucide-react';
 import {groupAccounts,platformForAdapter,type AdapterApi} from './adapterAccounts';
 import {useEmptyAccountRemoval} from './EmptyAccountRemoval';
@@ -16,7 +17,8 @@ export function AccountManager({accounts,platforms,catalog,connections,onConfigu
    const time=synced?new Date(synced).toLocaleString('zh-CN',{hour12:false}):'尚未成功同步';
    return <article key={account.id} className="account-tile" {...removal.bindings(account)} tabIndex={0} title={'最近成功同步：'+time}>
     <div className="account-tile-title">{removal.grip(account)}<UserRound size={19}/><strong>{account.name}</strong><span className="status">{account.has_imports?'已导入':'尚未导入'}</span></div>
-    <p className="help">{(account.partition_names?.length?account.partition_names:[...new Set(account.partitions.map((id:string)=>account.partition_labels?.[id]||record?.manifest?.scopes?.[id]?.label||id))]).join(' · ')}{links.length>0?` · ${links.length} 个连接`:''}</p>
+    <AccountScopes account={account} manifest={record?.manifest} classic/>
+    {links.length>0&&<p className="help">{links.length} 个连接</p>}
     <p className="account-last-sync"><Clock3 size={14}/><span>最近成功同步：{time}</span></p>
     <AccountMigrationHistory account={account} accounts={accounts} connections={connections} manifest={record?.manifest}/>
     {account.connector_migration_targets?.length?<p className="help">此账户保留原分区历史，请在迁移记录列出的配置账户同步。</p>:adapter?<button className="text-button" onClick={()=>onConfigure(adapter.id,account.id)}>配置账户<ChevronRight size={15}/></button>:<p className="help">{retired?'此账户使用旧版连接；请升级适配包后重新授权并核对，原历史保留。':group.id==='manual'?'手动导入账户，无自动同步。':'安装并启用对应适配包后可配置同步。'}</p>}

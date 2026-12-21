@@ -5,11 +5,13 @@ from datetime import datetime, timezone
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from .models import Snapshot, Schedule
-from .network import BinanceNetwork
+from .network import API_NETWORK_KEY, ApiNetwork
+from .legacy_settings import LEGACY_NETWORK_KEY
+from .legacy_accounts import COST_TABLES, validate_cost_record
 from .market import MarketSettings
 from .cash import CashBody
 
-KINDS = ('snapshot', 'override', 'override_history', 'observation', 'baseline', 'config', 'settings', 'cash_account', 'cost_statement', 'cost_binance_basis', 'cost_basis_history', 'cost_report', 'cost_report_history')
+KINDS = ('snapshot', 'override', 'override_history', 'observation', 'baseline', 'config', 'settings', 'cash_account', 'cost_statement') + COST_TABLES
 KINDS += ('tag_catalog',)
 KINDS += ('platform', 'account', 'adapter', 'adapter_connection', 'adapter_document',
           'adapter_event', 'mail_state', 'graph_mail_state', 'import_gap', 'import_run', 'quote_approval')
@@ -58,6 +60,8 @@ def preview_backup(vault, data, password):
     with vault.lock:
         existing = {kind: {row[0] for row in vault.db.execute('SELECT id FROM records WHERE kind=?', (kind,))}
                     for kind in {record['kind'] for record in records}}
+    if LEGACY_NETWORK_KEY in existing.get('settings', ()):
+        existing['settings'].add(API_NETWORK_KEY)
     kinds, seen, latest = {}, set(), None
     for record in records:
         kind, ident = record['kind'], record['id']
@@ -130,19 +134,8 @@ def _read_archive(data, password):
                 validator.model_validate(record['value']['activity'])
                 if record['value']['snapshot_id'] != record['id']:
                     raise ValueError()
-            if record['kind'] in ('cost_binance_basis', 'cost_basis_history'):
-                from .connector_v3.migration_binance_costs import Basis, basis_key
-                if record['kind'] == 'cost_binance_basis':
-                    basis = Basis.model_validate(record['value'])
-                    if basis_key(basis.connection, basis.asset) != record['id']:
-                        raise ValueError()
-                else:
-                    Basis.model_validate(record['value']['next'])
-                    if record['value']['previous'] is not None:
-                        Basis.model_validate(record['value']['previous'])
-            if record['kind'] in ('cost_report', 'cost_report_history'):
-                from .connector_v3.migration_binance_costs import CostReport
-                CostReport.model_validate(record['value'])
+            if record['kind'] in COST_TABLES:
+                validate_cost_record(record)
             if record['kind'] == 'baseline':
                 Snapshot.model_validate(record['value'])
             if record['kind'] == 'config':
@@ -152,8 +145,9 @@ def _read_archive(data, password):
                 else:
                     Schedule.model_validate(record['value']['schedule'])
                     record['value']['schedule']['mode'] = 'off'
-            if record['kind'] == 'settings' and record['id'] == 'binance_network':
-                record['value'] = BinanceNetwork.model_validate(record['value']).model_dump()
+            if record['kind'] == 'settings' and record['id'] in (LEGACY_NETWORK_KEY, API_NETWORK_KEY):
+                record['id'] = API_NETWORK_KEY
+                record['value'] = ApiNetwork.model_validate(record['value']).model_dump()
             if record['kind'] == 'settings' and record['id'] == 'market':
                 record['value'] = MarketSettings.model_validate(record['value']).model_dump(mode='json')
                 record['value']['schedule']['mode'] = 'off'
@@ -204,7 +198,9 @@ def _restore_records(vault, records):
     # Merge only absent IDs, preserving current settings and all existing records.
     restored, skipped = 0, 0
     for record in records:
-        if vault.get(record['kind'], record['id']) is None:
+        old_network = (record['kind'] == 'settings' and record['id'] == API_NETWORK_KEY
+                       and vault.get('settings', LEGACY_NETWORK_KEY) is not None)
+        if not old_network and vault.get(record['kind'], record['id']) is None:
             vault.put(record['kind'], record['id'], record['value'])
             restored += 1
         else:

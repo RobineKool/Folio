@@ -60,6 +60,21 @@ def quote(price, currency, as_of, source, kind, **extras):
             'fetched_at': now(), 'source': source, 'kind': kind, **extras}
 
 
+def convert_cost(holding, snapshot, selected, convert, cached):
+    """Match a retained settlement cost to its rate at valuation, with no network access."""
+    currency, amount = holding['cost_currency'], holding['cost']
+    if currency != 'USDT' or amount is None:
+        return convert(amount, currency)
+    rate = snapshot.get('summary', {}).get('usdt_usd')
+    quote = cached('crypto:USDT')
+    if (quote and quote.get('currency') == 'USD' and
+            datetime.fromisoformat(quote['as_of']) >= datetime.fromisoformat(snapshot['as_of'])):
+        rate = quote['price']
+    if selected and selected.get('usdt_usd') and holding['price_as_of'] == selected['as_of']:
+        rate = selected['usdt_usd']
+    return convert(D(amount) * D(rate), 'USD') if rate is not None else None
+
+
 def json_variable(text, name):
     match = re.search(r'\bvar\s+' + re.escape(name) + r'\s*=\s*', text)
     if not match:

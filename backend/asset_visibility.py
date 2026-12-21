@@ -1,4 +1,5 @@
 """Reversible portfolio exclusions; source snapshots and sync evidence stay intact."""
+from .row_kinds import is_adjustment
 from typing import Literal
 from pydantic import BaseModel, Field, ConfigDict
 from .identities import current_key as storage_key, platform_for, account_name
@@ -38,7 +39,7 @@ def inventory(vault):
             'holdings': [{'id': holding_id(snap, h), 'symbol': h['symbol'], 'name': h['name'],
                 'quantity': h['quantity'], 'currency': h['currency'],
                 'removed': bool(exclusion.get('all') or holding_id(snap, h) in exclusion.get('holdings', {}))}
-                for h in snap['holdings'] if not h['symbol'].startswith('ROUNDING.')]})
+                for h in snap['holdings'] if not is_adjustment(snap, h)]})
     return result
 
 
@@ -93,7 +94,7 @@ def visible_snapshots(vault, snapshots):
             continue
         holdings = [h for h in snap['holdings'] if holding_id(snap, h) not in exclusion.get('holdings', {})]
         # A rounding row alone is not a remaining asset.
-        if not any(not h['symbol'].startswith('ROUNDING.') for h in holdings):
+        if not any(not is_adjustment(snap, h) for h in holdings):
             holdings = []
         liabilities = {} if exclusion.get('hide_liabilities') else snap.get('liabilities', {})
         if holdings or any(float(v) for v in liabilities.values()) or not exclusion:

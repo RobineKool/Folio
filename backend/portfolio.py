@@ -110,6 +110,8 @@ def dashboard(vault, base='USD', include_estimates=None):
         return None
 
     from .asset_visibility import visible_snapshots
+    from .row_kinds import is_adjustment
+    from .quote_sources import convert_cost
     original_snapshots = latest_snapshots(vault,include_empty=True)
     from .connector_v3.coverage import managed
     snapshots = visible_snapshots(vault, [s for s in original_snapshots if not managed(s) or s['holdings'] or s.get('liabilities')])
@@ -137,7 +139,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             or source_metadata.get('migrated_coverage'))
         source_value = connector_source or legacy.has_source_value(snap)
         for h0 in snap['holdings']:
-            h = {**h0}
+            h = {**h0, 'row_kind': 'adjustment' if is_adjustment(snap, h0) else 'asset'}
             receipt_match = archive.receipt(snap, h0)
             representation = receipt_declaration(snap,h0)
             if representation:receipt_match=match_representation(snap,h0,snapshots)
@@ -251,15 +253,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             elif representation:
                 h.update(valuation_note=meta['note'],price_source='凭证待核对')
             value = convert(h['value'], h['currency'])
-            cost = convert(h['cost'], h['cost_currency'])
-            if h['cost_currency'] == 'USDT' and h['cost'] is not None:
-                stable_quote = vault.get('market_data', 'crypto:USDT', {}).get('quote')
-                stable_rate = snap.get('summary', {}).get('usdt_usd')
-                if stable_quote and stable_quote.get('currency') == 'USD' and datetime.fromisoformat(stable_quote['as_of']) >= datetime.fromisoformat(snap['as_of']):
-                    stable_rate = stable_quote['price']
-                if selected and selected.get('usdt_usd') and h['price_as_of'] == selected['as_of']:
-                    stable_rate = selected['usdt_usd']
-                cost = convert(D(h['cost']) * D(stable_rate), 'USD') if stable_rate is not None else None
+            cost = convert_cost(h, snap, selected, convert, lambda key: vault.get('market_data', key, {}).get('quote'))
             if h['excluded']:
                 value, cost = None, None
             elif value is None:

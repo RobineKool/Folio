@@ -45,7 +45,7 @@ export function buckets(rows: Row[], mode: GroupMode): Bucket[] {
 }
 
 export const isCash = (h: Row) => h.category === 'cash';
-export const isRounding = (h: Row) => h.symbol.startsWith('ROUNDING');
+export const isRounding = (h: Row) => h.row_kind==='adjustment';
 export const canProfit = (h: Row) => !isCash(h) && !isRounding(h) && !h.excluded;
 
 export type Profit = {kind: 'value'; amount: string | null; currency: string; rate: string | null; rateLabel: string; basis: string; review: boolean} | {kind: 'cash' | 'rounding' | 'excluded'; label: string};

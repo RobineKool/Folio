@@ -17,7 +17,7 @@ export function Collection() {
   const catalog = state.tag_catalog;
   const [active, setActive] = useState(''), [edit, setEdit] = useState<Edit | null>(null);
   const current = catalog.groups.find((g) => g.id === active) || catalog.groups[0];
-  const rows = state.holdings.filter((h) => !h.excluded && !h.hidden_by_default && !h.symbol.startsWith('ROUNDING'));
+  const rows = state.holdings.filter((h) => !h.excluded && !h.hidden_by_default && h.row_kind!=='adjustment');
   const untagged = new Set(rows.filter((h) => !h.custom_tags?.length).map((h) => h.instrument_id || h.id)).size;
   const open = (action: Edit['action'], group?: TagGroup, tag?: Edit['tag']) => setEdit({action, group, tag, version: catalog.version});
   return <>

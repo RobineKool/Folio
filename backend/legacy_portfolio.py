@@ -39,6 +39,15 @@ def is_desktop(snap):
     return archived(snap)
 
 
+def historical_adjustment(snapshot):
+    # Only older, unmarked source statements used the implicit rounding row.
+    source = snapshot.get('source')
+    if source == 'usmart':
+        return snapshot.get('method') in ('statement','pdf','mail') or bool(snapshot.get('summary', {}).get('migrated_coverage'))
+    return (source == 'custom.org.folio.usmart' and snapshot.get('method') == 'connector'
+            and snapshot.get('summary', {}).get('identity_namespace') == 'statement')
+
+
 def historical_statement(source):
     return source == 'usmart'
 

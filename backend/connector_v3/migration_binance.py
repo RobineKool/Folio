@@ -43,10 +43,20 @@ def prepare(vault,package,*,choices=None):
     if not old and not accounts and not connections and not state['native_secret'] and not state['baseline'] and not configured:return None
     if (package.publisher!=official_key() or old and (old['publisher']!=package.publisher or old['manifest'].get('protocol_version',1)!=1)
             or any(c['account_id'] not in ids for c in connections) or any(s.get('account_id') not in ids for s in snapshots)
-            or set(manifest.scopes)!=set(NATIVE.values()) or set(manifest.coverage)!={'spot','funding','earn','equities'}
-            or set(manifest.methods)-{'costs'}!=({'api','stock_history'} if 'portfolio.storage_partitions.v1' in manifest.required_host_capabilities else {'api'})
-            or any(m.kind!='api' or m.identity_namespace!='uid' for m in manifest.methods.values())):
+            or not set(NATIVE.values())<=manifest.scopes.keys()
+            or not {'spot','funding','earn','equities'}<=manifest.coverage.keys()):
         raise ConnectorError('MIGRATION')
+    required = {'api'}
+    if 'portfolio.storage_partitions.v1' in manifest.required_host_capabilities:
+        required.add('stock_history')
+    if (not required <= manifest.methods.keys()
+            or any(manifest.methods[k].kind!='api' or manifest.methods[k].identity_namespace!='uid'
+                   for k in required | ({'stock_history','costs'} & manifest.methods.keys()))):
+        raise ConnectorError('MIGRATION')
+    for scope, unit in {'spot':'spot','funding':'funding','earn':'earn','stocks':'equities'}.items():
+        spec = manifest.scopes[scope]
+        if spec.kind!='quantity' or spec.covers != [unit] or spec.identity_partition not in (None, 'funding' if scope=='stocks' else scope):
+            raise ConnectorError('MIGRATION')
     mapped_accounts=copy.deepcopy(accounts)
     created=not accounts and bool(state['native_secret'] or state['baseline'] or configured)
     if created:mapped_accounts.append({'id':stable('connector-migration',IDENT,'account'),'platform_id':'binance',

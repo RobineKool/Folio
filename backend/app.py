@@ -26,13 +26,13 @@ from .scheduler import next_run
 from .backup import export_backup, preview_backup, restore_backup
 from .windows import autostart_enabled, set_autostart
 from .microsoft import MicrosoftAuth
-from .network import API_NETWORK_KEY, ApiNetwork, api_settings, network_status
+from .network import ApiNetwork, api_settings, network_status, save_api_settings
 from .market import MarketEngine, MarketSettings
 from .market_approvals import ApprovalBody,pending as pending_quotes,approve as approve_quotes
 from .cash import CashBody, CashConflict, save_cash
 from .instruments import EXPOSURES, LIQUIDITY
 from .cost_review import CarryBody, CostConflict, status as cost_status, confirm_carry
-from .mail_documents import certificate_accounts
+from .legacy_settings import LEGACY_NETWORK_ROUTE, CredentialSlot, RetiredFields, connection_metadata
 from .tags import TagChange, AssignmentBody, TagError, TagConflict, read_catalog, public_catalog, change_catalog, assign_tags
 from .identities import migrate as migrate_identities
 from .adapters.metadata import LegacyAdapterMetadata
@@ -58,13 +58,9 @@ class ReferenceConfigBody(BaseModel):
     schedule: Schedule = Field(default_factory=Schedule)
 
 
-class Credentials(BaseModel):
+class Credentials(RetiredFields):
     mailbox: MailConnectionBody | None = None
-    api_key: str = Field(default='', max_length=300)
-    api_secret: str = Field(default='', max_length=300)
     auth_code: str = Field(default='', max_length=300)
-    pdf_password: str = Field(default='', max_length=200)
-    licaitong_pdf_password: str | None = Field(default=None, max_length=200)
 
 
 class OverrideBody(BaseModel):
@@ -447,6 +443,8 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
     def manual(snap: Snapshot):
         snap.adapter, snap.connection_id, snap.supersedes = None, None, None
         snap.summary = {}
+        if any(h.value is not None and h.value < 0 for h in snap.holdings):
+            raise HTTPException(400, '手动持仓不能使用负市值。')
         if snap.account_id:
             account = vault.get('account', snap.account_id)
             if not account or snap.partition_id not in account['partitions']:
@@ -526,7 +524,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             holding = next((h for h in dashboard(vault)['holdings'] if h['id'] == key and h['snapshot_id'] == body.snapshot_id), None)
             if holding is None:
                 raise HTTPException(409, '持仓已更新，请刷新后再修改盈亏。')
-            if holding['excluded'] or holding['hidden_by_default'] or holding['category'] == 'cash' or holding['symbol'].startswith('ROUNDING'):
+            if holding['excluded'] or holding['hidden_by_default'] or holding['category'] == 'cash' or holding.get('row_kind') == 'adjustment':
                 raise HTTPException(400, '现金或对账记录不单独维护投资盈亏。')
             if body.mode == 'amount' and body.amount is None:
                 raise HTTPException(422, '请填写盈亏金额，或选择恢复自动计算。')
@@ -543,7 +541,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
                 not holding['pnl_needs_review'] or (holding.get('pnl_manual') or {}).get('at') != body.previous_cost_at
             ):
                 raise HTTPException(409, '成本已重新核对，请刷新后查看最新成本。')
-            if holding['excluded'] or holding['category'] == 'cash' or holding['symbol'].startswith('ROUNDING.'):
+            if holding['excluded'] or holding['category'] == 'cash' or holding.get('row_kind') == 'adjustment':
                 raise HTTPException(400, '现金或对账记录不单独维护投资成本。')
             cost = body.cost
             if cost is not None and body.cost_mode == 'unit':
@@ -611,15 +609,19 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
     @app.get('/api/connections')
     def connections():
         route = network_status(api_settings(vault))
-        return {'jobs': engine.list(), 'mail_connection': mailbox_profile(vault), 'api_network': route, 'binance_network': route, 'microsoft': engine.microsoft.status(), 'autostart': autostart_enabled(ROOT), 'credentials': {kind: {key: bool(value) for key, value in vault.get('secret', kind, {}).items()} for kind in ('binance', 'mail')}, 'usmart_accounts': [s['account'] for s in latest_snapshots(vault) if s['source'] == 'usmart'], 'licaitong_accounts': certificate_accounts(vault)}
+        mail = vault.get('secret', 'mail', {})
+        return {'jobs': engine.list(), 'mail_connection': mailbox_profile(vault), 'api_network': route,
+                'microsoft': engine.microsoft.status(), 'autostart': autostart_enabled(ROOT),
+                'credentials': {'mail': {key: bool(value) for key, value in mail.items()}},
+                **connection_metadata(vault)}
 
-    @app.post('/api/settings/binance-network', include_in_schema=False)
+    @app.post(LEGACY_NETWORK_ROUTE, include_in_schema=False)
     @app.post('/api/settings/api-network')
     def set_api_network(body: ApiNetwork):
         with engine.lock, engine.connectors.lock, engine.market.lock, vault.lock:
             if engine.connectors.active or engine.market.running:
                 raise HTTPException(409, '请等待连接器读取或行情更新结束后再修改网络设置。')
-            vault.put('settings', API_NETWORK_KEY, body.model_dump())
+            save_api_settings(vault, body)
         return network_status(body.model_dump())
 
     def require_mail_idle():
@@ -685,8 +687,8 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             raise HTTPException(400, '无法更新 Windows 登录启动项，请检查当前用户权限。') from None
 
     @app.post('/api/credentials/{kind}')
-    def credentials(kind: Literal['binance', 'mail'], body: Credentials):
-        if kind == 'binance' or body.pdf_password or body.licaitong_pdf_password is not None:
+    def credentials(kind: CredentialSlot, body: Credentials):
+        if kind != 'mail' or body.retired():
             raise LegacyConnectorRetired()
         with engine.lock, engine.connectors.lock:
             require_mail_idle()
@@ -704,7 +706,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         return {'ok': True}
 
     @app.delete('/api/credentials/{kind}')
-    def clear_credentials(kind: Literal['binance', 'mail']):
+    def clear_credentials(kind: CredentialSlot):
         with engine.lock, engine.connectors.lock:
             if kind == 'mail':
                 require_mail_idle()

@@ -86,7 +86,7 @@ def test_chinese_pdf_extraction_and_password():
 
 
 @pytest.mark.parametrize('replacement',['50.00','50.01'])
-def test_pdf_wasm_preview_commit_and_unknown_cost_match_legacy(installed,replacement):
+def test_pdf_wasm_preview_commit_and_unknown_cost_match_legacy(installed,replacement,tmp_path):
     service,account,_=installed;key=configure(installed,'file')
     source=statement_text().replace('50.00 60.00%',replacement+' 60.00%')
     data=pdf(source,'synthetic-password')
@@ -95,11 +95,20 @@ def test_pdf_wasm_preview_commit_and_unknown_cost_match_legacy(installed,replace
     rows=p['snapshots'][0]['holdings']
     assert sum(Decimal(h['value']) for h in rows)==Decimal('150.01')
     assert all(h['cost'] is None for h in rows)
+    assert p['snapshots'][0]['summary']['asset_table']['adjustments']==['ROUNDING.USD']
     assert next(h['value'] for h in rows if h['symbol']=='ROUNDING.USD')==('0.01' if replacement=='50.00' else '-0.01')
     service.commit(p['preview_id'])
     assert service.commit(service.preview(key,data=data,password='synthetic-password')['preview_id'])['saved'][0]['duplicate']
     assert len(service.vault.all('snapshot'))==1
     assert service.connection(key)['verified']
+    restored=Vault(tmp_path/'restored-statement',test_key=b'R'*32)
+    try:
+        restore_backup(restored,export_backup(service.vault,'synthetic-backup-password'),'synthetic-backup-password')
+        for vault in (service.vault,restored):
+            posted=dashboard(vault)['holdings']
+            assert [h['symbol'] for h in posted if h.get('row_kind')=='adjustment']==['ROUNDING.USD']
+    finally:
+        restored.db.close()
     assert all('synthetic-password' not in str(row) for row in service.vault.all('snapshot'))
 
 

@@ -104,13 +104,17 @@ def network_status(config=None):
     return result
 
 
-# Compatibility with the original settings API.
-BinanceNetwork = ApiNetwork
-
-
-# Keep the original vault key so schedules, proxies and backups need no migration.
-API_NETWORK_KEY = 'binance_network'
+API_NETWORK_KEY = 'api_network'
 
 
 def api_settings(vault):
-    return vault.get('settings', API_NETWORK_KEY, {})
+    from .legacy_settings import LEGACY_NETWORK_KEY
+    saved = vault.get('settings', API_NETWORK_KEY)
+    return saved if saved is not None else vault.get('settings', LEGACY_NETWORK_KEY, {})
+
+
+def save_api_settings(vault, settings):
+    from .legacy_settings import LEGACY_NETWORK_KEY
+    with vault.transaction():
+        vault.put('settings', API_NETWORK_KEY, settings.model_dump())
+        vault.delete('settings', LEGACY_NETWORK_KEY)

@@ -5,7 +5,7 @@ export const toggleTagFilter=(current:string,clicked:string)=>current===clicked?
 export function mainHoldings<T extends {hidden_by_default?:boolean}>(rows:T[]):T[]{
  return rows.filter(row=>!row.hidden_by_default);
 }
-type FilterRow = {id:string;instrument_id?:string;symbol:string;excluded?:boolean;threshold_values?:Record<string,string|null>};
+type FilterRow = {id:string;instrument_id?:string;symbol:string;row_kind?:'asset'|'adjustment';excluded?:boolean;threshold_values?:Record<string,string|null>};
 
 /** Apply the threshold to complete cross-platform positions, never partial sums. */
 export function smallHoldingIds(rows:FilterRow[], filter:SmallFilter):Set<string>{
@@ -13,7 +13,7 @@ export function smallHoldingIds(rows:FilterRow[], filter:SmallFilter):Set<string
  if(!filter.enabled||!Number.isFinite(limit)||limit<=0)return hidden;
  const groups=new Map<string,{ids:string[];sum:number;complete:boolean}>();
  for(const row of rows){
-  if(row.excluded||row.symbol.startsWith('ROUNDING.'))continue;
+  if(row.excluded||row.row_kind==='adjustment')continue;
   const key=row.instrument_id||row.id,group=groups.get(key)||{ids:[],sum:0,complete:true};
   const value=row.threshold_values?.[filter.currency];
   if(value===null||value===undefined||!Number.isFinite(Number(value)))group.complete=false;
