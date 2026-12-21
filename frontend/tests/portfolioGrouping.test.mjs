@@ -1,3 +1,5 @@
+import {setPlatformNames as registerPlatforms} from '../src/portfolioGrouping.ts';
+registerPlatforms([{"id": "binance_earn", "name": "币安"}, {"id": "usmart", "name": "盈立 SG"}, {"id": "licaitong", "name": "微信理财通"}, {"id": "binance_spot", "name": "币安"}]);
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {holdingsTree, holdingTotal, groupLabel, groupBucket, allocationGroups, availableGroupModes, selectAllocation, detailTitle, allocationTooltip, groupModes, tooltipPosition, positionAllocationTooltip} from '../src/portfolioGrouping.ts';

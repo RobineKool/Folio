@@ -1,0 +1,11 @@
+{
+  "id": "cross",
+  "market": "crypto",
+  "name": "币安现货 × Coinbase 汇率",
+  "codec": "cross-candles.v1",
+  "url": "https://api.binance.com/api/v3/ticker/price",
+  "history": "https://api.binance.com/api/v3/klines",
+  "exchange": "https://api.coinbase.com/v2/prices/USDT-USD/spot",
+  "settlement": "USDT",
+  "basis": "币安 USDT 计价日线，不含 USDT/USD 历史变化"
+}

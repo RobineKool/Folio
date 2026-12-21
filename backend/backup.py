@@ -6,16 +6,12 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from .models import Snapshot, Schedule
 from .network import API_NETWORK_KEY, ApiNetwork
-from .legacy_settings import LEGACY_NETWORK_KEY
-from .legacy_accounts import COST_TABLES, validate_cost_record
-from .market import MarketSettings
+from .market import stored_settings
 from .cash import CashBody
 
-KINDS = ('snapshot', 'override', 'override_history', 'observation', 'baseline', 'config', 'settings', 'cash_account', 'cost_statement') + COST_TABLES
+KINDS = ('snapshot', 'override', 'override_history', 'observation', 'config', 'settings', 'cash_account', 'cost_statement')
 KINDS += ('tag_catalog',)
-KINDS += ('platform', 'account', 'adapter', 'adapter_connection', 'adapter_document',
-          'adapter_event', 'mail_state', 'graph_mail_state', 'import_gap', 'import_run', 'quote_approval')
-KINDS += ('api_policy','policy_revoked')
+KINDS += ('platform', 'account', 'import_run', 'quote_approval')
 KINDS += ('asset_exclusion',)
 KINDS += ('pnl_override', 'pnl_override_history')
 KINDS += ('connector_package', 'connector_connection')
@@ -41,7 +37,7 @@ def export_backup(vault, password):
                     value=portable_record(kind,ident,value)
                 records.append({'kind': kind, 'id': ident, 'value': value})
     salt, nonce = os.urandom(16), os.urandom(12)
-    data = json.dumps({'version': 2, 'records': records}, ensure_ascii=False).encode()
+    data = json.dumps({'version': 3, 'records': records}, ensure_ascii=False).encode()
     if len(data) > 10 * 1024 * 1024:
         raise ValueError('数据超过初版便携备份容量，请先关闭程序备份 data 文件夹。')
     encrypted = AESGCM(derive(password, salt)).encrypt(nonce, data, MAGIC)
@@ -60,8 +56,6 @@ def preview_backup(vault, data, password):
     with vault.lock:
         existing = {kind: {row[0] for row in vault.db.execute('SELECT id FROM records WHERE kind=?', (kind,))}
                     for kind in {record['kind'] for record in records}}
-    if LEGACY_NETWORK_KEY in existing.get('settings', ()):
-        existing['settings'].add(API_NETWORK_KEY)
     kinds, seen, latest = {}, set(), None
     for record in records:
         kind, ident = record['kind'], record['id']
@@ -96,7 +90,7 @@ def _read_archive(data, password):
         salt, nonce = data[offset:offset + 16], data[offset + 16:offset + 28]
         content = AESGCM(derive(password, salt)).decrypt(nonce, data[offset + 28:], MAGIC)
         archive = json.loads(content)
-        if archive['version'] not in (1, 2) or len(archive['records']) > 100000:
+        if archive['version'] != 3 or len(archive['records']) > 100000:
             raise ValueError()
         for record in archive['records']:
             if record['kind'] not in KINDS or not isinstance(record['id'], str) or len(record['id']) > 200:
@@ -105,11 +99,9 @@ def _read_archive(data, password):
                 from .connector_v3.backup import portable_record
                 record['value']=portable_record(record['kind'],record['id'],record['value'])
             if record['kind'] == 'snapshot':
+                from .ledger_format import check_snapshot
                 Snapshot.model_validate(record['value'])
-                activity = record['value'].get('summary', {}).get('cost_activity')
-                if activity is not None:
-                    from .statement_costs import StatementActivity
-                    StatementActivity.model_validate(activity)
+                check_snapshot(record['value'])
                 normalized = record['value'].get('summary', {}).get('statement_activity')
                 if normalized is not None:
                     from .connector_v3.schema import CostActivity
@@ -128,63 +120,33 @@ def _read_archive(data, password):
                     raise ValueError()
                 record['value'] = Catalog.model_validate(record['value']).model_dump()
             if record['kind'] == 'cost_statement':
-                from .statement_costs import StatementActivity
                 from .connector_v3.schema import CostActivity
-                validator=CostActivity if record['value'].get('protocol')==3 else StatementActivity
-                validator.model_validate(record['value']['activity'])
+                if record['value'].get('protocol')!=3:raise ValueError()
+                CostActivity.model_validate(record['value']['activity'])
                 if record['value']['snapshot_id'] != record['id']:
                     raise ValueError()
-            if record['kind'] in COST_TABLES:
-                validate_cost_record(record)
-            if record['kind'] == 'baseline':
-                Snapshot.model_validate(record['value'])
             if record['kind'] == 'config':
                 if record['id'] == 'mail_connection':
                     from .mail_connection import MailConnectionBody
                     record['value'] = MailConnectionBody.model_validate(record['value']).profile()
-                else:
+                elif record['id'] == 'fx':
                     Schedule.model_validate(record['value']['schedule'])
                     record['value']['schedule']['mode'] = 'off'
-            if record['kind'] == 'settings' and record['id'] in (LEGACY_NETWORK_KEY, API_NETWORK_KEY):
-                record['id'] = API_NETWORK_KEY
+                else:raise ValueError()
+            if record['kind'] == 'settings' and record['id'] == API_NETWORK_KEY:
                 record['value'] = ApiNetwork.model_validate(record['value']).model_dump()
             if record['kind'] == 'settings' and record['id'] == 'market':
-                record['value'] = MarketSettings.model_validate(record['value']).model_dump(mode='json')
+                record['value'] = stored_settings(record['value']).model_dump(mode='json')
                 record['value']['schedule']['mode'] = 'off'
             if record['kind'] == 'cash_account':
                 CashBody.model_validate(record['value'])
                 if record['value'].get('id') != record['id'] or not record['value'].get('version'):
                     raise ValueError()
-            if record['kind'] == 'adapter':
-                from .adapters.history import manifest as historical_manifest
-                import re, secrets
-                value = record['value']
-                value['manifest'] = historical_manifest(value['manifest'])
-                if value['id'] != record['id'] or value['manifest']['id'] != record['id'] or not re.fullmatch('[a-f0-9]{64}', value['publisher']):
-                    raise ValueError()
-                if not any(v['digest'] == value['active'] for v in value['versions']) or len(value['versions']) > 200:
-                    raise ValueError()
-                value.update(enabled=False, permissions=None, revision=secrets.token_hex(16))
-            if record['kind'] in ('api_policy','policy_revoked'):
-                from .adapters.policy_archive import verify
-                from .adapters.archive_registry import official_key
-                from .adapters.package import canonical
-                checked=verify(canonical(record['value']['document']),official_key())
-                if record['kind']=='api_policy' and (checked['kind']!='policy' or checked['digest']!=record['id']):
-                    raise ValueError()
-                if record['kind']=='policy_revoked' and (checked['kind']!='revocation' or record['id'] not in checked['document']['revocation']['digests']):
-                    raise ValueError()
-            if record['kind'] == 'adapter_connection':
-                from .adapters.schema import ConnectionBody
-                import secrets
-                value = record['value']
-                ConnectionBody.model_validate({k: v for k, v in value.items() if k in ConnectionBody.model_fields})
-                if value['id'] != record['id']:
-                    raise ValueError()
-                value.update(verified=False, permissions=None, revision=secrets.token_hex(16))
-                value['schedule']['mode'] = 'off'
             if record['kind'] in ('platform', 'account'):
                 value = record['value']
+                if record['kind'] == 'account':
+                    from .ledger_format import check_account
+                    check_account(value)
                 if value['id'] != record['id'] or not isinstance(value['name'], str) or not 1 <= len(value['name']) <= 120:
                     raise ValueError()
                 if record['kind'] == 'account' and (not isinstance(value['partitions'], list) or not value['partitions'] or len(value['partitions']) > 20):
@@ -198,9 +160,7 @@ def _restore_records(vault, records):
     # Merge only absent IDs, preserving current settings and all existing records.
     restored, skipped = 0, 0
     for record in records:
-        old_network = (record['kind'] == 'settings' and record['id'] == API_NETWORK_KEY
-                       and vault.get('settings', LEGACY_NETWORK_KEY) is not None)
-        if not old_network and vault.get(record['kind'], record['id']) is None:
+        if vault.get(record['kind'], record['id']) is None:
             vault.put(record['kind'], record['id'], record['value'])
             restored += 1
         else:

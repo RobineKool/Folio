@@ -14,7 +14,7 @@ def restore_confirmed(vault, saved, *, before):
         current_rows = {holding_id(view, h) for h in view['holdings']}
         all_liabilities = original.get('liabilities', {}) == view.get('liabilities', {})
         partial = complete_rows != current_rows or not all_liabilities
-        # The legacy exclusion record hides debt as a whole. Keep that setting
+        # The exclusion record hides debt as a whole. Keep that setting
         # when only some of the original currencies still contribute.
         restore_scopes(vault, [view], before=before, partial=partial,
             restore_liabilities=all_liabilities and bool(view.get('liabilities')))

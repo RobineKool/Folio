@@ -34,6 +34,11 @@ def main():
                 require(response.status_code == 200 and 'assets/index-' in response.text, 'frontend assets')
                 token = client.get('/api/bootstrap').json()['token']
                 require(client.get('/api/dashboard').json()['holdings'] == [], 'empty vault')
+                from .quote_sources import ROOT, SOURCES, DEFAULTS
+                index = json.loads((ROOT / 'catalog.json').read_bytes())
+                require(set(index['providers']) == set(SOURCES) and index['defaults'] == DEFAULTS,
+                        'market provider definitions and defaults')
+                checks.append(f'{len(SOURCES)} market extensions independent of installed accounts')
                 checks.append('frontend, API and new DPAPI vault')
                 guide = client.get('/api/microsoft/guide')
                 require(guide.status_code == 200 and 'Mail.Read' in guide.text and 'User.Read' in guide.text,
@@ -46,7 +51,7 @@ def main():
                     response = client.post('/api/adapters/official/' + adapter, json={}, headers={'X-Folio-Token': token})
                     require(response.status_code == 200, adapter + ' preview')
                     preview = response.json()
-                    require(preview.get('protocol_version') == 3 and not preview.get('migration'),
+                    require(preview.get('protocol_version') == 3,
                             adapter + ' current protocol')
                     response = client.post('/api/adapters/install', json={
                         'preview_id': preview['preview_id'], 'digest': preview['digest'],

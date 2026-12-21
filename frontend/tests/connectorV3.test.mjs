@@ -180,12 +180,12 @@ test('declarative required and optional fields preserve false and integer bounda
  assert.match(configIssue(fields,{required:'abcd',count:0}),/整数/);
 });
 
-test('migrated and previously successful tasks remain visible until rechecked',()=>{
+test('previously successful tasks remain visible until rechecked',()=>{
  const adapter={id:manifest.id,enabled:true,manifest};
  const c={id:'migrated',protocol_version:3,adapter_id:adapter.id,account_id:'a',method:'file',kind:'file',verified:false,schedule:{mode:'off'}};
  const connections=[{...c,migration_source:'legacy'}, {...c,id:'updated',state:{last_success:'2026-01-01T00:00:00Z'}}, {...c,id:'new'}];
  const tasks=adapterTasks(connections,{installed:[adapter]},[{id:'a',name:'合成账户'}]);
- assert.deepEqual(tasks.map(t=>t.id),['connector:migrated','connector:updated']);
+ assert.deepEqual(tasks.map(t=>t.id),['connector:updated']);
  assert.ok(tasks.every(t=>!t.configured&&t.platformId===manifest.id));
  for(const status of [{enabled:false},{missing:true},{uninstalled:true}])
   assert.deepEqual(adapterTasks(connections,{installed:[{...adapter,...status}]},[]),[]);
@@ -227,9 +227,9 @@ test('new failed previews stay out of tasks and duplicate matching respects acco
  assert.deepEqual(matchingConnections([c],adapter.id,'a','file',['holdings']),[c]);
  for(const [account,method,scopes] of [['b','file',['holdings']],['a','mail',['holdings']],['a','file',['cash']]])
   assert.deepEqual(matchingConnections([c],adapter.id,account,method,scopes),[]);
- const {disconnectPath}=await server.ssrLoadModule('/src/TaskDisposal.tsx');
+ const {disconnectPath}=await server.ssrLoadModule('/src/adapterAccounts.ts');
  assert.equal(disconnectPath(c),'/connectors/connections/new/disconnect');
- assert.equal(disconnectPath({...c,protocol_version:2}),'/connections/adapters/new/disconnect');
+ assert.throws(()=>disconnectPath({...c,protocol_version:2}),/协议 3/);
 });
 
 test('mail permission confirmation shows host-bound user filters and bounded header inspection',()=>{
@@ -302,17 +302,7 @@ test('historical statements explain cost evidence without claiming current holdi
  assert.match(html,/自动成本待核对/);assert.match(html,/缺少逐项费用/);assert.doesNotMatch(html,/将从当前持仓移除/);
 });
 
-test('migration explains paused schedules and requires a separate consent control',async()=>{
- const {ConnectorMigration,pendingScheduleText}=await server.ssrLoadModule('/src/ConnectorMigration.tsx');
- const html=renderToStaticMarkup(createElement(ConnectorMigration,{value:{accounts:2,snapshots:15,connections:4,scheduled:3},accepted:false,onAccept:()=>{}}));
- assert.match(html,/2 个账户、15 条持仓历史/);assert.match(html,/迁移 4 个连接/);
- assert.match(html,/本机加密检查点/);assert.match(html,/3 个原同步计划暂不恢复/);
- assert.match(html,/重新授权并完成首次核对/);assert.match(html,/type="checkbox"/);assert.doesNotMatch(html,/checked=""/);
- assert.equal(pendingScheduleText({mode:'daily',times:['09:15','18:20'],timezone:'Asia/Singapore'}),'每天 09:15、18:20（Asia/Singapore）');
- assert.equal(pendingScheduleText({mode:'interval',minutes:75,timezone:'UTC'}),'每 75 分钟（UTC）');
-});
-
-test('migrated official accounts use the package protocol instead of the legacy platform alias',async()=>{
+test('account configuration follows the exact signed platform id',async()=>{
  const {AccountManager}=await server.ssrLoadModule('/src/AccountManager.tsx');
  const id='org.folio.usmart';
  const catalog={installed:[{id,enabled:true,manifest:{protocol_version:3,scopes:{desktop_us_equities:{label:'美股及碎股'}}}}]};

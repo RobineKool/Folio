@@ -2,7 +2,6 @@ import hashlib
 from datetime import datetime, timezone
 from decimal import Decimal
 from .models import Snapshot, now
-from . import legacy_portfolio as legacy
 from .reported_returns import summarize_reported_returns, connector_provenance
 from .profit import resolve_profit, apply_manual_cost
 from .identities import bind_snapshot, current_key, account_name, partition_label
@@ -13,8 +12,8 @@ D = Decimal
 
 def save_snapshot(vault, snap: Snapshot):
     record = snap.model_dump(mode='json')
-    legacy_holdings = [{k: v for k, v in h.items() if k not in ('market', 'quote_approved')} for h in record['holdings']]
-    digest = snap.source_hash or hashlib.sha256((snap.source + snap.account + snap.as_of.isoformat() + str(legacy_holdings)).encode()).hexdigest()
+    holding_data = [{k: v for k, v in h.items() if k not in ('market', 'quote_approved')} for h in record['holdings']]
+    digest = snap.source_hash or hashlib.sha256((snap.source + snap.account + snap.as_of.isoformat() + str(holding_data)).encode()).hexdigest()
     key = hashlib.sha256((snap.source + snap.account + digest).encode()).hexdigest()
     if snap.account_id:
         key = hashlib.sha256((snap.account_id + ':' + snap.partition_id + ':' + digest).encode()).hexdigest()
@@ -67,7 +66,7 @@ def select_latest_snapshots(records):
     latest = {}
     superseded = {s.get('supersedes') for s in records if s.get('supersedes')}
     for snap in records:
-        if snap['id'] in superseded or snap.get('summary',{}).get('migration_archive_only'):
+        if snap['id'] in superseded:
             continue
         key = current_key(snap)
         if key not in latest or (datetime.fromisoformat(snap['as_of']), datetime.fromisoformat(snap['fetched_at'])) > (datetime.fromisoformat(latest[key]['as_of']), datetime.fromisoformat(latest[key]['fetched_at'])):
@@ -76,17 +75,10 @@ def select_latest_snapshots(records):
 
 
 def holding_id(snap, holding):
-    key=holding.get('market','')+':'+holding['symbol']
-    preserved=snap.get('summary',{}).get('holding_ids',{}).get(key)
-    if preserved:return preserved
-    if snap.get('legacy_identity'):
-        source, account = snap['legacy_identity']
-        original_market = snap.get('legacy_markets', {}).get(holding['symbol'])
-        market = holding.get('market') or identify(source, holding)['market']
-        if original_market is None or original_market == market:
-            return hashlib.sha256(f"{source}:{account}:{holding['symbol']}".encode()).hexdigest()[:24]
+    if snap['source'] in ('manual', 'cash') and snap.get('partition_id','holdings') == 'holdings':
+        return hashlib.sha256(f"{snap['source']}:{snap['account']}:{holding['symbol']}".encode()).hexdigest()[:24]
     if snap.get('account_id'):
-        partition = 'holdings' if legacy.is_desktop(snap) else snap.get('partition_id', 'holdings')
+        partition = snap.get('partition_id', 'holdings')
         from .connector_v3.coverage import managed
         if managed(snap):
             partition=snap.get('summary',{}).get('identity_partition',partition)
@@ -121,7 +113,6 @@ def dashboard(vault, base='USD', include_estimates=None):
     custom_tags = tag_index(taxonomy)
     from .statement_costs import statement_costs
     statement_basis = statement_costs(vault)
-    archive = legacy.Archive(vault, original_snapshots)
     from .connector_v3.cost_pools import applied_costs as pooled_costs
     connector_basis=pooled_costs(vault,original_snapshots)
     if include_estimates is None:
@@ -135,14 +126,11 @@ def dashboard(vault, base='USD', include_estimates=None):
     for snap in snapshots:
         source_metadata = snap.get('summary', {})
         connector_source = source_metadata.get('valuation') == 'source' and (
-            ((snap.get('adapter') or {}).get('protocol') == 3 and snap['method'] == 'connector')
-            or source_metadata.get('migrated_coverage'))
-        source_value = connector_source or legacy.has_source_value(snap)
+            (snap.get('adapter') or {}).get('protocol') == 3 and snap['method'] == 'connector')
         for h0 in snap['holdings']:
             h = {**h0, 'row_kind': 'adjustment' if is_adjustment(snap, h0) else 'asset'}
-            receipt_match = archive.receipt(snap, h0)
             representation = receipt_declaration(snap,h0)
-            if representation:receipt_match=match_representation(snap,h0,snapshots)
+            receipt_match = match_representation(snap,h0,snapshots) if representation else None
             identity = holding_id(snap, h)
             override = vault.get('override', identity, {})
             manual_profit = vault.get('pnl_override', identity)
@@ -156,7 +144,6 @@ def dashboard(vault, base='USD', include_estimates=None):
             h['cost_note'] = '缺少成本依据。' if h['cost'] is None else '当前持仓的剩余总成本。'
             h['cost_currency'] = h['currency']
             h.update(statement_basis.get((snap['id'],h.get('market',''),h['symbol'],h['currency']), {}))
-            h.update(archive.basis.get((snap['id'], h['symbol']), {}))
             h.update(connector_basis.get((snap['id'],h.get('market',''),h['symbol']),{}))
             if override.get('snapshot_id') == snap['id'] and 'cost' in override:
                 h.update(cost=override['cost'], cost_currency=h['currency'], cost_source=override.get('cost_source', 'manual') if override['cost'] is not None else 'unknown', cost_note=override.get('cost_note', '人工核对的当前持仓成本。'))
@@ -183,7 +170,7 @@ def dashboard(vault, base='USD', include_estimates=None):
                 if automatic == 'unclassified' and meta['icon'] not in ('receipt', 'adjustment'):
                     if h0['risk'] != 'unclassified':
                         h['risk'], risk_reason = h0['risk'], '沿用导入记录中的风险分类。'
-                    elif source_value and meta.get('risk_floor'):
+                    elif connector_source and meta.get('risk_floor'):
                         h['risk'], provisional = meta['risk_floor'], True
                         risk_reason = '按已识别产品类型暂列中风险。有至少 60 个有效日收益后按历史波动调整。'
             h.update(instrument_id=meta['id'], market=meta['market'], icon=meta['icon'], issuer=meta['issuer'],
@@ -214,7 +201,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             if include_estimates and estimate and selected and estimate.get('anchor_date') == selected.get('nav_date'):
                 if datetime.fromisoformat(estimate['as_of']) > datetime.fromisoformat(selected['as_of']):
                     selected = estimate
-            if selected and not representation and not source_value and h['quantity'] is not None and h['category'] not in ('cash', 'money_fund'):
+            if selected and not representation and not connector_source and h['quantity'] is not None and h['category'] not in ('cash', 'money_fund'):
                 qtime = datetime.fromisoformat(selected['as_of'])
                 old_time = datetime.fromisoformat(h['price_as_of']) if h.get('price_as_of') else None
                 # Convert quote currency into the holding's original currency; cost remains in that currency.
@@ -230,7 +217,6 @@ def dashboard(vault, base='USD', include_estimates=None):
                              valuation_note=selected.get('note', ''), quote_timestamp_kind=selected.get('timestamp_kind', 'market'))
             if h['category'] == 'money_fund':
                 h['valuation_note'] = '沿用已确认余额；收益结转会改变份额，请定期更新资产证明。'
-            legacy.apply_valuation(snap, h)
             if connector_source:
                 h.update(valuation_kind='source',price_source=snap['summary']['provider']+'来源金额',
                          valuation_note=h.get('note') or '沿用已核对的来源金额；独立行情不会重估此快照。',
@@ -243,11 +229,8 @@ def dashboard(vault, base='USD', include_estimates=None):
             age_hours = (datetime.now(timezone.utc) - datetime.fromisoformat(price_time)).total_seconds() / 3600 if price_time else None
             stale_hours = 36 if meta['market'] == 'crypto' else 168 if meta['market'] == 'cn_fund' else 96
             h['price_stale'] = bool(age_hours is not None and age_hours > stale_hours)
-            if archive.duplicate(snap, meta):
-                h.update(excluded=True, exclusion_reason='equity_duplicate', valuation_note='与更新的持仓记录重复，本行未计入合计。')
-                excluded_count += 1
             if receipt_match:
-                h.update(excluded=True, exclusion_reason='representation_receipt' if representation else 'earn_receipt',
+                h.update(excluded=True, exclusion_reason='representation_receipt',
                          valuation_note='对应资产已纳入统计，本条仅保留原始凭证份额供核对；不同单位不相加、不单独估值或计算盈亏。')
                 excluded_count += 1
             elif representation:

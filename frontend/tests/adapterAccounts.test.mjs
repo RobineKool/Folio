@@ -16,27 +16,6 @@ const adapter={id:'org.folio.bybit.accounts',enabled:true,manifest:{name:'Bybit'
 const account={id:'a',platform_id:adapter.id,name:'合成主账户',partitions:['fund'],has_imports:true,last_synced_at:'2026-10-17T08:00:00Z'};
 const c={id:'c',adapter_id:adapter.id,account_id:'a',partition_id:'holdings',partition_map:{fund:'fund'},kind:'api',verified:true,revision:'revision',schedule:{mode:'off',minutes:30},state:{last_success:account.last_synced_at},credentials:{api_key:true}};
 
-test('split history shows each original partition destination without a configure action on the readonly parent',()=>{
- const id='third.party',parent={id:'parent',platform_id:id,name:'Original',partitions:['first','second'],has_imports:true,
-  connector_migration_targets:[{account_id:'one',partitions:['first']},{account_id:'two',partitions:['second']}]};
- const html=renderToStaticMarkup(createElement(AccountManager,{accounts:[parent,{id:'one',platform_id:id,name:'Family one',partitions:['holdings']},
-  {id:'two',platform_id:id,name:'Family two',partitions:['holdings']}],platforms:[{id,name:'Source'}],
-  catalog:{installed:[{id,enabled:true,manifest:{protocol_version:3}}]},connections:[],onConfigure:()=>{}}));
- assert.match(html,/first → Family one/);assert.match(html,/second → Family two/);
- assert.match(html,/原账户和分区历史保留/);assert.match(html,/请在迁移记录列出的配置账户同步/);
- assert.equal((html.match(/>配置账户</g)||[]).length,2);
-});
-
-test('archive-only source accounts and temporal destinations remain visible without active connections',()=>{
- const id='third.party',parent={id:'original',platform_id:id,name:'Original',partitions:['same'],
-  connector_migration_targets:[{account_id:'earlier',partitions:['same'],history_only:true,reference_missing:true,
-   first_as_of:'2026-09-01T00:00:00Z',last_as_of:'2026-09-03T00:00:00Z'}]};
- const html=renderToStaticMarkup(createElement(AccountManager,{accounts:[parent,{id:'earlier',platform_id:id,name:'Earlier',partitions:['same'],
-  connector_migration_history_only:true,connector_migration_unknown_history:true}],platforms:[{id,name:'Source'}],catalog:{installed:[]},connections:[],onConfigure:()=>{}}));
- assert.match(html,/same → Earlier/);assert.match(html,/仅保留旧来源历史，不恢复任务或计入当前持仓/);
- assert.match(html,/不代表该来源当前仍有这些持仓/);assert.match(html,/持仓时间/);
- assert.match(html,/原凭证引用未记录/);assert.match(html,/不是源站身份证明/);
-});
 test('only current protocol connections of active packages become tasks; legacy records remain historical',()=>{
  const current={...adapter,manifest:{...adapter.manifest,protocol_version:3,methods:{read:{label:'API'}},scopes:{fund:{label:'资金账户'}}}};
  const link={...c,protocol_version:3,method:'read',scopes:['fund']};
@@ -89,83 +68,17 @@ test('task settings submit only editable fields and preserve optimistic revision
  assert.equal(body.verified,undefined);
  assert.equal(body.state,undefined);
 });
-test('legacy wizard explains the upgrade without collecting credentials or configuring a connection',()=>{
- const html=renderToStaticMarkup(createElement(AccountWizard,{adapter,api:async()=>{throw Error('Legacy entry must not load configuration')},onChange:()=>{},onClose:()=>{}}));
- assert.match(html,/需要升级/);
- assert.match(html,/原有持仓和历史仍可查看/);
- assert.match(html,/自动计划不会继续运行/);
- assert.doesNotMatch(html,/type="password"|aria-label="配置步骤"|新账户名称/);
-});
-
-const migrated={id:'primary',platform_id:'third.party',name:'配置账户',partitions:['shares'],connector_migration_task_history:[{
- connection:{id:'old',migration_source:'original-task',migration_account_id:'historical',method:'read',scopes:['shares'],
-  pending_schedule:{mode:'daily',times:['09:00'],timezone:'Asia/Hong_Kong'}},last_success:'2026-10-17T08:00:00Z',legacy_partition_id:'original-shares'}]};
-const historical={id:'historical',platform_id:'third.party',name:'<script>旧账户',partitions:['old'],connector_account_alias:'primary'};
+const migrated={id:'primary',platform_id:'third.party',name:'配置账户',partitions:['shares']};
 const migratedPackage={id:'third.party',enabled:false,manifest:{protocol_version:3,name:'第三方',scopes:{shares:{label:'已核对股份'}},methods:{read:{label:'本机读取'}}}};
-function migrationDirectory(accounts,connections=[]){return renderToStaticMarkup(createElement(AccountManager,
- {accounts,platforms:[{id:'third.party',name:'第三方平台'}],catalog:{installed:[migratedPackage]},connections,onConfigure:()=>{}}))}
-
-test('account directory retains migration review history when the package is disabled',()=>{
- const html=migrationDirectory([migrated,historical]);
- assert.match(html,/<summary>迁移记录<\/summary>/);assert.match(html,/历史账户保留，当前同步在“配置账户”配置/);
- assert.match(html,/1 个未采用的旧任务配置仅留作历史，不会自动运行/);
- assert.match(html,/本机读取 · 已核对股份/);assert.match(html,/原计划：每天 09:00（Asia\/Hong_Kong）/);
- assert.match(html,/原分区：original-shares/);assert.match(html,/原账户：&lt;script&gt;旧账户/);
- assert.match(html,/最近成功：/);assert.doesNotMatch(html,/<script>|恢复计划|type="password"/);
-});
-
-test('migration relations never disclose a different platform with a colliding account ID',()=>{
- const html=migrationDirectory([migrated,{...historical,platform_id:'foreign',name:'FOREIGN ACCOUNT'}]);
- assert.match(html,/原账户：原配置账户/);assert.doesNotMatch(html,/历史账户保留，当前同步在“配置账户”配置/);
- assert.equal((html.match(/<summary>迁移记录<\/summary>/g)||[]).length,1);
-});
-
-test('retained migrated connections show new verification separately from the pending old schedule',()=>{
- const c={id:'retained',account_id:'primary',migration_source:'original',method:'read',scopes:['shares'],verified:false,
-  pending_schedule:{mode:'interval',minutes:45,timezone:'Asia/Hong_Kong'}};
- const html=migrationDirectory([{...migrated,connector_migration_task_history:[]}],[c]);
- assert.match(html,/迁移后保留的连接/);assert.match(html,/尚需重新授权并核对/);assert.match(html,/原计划：每 45 分钟/);
- assert.doesNotMatch(html,/旧任务配置仅留作历史/);
- const verified=migrationDirectory([{...migrated,connector_migration_task_history:[]}],[{...c,verified:true,pending_schedule:undefined}]);
- assert.match(verified,/已完成新连接核对/);assert.doesNotMatch(verified,/原计划：/);
- const normal=migrationDirectory([{id:'normal',platform_id:'third.party',name:'新账户',partitions:['shares']}]);
- assert.doesNotMatch(normal,/<summary>迁移记录<\/summary>/);
-});
-
 test('new protocol task names distinguish multiple ranges of the same account and method',()=>{
  const adapter={...migratedPackage,enabled:true,manifest:{...migratedPackage.manifest,scopes:{shares:{label:'股份'},wallet:{label:'资金'}}}};
  const connections=['shares','wallet'].map(scope=>({id:scope,protocol_version:3,account_id:'primary',adapter_id:'third.party',
-  method:'read',scopes:[scope],migration_source:'old',verified:false}));
+  method:'read',scopes:[scope],verified:true}));
  const tasks=adapterTasks(connections,{installed:[adapter]},[migrated]);
  assert.deepEqual(tasks.map(task=>task.name),['配置账户 · 本机读取 · 股份','配置账户 · 本机读取 · 资金']);
  assert.equal(tasks.length,2);
  assert.equal(connectionDisplayName(connections[0],adapter.manifest,migrated),tasks[0].name);
  assert.equal(connectionDisplayName(connections[0],undefined,undefined),'账户 · read · shares');
- assert.equal(connectionDisplayName({kind:'api'},undefined,{name:'旧账户'}),'旧账户 · API');
-});
-
-const globalHistory={id:'third.party',name:'第三方平台',connector_migration_task_history:[{
- connection:{id:'unassigned',migration_source:'<old-global>',migration_account_id:null,method:'read',scopes:['shares'],
-  pending_schedule:{mode:'interval',minutes:50,timezone:'Asia/Hong_Kong'}},last_success:'2026-10-17T08:00:00Z'}]};
-function globalDirectory(accounts){return renderToStaticMarkup(createElement(AccountManager,
- {accounts,platforms:[globalHistory],catalog:{installed:[migratedPackage]},connections:[],onConfigure:()=>{}}))}
-test('unassigned global task history belongs to the platform and remains visible after all accounts are removed',()=>{
- const html=globalDirectory([]);
- assert.match(html,/<summary>平台迁移记录<\/summary>/);assert.match(html,/1 个旧全局任务未指定账户/);
- assert.match(html,/原账户：未指定/);assert.match(html,/原任务：&lt;old-global&gt;/);
- assert.match(html,/原计划：每 50 分钟/);assert.doesNotMatch(html,/<old-global>|恢复计划|type="password"/);
-});
-test('platform history is displayed once with its accounts and never creates a configuration action',()=>{
- const html=globalDirectory([migrated,historical]);
- assert.equal((html.match(/<summary>平台迁移记录<\/summary>/g)||[]).length,1);
- assert.match(html,/不会自动运行/);assert.doesNotMatch(html,/<button[^>]*>.*旧全局任务/);
-});
-
-
-test('legacy accounts remain visible with upgrade guidance instead of an executable setup button',()=>{
- const html=renderToStaticMarkup(createElement(AccountManager,{accounts:[{id:'old',platform_id:'usmart',name:'Synthetic history',partitions:['holdings'],has_imports:true}],platforms:[],catalog:{installed:[{id:'org.folio.usmart',enabled:true,execution_retired:true,manifest:{name:'Legacy',protocol_version:1}}]},connections:[],onConfigure:()=>{}}));
- assert.match(html,/Synthetic history/);assert.match(html,/请升级适配包后重新授权并核对，原历史保留/);
- assert.doesNotMatch(html,/>配置账户</);
 });
 
 test('only empty accounts expose a drag grip and a non-clickable trash drop target',()=>{

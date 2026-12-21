@@ -1,5 +1,4 @@
 """Local instrument identities and conservative classification defaults."""
-from .legacy_portfolio import historical_market, historical_equity, historical_receipt
 import re
 from .models import Category, Risk
 
@@ -60,16 +59,14 @@ def _identify(source, holding, category_override=None):
     if category == 'cash':
         return {**meta, 'id': 'cash:' + currency, 'exposure': currency if currency in EXPOSURES else 'other',
                 'liquidity': 'cash', 'icon': 'cash'}
-    equity_code = historical_equity(source, symbol)
-    fallback = historical_market(source)
-    if equity_code or (category in ('stock', 'etf') and currency == 'USD' and market in ('', 'us_stock')):
-        ticker = symbol[3:] if equity_code else symbol
+    if category in ('stock', 'etf') and currency == 'USD' and market in ('', 'us_stock'):
+        ticker = symbol
         if re.fullmatch(r'[A-Z][A-Z0-9.\-]{0,14}', ticker):
             return {**meta, 'id': 'us:' + ticker, 'symbol': ticker, 'market': 'us_stock',
-                    'category': 'stock' if equity_code else category, 'quote_currency': 'USD',
+                    'category': category, 'quote_currency': 'USD',
                     'exposure': 'USD', 'icon': ticker.lower(), 'display_name': STOCK_NAMES.get(ticker, holding['name']),
-                    'note': '旧版来源股票代码映射。' if equity_code else ''}
-    if (fallback == 'cn_fund' or category.endswith('_fund') or market == 'cn_fund') and market in ('', 'cn_fund') and re.fullmatch(r'\d{6}', symbol):
+                    'note': ''}
+    if (category.endswith('_fund') or market == 'cn_fund') and market in ('', 'cn_fund') and re.fullmatch(r'\d{6}', symbol):
         issuer, exposure, inferred, proxy = FUNDS.get(symbol, ('', 'unknown', category, None))
         if category_override is not None:
             inferred = category_override
@@ -77,9 +74,7 @@ def _identify(source, holding, category_override=None):
                 'category': inferred, 'exposure': exposure, 'issuer': issuer, 'proxy': proxy,
                 'liquidity': 'cash_equivalent' if inferred == 'money_fund' else 'investment',
                 'icon': 'money-fund' if inferred == 'money_fund' else 'gold-fund' if exposure == 'gold' else 'fund'}
-    if category in ('crypto', 'stablecoin') or fallback == 'crypto':
-        if historical_receipt(source, symbol):
-            return {**meta, 'icon': 'receipt', 'category': 'other', 'note': '特殊记账代码尚未独立估值，避免与对应持仓重复计算。'}
+    if category in ('crypto', 'stablecoin'):
         if re.fullmatch(r'[A-Z0-9]{1,20}', symbol):
             stable = symbol in STABLES or category == 'stablecoin'
             return {**meta, 'id': 'crypto:' + symbol, 'market': 'crypto', 'quote_currency': 'USD',

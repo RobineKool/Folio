@@ -1,4 +1,4 @@
-import {historicalNames} from '../legacySources.ts';
+import {sourceNames} from '../sourceNames.ts';
 // View-model helpers: the same data rules as the classic interface (portfolioGrouping, ProfitDisplay,
 // HoldingsSection), shaped for the new screens.
 import {allocationGroups, categories, groupBucket, holdingLocation, holdingTotal, platform, risks, selectAllocation, valued, type GroupMode, type HoldingBranch} from '../portfolioGrouping';
@@ -12,7 +12,7 @@ export {categories, risks, platform, groupBucket, selectAllocation, holdingLocat
 export type {GroupMode, HoldingBranch};
 
 /** Source keys to display names; custom platforms are added from the dashboard. */
-export const SOURCE_NAMES = {...historicalNames};
+export const SOURCE_NAMES = {...sourceNames};
 
 export const RISK: Record<string, {en: string; label: string; color: string}> = {
   low: {en: 'LOW', label: '低风险', color: '#6de2c8'},

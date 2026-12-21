@@ -12,12 +12,8 @@ import wasmtime
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
 
-from backend.adapters.bybit_accounts import policy,example,synthetic_responses
+from tests.reference.bybit import policy,synthetic_responses
 from backend.adapters.package import build_package,canonical,read_json,digest,AdapterError
-from backend.adapters.registry import permission_hash
-from backend.adapters.service import AdapterService
-from backend.adapters.metadata import LegacyAdapterMetadata
-from backend.adapters.schema import ConnectionBody as LegacyBody
 from backend.connector_v3 import runtime
 from backend.connector_v3.http import acquire
 from backend.connector_v3.schema import Step
@@ -80,11 +76,8 @@ def api(monkeypatch):
 @pytest.fixture
 def installed(tmp_path,monkeypatch,fast_wasm):
     key=Ed25519PrivateKey.generate();publisher=digest(key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw))
-    monkeypatch.setattr('backend.connector_v3.package.official_key',lambda:publisher)
-    monkeypatch.setattr('backend.adapters.registry.official_key',lambda:publisher)
-    monkeypatch.setattr('backend.adapters.archive_registry.official_key',lambda:publisher)
-    monkeypatch.setattr('backend.adapters.registry.BUNDLED',tmp_path/'empty-bundles')
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED',tmp_path/'empty-bundles')
+    monkeypatch.setattr('backend.adapters.trust.policy',lambda:{'publisher':publisher})
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED',tmp_path/'empty-bundles')
     vault=Vault(tmp_path/'vault',test_key=b'A'*32);service=ConnectorService(vault,enabled=True)
     files=load_files(ROOT);raw=build_package(files,key)
     yield service,key,files,raw
@@ -92,7 +85,7 @@ def installed(tmp_path,monkeypatch,fast_wasm):
 
 
 def install(service,raw):
-    p=service.inspect(raw);service.install(p['preview_id'],p['digest'],p['permission_hash'],migrate_legacy=bool(p.get('migration')))
+    p=service.inspect(raw);service.install(p['preview_id'],p['digest'],p['permission_hash'])
 
 
 def configure(service,selected,account=None,existing=None):
@@ -281,80 +274,6 @@ def test_unsafe_or_ambiguous_source_does_not_replace_existing_holdings(installed
     assert service.vault.all('snapshot')==before
 
 
-def signed_policy(value,key):
-    return canonical({'policy':value,'public_key':base64.b64encode(key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw)).decode(),
-        'signature':base64.b64encode(key.sign(canonical(value))).decode()})
-
-
-def legacy(installed,api):
-    # Preparing ordinary retained records uses the old host's supported
-    # library context; the actual migration below uses the current host.
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr('backend.adapters.schema.APP_VERSION','0.4.0')
-        return _legacy(installed,api)
-
-
-def _legacy(installed,api):
-    service,key,_,raw=installed;old=AdapterService(service.vault)
-    files=example(IDENT,policy_document=signed_policy(policy(),key))
-    p=old.registry.inspect(build_package(files,key));old.registry.install(p['preview_id'],p['digest'],permission_hash(p['manifest']))
-    account=old.create_account(IDENT,'保留账户')['id'];a=service.vault.get('account',account)
-    a['partitions']+=['custom_fund','custom_earn'];service.vault.put('account',account,a)
-    c=old.configure(LegacyBody(adapter_id=IDENT,account_id=account,kind='api',
-        partition_id='custom_fund',partition_map={'fund':'custom_fund','earn_flexible':'custom_earn'}))['id']
-    service.vault.put('secret','adapter:'+c,{'api_key':'SYNTHETIC-KEY','api_secret':'SYNTHETIC-SECRET'})
-    old.commit(old.preview_api(c)['preview_id'],approve_quotes=True)
-    connection=service.vault.get('adapter_connection',c);connection['schedule']=Schedule(mode='daily',times=['12:15']).model_dump()
-    service.vault.put('adapter_connection',c,connection)
-    return old,account,c
-
-
-@pytest.mark.parametrize('host_version',['0.4.0','0.5.0'])
-def test_migration_preserves_history_custom_partitions_credentials_and_cost_ids(installed,api,monkeypatch,host_version):
-    service,_,_,raw=installed;old,account,c=legacy(installed,api);v=service.vault
-    monkeypatch.setattr('backend.adapters.schema.APP_VERSION',host_version)
-    before=copy.deepcopy(v.all('snapshot'));row=holding_id(before[0],before[0]['holdings'][0])
-    v.put('override',row,{'cost':'123','cost_source':'manual'})
-    install(service,raw)
-    assert v.all('snapshot')==before and v.get('override',row)['cost']=='123'
-    connection=service.connection(c)
-    assert connection['partition_map']=={'fund':'custom_fund','earn_flexible':'custom_earn'}
-    assert connection['schedule']['mode']=='off' and connection['pending_schedule']['times']==['12:15']
-    assert not connection['grant'] and not connection['verified']
-    assert not v.get('adapter_connection',c) and not v.get('secret','adapter:'+c)
-    with pytest.raises(AdapterError,match='迁移'):old.registry.load(IDENT)
-    configure(service,connection['scopes'],account,c)
-    preview=service.preview(c);assert {s['partition_id'] for s in preview['snapshots']}=={'custom_fund','custom_earn'}
-    service.commit(preview['preview_id'])
-    assert len(v.all('account'))==1
-    assert row in {holding_id(s,h) for s in latest_snapshots(v) for h in s['holdings']}
-    assert v.get('override',row)['cost']=='123'
-    api[0]['identity']['result']['userID']=987654;api[0]['fund']['result']['memberId']='987654'
-    with pytest.raises(ConnectorError,match='IDENTITY'):service.preview(c)
-
-
-@pytest.mark.parametrize('host_version',['0.4.0','0.5.0'])
-@pytest.mark.parametrize('failure',['busy','changed','checkpoint','write'])
-def test_migration_failure_rolls_back_and_preserves_legacy_archive(installed,api,monkeypatch,failure,host_version):
-    service,_,_,raw=installed;old,_,c=legacy(installed,api);v=service.vault;p=service.inspect(raw)
-    monkeypatch.setattr('backend.adapters.schema.APP_VERSION',host_version)
-    if failure=='busy':service.legacy_busy=lambda _:True
-    elif failure=='changed':v.put('secret','adapter:'+c,{'api_key':'CHANGED','api_secret':'CHANGED'})
-    elif failure=='checkpoint':monkeypatch.setattr(v,'migration_backup',lambda *a:(_ for _ in ()).throw(RuntimeError('synthetic')))
-    else:
-        original=v.put
-        def put(kind,key,value):
-            if kind=='connector_blob':raise RuntimeError('synthetic')
-            original(kind,key,value)
-        monkeypatch.setattr(v,'put',put)
-    before={kind:copy.deepcopy(v.all(kind)) for kind in ('adapter','snapshot','account','secret','adapter_connection')}
-    with pytest.raises((ConnectorError,RuntimeError)):
-        service.install(p['preview_id'],p['digest'],p['permission_hash'],migrate_legacy=True)
-    assert all(v.all(kind)==rows for kind,rows in before.items())
-    assert not v.all('connector_connection')
-    assert LegacyAdapterMetadata(v).export(IDENT)['digest']==v.get('adapter',IDENT)['active']
-
-
 def test_absence_checks_keep_position_symbols_out_of_guest_and_block_nonzero(installed, api, monkeypatch):
     from backend.connector_v3 import runtime
     service,_,_,raw = installed
@@ -378,34 +297,3 @@ def test_absence_checks_keep_position_symbols_out_of_guest_and_block_nonzero(ins
     with pytest.raises(ConnectorError, match='EVIDENCE'):
         service.preview(connection)
     assert service.vault.all('current') == previous
-
-
-def test_migration_extends_catalog_without_inheriting_new_authorization(installed,api):
-    from types import SimpleNamespace
-    from backend.connector_v3.package import inspect_package
-    from backend.connector_v3.migration import prepare
-
-    service,_,_,raw=installed
-    _,account,key=legacy(installed,api)
-    old=service.vault.get('adapter_connection',key)
-    package=inspect_package(raw)
-    manifest,files=package.contents()
-    manifest=manifest.model_copy(deep=True)
-    # Exercise the conversion in isolation. No archive is modified or re-signed.
-    fixture=SimpleNamespace(publisher=package.publisher,contents=lambda:(manifest,files))
-    manifest.scopes['future']=manifest.scopes['fund'].model_copy(deep=True)
-    manifest.methods['api'].scopes.append('future')
-    plan=prepare(service.vault,fixture)
-    assert plan['profile']==(IDENT,2,1)
-    assert plan['state']['inherit_credentials']
-    task,=plan['drafts']
-    assert task['account_id']==account and not task.get('grant')
-    assert set(task['scopes'])=={'fund','earn_flexible'}
-    manifest.methods['api'].operations.append('future_read')
-    manifest.operations['future_read']=next(iter(manifest.operations.values()))
-    assert not prepare(service.vault,fixture)['state']['inherit_credentials']
-    manifest.scopes['fund'].identity_partition='unified'
-    with pytest.raises(ConnectorError,match='MIGRATION'):
-        prepare(service.vault,fixture)
-    assert service.vault.get('adapter_connection',key)==old
-    assert not service.vault.get('connector_connection',key)

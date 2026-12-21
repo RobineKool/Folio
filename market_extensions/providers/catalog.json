@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "defaults": {
+    "cn_fund": "eastmoney",
+    "us_stock": "yahoo",
+    "crypto": "cross",
+    "fx": "ecb"
+  },
+  "providers": {
+    "eastmoney": "f96ecc59d7fdf8a4929e3008d7e772ccb9c05c57d67abd84c7fd9af5f0a0e03e",
+    "yahoo": "a480cdcdf063798356a0a3fdec77d792f0074551413888e80ecd78e411b93339",
+    "cross": "33f889bb17decdc94a1fe53fa4b20c998230fc85adece07e8d98ea6729472197",
+    "coinbase": "097c9a1cc22eddf1ff774c88ac9390995403ca4b0c4951a136b8e2e10a738bb5",
+    "ecb": "1e61ad195ce08069ef7ddee855388d652bb972d1444f65d3a222f712b075f37c"
+  }
+}

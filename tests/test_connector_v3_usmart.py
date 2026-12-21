@@ -20,8 +20,8 @@ from backend.connector_v3.package import inspect_package,permission_digest
 from backend.connector_v3.runtime import RunContext,run
 from backend.connector_v3.schema import Step
 from backend.connector_v3.tooling import load_files,test_package as replay_package
-from backend.adapters.legacy_desktop_data import GROUPS,OTHER_GROUPS,HEADERS,parse_capture
-from tests.test_usmart_desktop import capture,cash_capture
+from tests.reference.desktop import GROUPS,OTHER_GROUPS,HEADERS,parse_capture
+from tests.reference.data import capture,cash_capture
 
 ROOT=Path(__file__).resolve().parents[1]/'backend/connector_v3/packages/usmart'
 
@@ -105,11 +105,10 @@ def package(monkeypatch,tmp_path):
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
     from hashlib import sha256
     public = sha256(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).hexdigest()
-    monkeypatch.setattr('backend.connector_v3.package.official_key',lambda:public)
+    monkeypatch.setattr('backend.adapters.trust.policy',lambda:{'publisher':public})
     # This publisher is local to the fixture; do not inspect production bundles
     # against its temporary key. Actual release resources have their own suite.
-    monkeypatch.setattr('backend.adapters.registry.BUNDLED',tmp_path/'no-production-bundles')
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED',tmp_path/'no-production-bundles')
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED',tmp_path/'no-production-bundles')
     return inspect_package(build_package(load_files(ROOT),key))
 
 

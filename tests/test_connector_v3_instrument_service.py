@@ -60,7 +60,7 @@ def test_signed_guest_normalization_and_metadata_are_independently_proven(tmp_pa
         return httpx.Response(200,content=canonical(body))
     mock_http(monkeypatch,remote)
     monkeypatch.setattr(isolate,'execute',lambda kind,payload,**limits:acquire(**payload))
-    vault=Vault(tmp_path,test_key=b'I'*32);vault.put('settings','binance_network',{'mode':'direct'})
+    vault=Vault(tmp_path,test_key=b'I'*32);vault.put('settings','api_network',{'mode':'direct'})
     service=ConnectorService(vault,enabled=True)
     try:
         package=service.inspect(archive);service.install(package['preview_id'],package['digest'],package['permission_hash'])

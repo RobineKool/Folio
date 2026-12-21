@@ -24,11 +24,11 @@ from backend.connector_v3.paged_evidence import CAPABILITY,PagedPortfolioProof,r
 from backend.connector_v3.runtime import RunOutput
 from backend.connector_v3.schema import Manifest
 from backend.connector_v3.service import ConnectionBody,ConnectorService
-from backend.licaitong import parse_pages
+from tests.reference.certificate import parse_pages
 from backend.vault import Vault
 from tests.test_connector_v3 import scripted
 from tests.test_connector_v3_usmart_statement import pdf
-from tests.test_licaitong import certificate_pages
+from tests.reference.data import certificate_pages
 
 ROOT=Path(__file__).parents[1]/'backend/connector_v3'
 
@@ -225,7 +225,7 @@ def test_guest_cannot_replace_verified_identity_time_amount_or_unknown_unit_pric
 def test_mail_attachment_reuses_the_same_pdf_proof_and_cannot_skip_another_attachment(proof,tmp_path,monkeypatch):
     vault=Vault(tmp_path,test_key=b'M'*32);m=manifest(proof);pages=certificate_pages()
     data=certificate_pdf(pages,'synthetic-password')
-    vault.put('config','usmart_mail',{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
+    vault.put('config','mail_connection',{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
     vault.put('secret','mail',{'auth_code':'SYNTHETIC-MAIL-AUTH'})
     original=mailbox.execute
     def transport(kind,payload,**limits):

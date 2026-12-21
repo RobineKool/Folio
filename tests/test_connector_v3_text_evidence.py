@@ -11,8 +11,8 @@ from backend.adapters.package import read_json
 from backend.connector_v3.text_evidence import reconstruct,TextPortfolioProof
 from backend.connector_v3.evidence import statement
 from backend.connector_v3.errors import ConnectorError
-from backend.usmart import parse_text
-from tests.test_finance import statement_text
+from tests.reference.statement import parse_text
+from tests.reference.data import statement_text
 
 PROOF=Path(__file__).parents[1]/'backend/connector_v3/packages/usmart/statement-proof.json'
 

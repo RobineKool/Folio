@@ -1,3 +1,5 @@
+import {setPlatformNames as registerPlatforms} from '../src/portfolioGrouping.ts';
+registerPlatforms([{"id": "usmart", "name": "盈立 SG"}, {"id": "binance_spot", "name": "币安"}]);
 import {after,before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
@@ -27,6 +29,7 @@ test('drag selections omit receipts and rounding, deduplicate IDs and preserve r
 let server,HoldingsSection,CleanupChoices;
 before(async()=>{
  server=await createServer({server:{middlewareMode:true,watch:null,hmr:false,ws:false},optimizeDeps:{noDiscovery:true,entries:[]},appType:'custom'});
+ (await server.ssrLoadModule('/src/portfolioGrouping.ts')).setPlatformNames([{id:'usmart', name:'盈立 SG'}]);
  ({HoldingsSection}=await server.ssrLoadModule('/src/HoldingsSection.tsx'));
  ({CleanupChoices}=await server.ssrLoadModule('/src/AssetCleanup.tsx'));
 });

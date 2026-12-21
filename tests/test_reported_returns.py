@@ -2,11 +2,12 @@ from copy import deepcopy
 from decimal import Decimal
 
 from backend.asset_visibility import VisibilityChange, change_visibility
-from backend.licaitong_web import parse_page, snapshot
+from tests.reference.web import parse_page, snapshot
 from backend.models import Holding, Snapshot
 from backend.portfolio import dashboard, save_snapshot
 from backend.reported_returns import summarize_reported_returns, connector_provenance
-from tests.test_licaitong_web import page, vault
+from tests.reference.data import page
+from tests.test_profit_overrides import vault
 
 
 def test_platform_totals_use_current_holdings_and_keep_cost_pnl_independent(vault):
@@ -26,7 +27,7 @@ def test_platform_totals_use_current_holdings_and_keep_cost_pnl_independent(vaul
     assert state['cost_pnl']['unrealized'] == '50'
     assert state['pnl']['unrealized'] == '127.76'  # Each holding once; no page-header +20.
     assert Decimal(state['gross']) == Decimal('1384.56')
-    assert all(h['cost'] is None for h in state['holdings'] if h['source'] == 'licaitong')
+    assert all(h['cost'] is None for h in state['holdings'] if h['source'] == 'custom.dev.example.web')
     # Totals stay in CNY even without USD FX and are independent of cost coverage.
     assert dashboard(vault, 'USD')['reported_returns'] == state['reported_returns']
 
@@ -38,7 +39,7 @@ def test_removed_holdings_are_not_in_reported_totals(vault):
         {'id': row['id'], 'snapshot_id': row['snapshot_id']}]))
     groups = dashboard(vault, 'CNY')['reported_returns']
     assert len(groups) == 1 and groups[0]['cumulative_label'] == '累计收益(元)'
-    change_visibility(vault, VisibilityChange(action='remove', platforms=['licaitong']))
+    change_visibility(vault, VisibilityChange(action='remove', platforms=['dev.example.web']))
     assert dashboard(vault, 'CNY')['reported_returns'] == []
 
 

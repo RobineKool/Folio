@@ -15,11 +15,7 @@ D = Decimal
 def _carry_predecessor(vault,current,row,snapshots):
     from .connector_v3.coverage import managed
     from .connector_v3.cost_carry import POLICY,same_identity
-    if not managed(current):
-        from .legacy_portfolio import historical_market
-        if historical_market(current['source'])!='cn_fund':return None
-        return next((s for s in snapshots if s['source']==current['source'] and s['account']==current['account']
-            and datetime.fromisoformat(s['as_of'])<datetime.fromisoformat(current['as_of'])),None)
+    if not managed(current):return None
     if current.get('summary',{}).get('cost_carry')!=POLICY:return None
     # Find coverage from the raw snapshot: filtered current views can have
     # different indices. Name/currency/label comparisons are not account IDs.
@@ -55,14 +51,6 @@ class CarryBody(BaseModel):
     previous_snapshot_id: str
     cost: Decimal = Field(ge=0, allow_inf_nan=False)
     confirmed_no_activity: Literal[True]
-
-
-class BinanceConfirm(BaseModel):
-    report_id: str
-    asset: str = Field(pattern=r'^[A-Z0-9]{1,30}$')
-    mode: Literal['history', 'manual']
-    cost: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False, max_digits=35)
-    confirmed: Literal[True]
 
 
 def carry_candidates(vault, current_rows):
@@ -118,8 +106,7 @@ def status(vault):
                 continue
             if manifest['name'] not in providers[feature]:
                 providers[feature].append(manifest['name'])
-    from .legacy_portfolio import archived_costs
-    return {'carry': carry_candidates(vault, rows), 'providers': providers, **archived_costs(vault),
+    return {'carry': carry_candidates(vault, rows), 'providers': providers,
         'statement_known': sum(h['cost_source'] == 'statement_trades' for h in rows)}
 
 
@@ -133,7 +120,3 @@ def confirm_carry(vault, body):
         value = {**previous, 'snapshot_id': body.snapshot_id, 'cost': str(body.cost), 'cost_source': 'confirmed_carry', 'cost_note': '已人工确认两份证明之间无申赎、分红再投资或其他成本变动，沿用上期成本。'}
         vault.put('override_history', uuid.uuid4().hex, {'holding': body.holding_id, 'previous': previous, 'next': value, 'at': now()})
         vault.put('override', body.holding_id, value)
-
-
-def confirm_binance(vault, body):
-    raise CostConflict('旧版成本确认已停用。请使用适配包的合并成本连接重新核对；历史及已保存成本仍保留。')

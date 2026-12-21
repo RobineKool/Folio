@@ -7,13 +7,11 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 import pytest
 
-from backend.adapters.history import archive
 from backend.adapters.package import digest, read_signed_archive
 from backend.adapters.schema import APP_VERSION
 from backend.app import create_app
 from backend.vault import Vault
 from backend.connector_v3.package import inspect_package
-from tests.fixtures.legacy_archives import legacy_package, retain_legacy_archive
 
 
 ROOT = Path(__file__).parents[1]
@@ -69,7 +67,7 @@ def test_actual_bundled_packages_install_only_after_review_and_remain_empty(tmp_
                 response = client.post('/api/adapters/official/' + ident, json={})
                 assert response.status_code == 200, response.text
                 preview = response.json()
-                assert preview['protocol_version'] == 3 and not preview['migration']
+                assert preview['protocol_version'] == 3 and 'migration' not in preview
                 assert preview['digest'] == item['sha256'] and preview['manifest']['version'] == item['version']
                 assert not vault.get('connector_package', ident)
                 response = client.post('/api/adapters/install', json={'preview_id': preview['preview_id'],
@@ -81,27 +79,5 @@ def test_actual_bundled_packages_install_only_after_review_and_remain_empty(tmp_
             assert set(client.get('/api/dashboard').json()['installed_adapters']) == set(expected)
             assert not vault.all('snapshot') and not vault.all('current') and not vault.all('secret')
             assert not vault.all('account') and not vault.all('connector_connection')
-    finally:
-        vault.db.close()
-
-
-@pytest.mark.parametrize('ident', ['org.folio.usmart', 'org.folio.licaitong', 'org.folio.binance'])
-def test_actual_new_bundle_does_not_silently_migrate_a_retained_old_record(tmp_path, ident):
-    vault = Vault(tmp_path, test_key=b'H' * 32)
-    original = legacy_package(ident)
-    retain_legacy_archive(vault, original)
-    before = vault.get('adapter', ident)
-    try:
-        with TestClient(create_app(vault, run_scheduler=False)) as client:
-            client.headers['X-Folio-Token'] = client.get('/api/bootstrap').json()['token']
-            catalog = client.get('/api/adapters').json()
-            old = next(item for item in catalog['installed'] if item['id'] == ident)
-            assert old['execution_retired'] and old['bundled_upgrade']
-            current = next(item for item in catalog['bundled'] if item['id'] == ident)
-            assert current['manifest']['protocol_version'] == 3 and not current.get('execution_retired')
-            assert client.get('/api/adapters/' + ident + '/export').content == original
-            assert archive(original)['digest'] == before['active']
-            assert vault.get('adapter', ident) == before and not vault.all('connector_package')
-            assert not vault.all('connector_connection') and not vault.all('secret')
     finally:
         vault.db.close()

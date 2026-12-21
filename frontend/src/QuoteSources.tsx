@@ -1,8 +1,8 @@
 type Choice = {id: string, name: string};
-type Settings = {sources?: Record<string, string>, allow_yahoo: boolean, include_source_quotes?: boolean};
+type Settings = {sources?: Record<string, string>, include_source_quotes?: boolean};
 type Catalog = {sources?: Record<string, Choice[]>, selected?: Record<string, string>};
 
-const labels: Record<string, string> = {us_stock:'美股行情', cn_fund:'基金净值', crypto:'加密资产行情'};
+const labels: Record<string, string> = {us_stock:'美股行情', cn_fund:'基金净值', crypto:'加密资产行情', fx:'参考汇率'};
 
 export function QuoteSources<T extends Settings>({status, config, onChange, classic = false}: {
   status: Catalog, config: T, onChange: (next: T) => void, classic?: boolean

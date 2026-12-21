@@ -5,7 +5,7 @@ import type {AdapterApi} from './adapterAccounts';
 import './assetCleanup.css';
 
 export function emptyAccountCandidates(accounts:any[],connections:any[]){
- return accounts.filter(a=>!a.has_imports&&!Object.keys(a).some(k=>k.startsWith('connector_migration')||k==='connector_account_alias')&&!connections.some(c=>c.account_id===a.id&&c.running));
+ return accounts.filter(a=>!a.has_imports&&!connections.some(c=>c.account_id===a.id&&c.running));
 }
 export function useEmptyAccountRemoval(accounts:any[],connections:any[],api:AdapterApi|undefined,onChange:()=>void|Promise<void>){
  const [target,setTarget]=useState<any>(null),[plan,setPlan]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');

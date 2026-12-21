@@ -14,6 +14,7 @@
 !/start.ps1
 !/启动持仓簿.cmd
 !/backend/
+!/market_extensions/
 !/frontend/
 !/tests/
 !/packaging/
@@ -34,6 +35,7 @@
 !/docs/development/
 /docs/development/*
 !/docs/development/connectors-v3.md
+!/docs/development/market-extensions.md
 
 !/docs/maintenance/
 /docs/maintenance/*

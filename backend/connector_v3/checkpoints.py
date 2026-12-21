@@ -77,4 +77,4 @@ def session(package,manifest,connection,account):
     return {'connection':connection,'package_digest':package.digest,
         'generation':digest(canonical([package.digest,package.publisher,permission_digest(manifest),
             connection['revision'],connection['account_id'],connection['method'],connection['scopes'],
-            connection['config'],account.get('connector_identities',{}),account.get('fingerprint')]))}
+            connection['config'],account.get('connector_identities',{})]))}

@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 class SyntheticTransport:
     def __init__(self):
-        from backend.adapters.bybit_accounts import policy, synthetic_responses
+        from tests.reference.bybit import policy, synthetic_responses
         from backend.connector_v3.packages.binance import generate
         self.bybit = synthetic_responses()
         self.bybit_operations = policy()['operations']
@@ -103,7 +103,7 @@ def main():
     from tests.test_connector_v3_usmart_statement import pdf
     from tests.test_finance import statement_text
     from tests.test_connector_v3_paged_evidence import certificate_pdf
-    from tests.test_licaitong import certificate_pages
+    from tests.reference.data import certificate_pages
     import uvicorn
 
     (folder / 'synthetic-usmart.pdf').write_bytes(pdf(statement_text()))

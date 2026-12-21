@@ -1,7 +1,7 @@
 """Read-only market observations, independent of account/position snapshots.
 
 Public responses are parsed as data (never executed). All URLs are fixed provider
-endpoints; no portfolio quantities, account names, or credentials go to Yahoo/EM.
+endpoints. Providers never receive portfolio quantities, account names or credentials.
 """
 import json
 import re
@@ -11,7 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone, date
 from decimal import Decimal
 from typing import Literal
-import xml.etree.ElementTree as ET
 
 import httpx
 from pydantic import BaseModel, Field, model_validator
@@ -20,8 +19,7 @@ from .models import Schedule, now
 from .network import api_settings, resolve_proxy
 from .risk import measure_risk
 from .scheduler import next_run
-from .quote_sources import (SOURCES, DEFAULTS, PublicIO, catalog, MarketError, positive, quote,
-                            parse_fund, parse_yahoo, parse_crypto_history, stamp)
+from .quote_sources import SOURCES, DEFAULTS, PublicIO, catalog, MarketError, positive, quote
 
 D = Decimal
 UTC = timezone.utc
@@ -35,7 +33,6 @@ class MarketSettings(BaseModel):
     schedule: QuoteSchedule = Field(default_factory=lambda: QuoteSchedule(mode='interval'))
     include_estimates: bool = True
     include_source_quotes: bool = True
-    allow_yahoo: bool = True  # Legacy opt-out includes benchmark queries.
     sources: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode='after')
@@ -43,13 +40,11 @@ class MarketSettings(BaseModel):
         for market, key in self.sources.items():
             if market not in DEFAULTS or (key != 'off' and (key not in SOURCES or SOURCES[key].market != market)):
                 raise ValueError('请选择已注册且支持该类资产的行情源。')
-        if 'us_stock' in self.sources:
-            self.allow_yahoo = self.sources['us_stock'] == 'yahoo'
         return self
 
     def selected(self, market):
-        key = self.sources.get(market, DEFAULTS[market])
-        return 'off' if market not in self.sources and key == 'yahoo' and not self.allow_yahoo else key
+        return self.sources.get(market, DEFAULTS[market])
+
     low_volatility: float = Field(default=10, ge=1, le=50, allow_inf_nan=False)
     high_volatility: float = Field(default=25, ge=2, le=200, allow_inf_nan=False)
 
@@ -58,6 +53,13 @@ class MarketSettings(BaseModel):
         if self.high_volatility <= self.low_volatility + 4:
             raise ValueError('高波动阈值须比低波动阈值至少高 4 个百分点。')
         return self
+
+
+def stored_settings(value):
+    # A missing extension cannot silently opt the user into a different endpoint.
+    selected = {market: key if key in SOURCES and SOURCES[key].market == market else 'off'
+                for market,key in value.get('sources',{}).items() if market in DEFAULTS}
+    return MarketSettings.model_validate({**value, 'sources':selected})
 
 
 def proxy_quote(fund, reference, fx_rows, symbol):
@@ -88,7 +90,7 @@ def proxy_quote(fund, reference, fx_rows, symbol):
     if not D('.5') < ratio < D('1.5'):
         raise MarketError('参考涨跌幅异常，暂停估算。')
     return quote(positive(official['price']) * ratio, 'CNY', reference['quote']['as_of'],
-                 f'{symbol} 复权回报 × ECB USD/CNY', 'estimate',
+                 f'{symbol} 复权回报 × USD/CNY', 'estimate',
                  anchor_date=anchor, anchor_price=official['price'], benchmark=symbol, fx_date=fx_day,
                  note='100% 参考 ETF 敞口的粗略模型；未复刻基金仓位、费用与跟踪误差。使用每日参考汇率。')
 
@@ -139,10 +141,11 @@ class Providers:
         key = self.settings.selected(market)
         if key == 'off':
             raise MarketError('已关闭这类资产的公开行情。')
-        if market == 'crypto' and not re.fullmatch('[A-Z0-9]{1,20}', symbol):
+        patterns = {'crypto': r'[A-Z0-9]{1,20}', 'cn_fund':r'[0-9]{6}', 'us_stock':r'[A-Z0-9.^=-]{1,24}', 'fx':r'daily|history'}
+        if not re.fullmatch(patterns[market],symbol) or symbol in ('.','..'):
             raise MarketError('行情代码无效。')
         def cache(name, seconds, read):
-            return self.cached('source:' + key + ':' + name, seconds, read)
+            return self.cached('source:' + key + ':' + SOURCES[key].revision + ':' + name, seconds, read)
         return SOURCES[key], PublicIO(self.get, cache)
 
     def _read(self, market, symbol):
@@ -158,35 +161,26 @@ class Providers:
         return self._read('cn_fund', symbol)
 
     def benchmark(self, symbol):
-        return self._read('us_stock', symbol)
+        # A quote and its optional history must come from the same observation.
+        _, io = self._reader('us_stock', symbol)
+        return io.cached('benchmark:' + symbol, 0, lambda: self._read('us_stock', symbol))
 
-    def yahoo(self, symbol):
-        return self.benchmark(symbol)
+    def rates(self, mode):
+        source, io = self._reader('fx', mode)
+        rates = io.cached(mode, 6*3600 if mode=='history' else 0, lambda: source.read(io, mode))
+        latest = max(rates)
+        if not all(c in rates[latest] for c in ('USD', 'CNY', 'HKD', 'SGD')):
+            raise MarketError('参考汇率不完整。')
+        with self.vault.transaction():
+            previous = self.vault.get('settings', 'fx', {})
+            if latest >= (previous.get('as_of') or ''):
+                self.vault.put('settings','fx',{'rates':rates[latest], 'as_of':latest,
+                    'fetched_at':now(), 'source':source.label})
+        return rates
 
     def fx_history(self):
-        def fetch():
-            xml = self.get('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml', as_text=True)
-            if '<!DOCTYPE' in xml.upper():
-                raise MarketError('汇率格式无效。')
-            root = ET.fromstring(xml)
-            data, all_rates = {}, {}
-            for row in root.iter():
-                day = row.attrib.get('time')
-                if day:
-                    values = {n.attrib.get('currency'): n.attrib.get('rate') for n in row}
-                    if values.get('CNY') and values.get('USD'):
-                        if date.fromisoformat(day) > datetime.now(UTC).date():
-                            raise MarketError('汇率日期无效。')
-                        data[day] = str(positive(values['CNY']) / positive(values['USD']))
-                        all_rates[day] = {c: str(positive(rate)) for c, rate in values.items() if c}
-            if not data:
-                raise MarketError('ECB 汇率数据缺失。')
-            latest = max(all_rates)
-            previous = self.vault.get('settings', 'fx', {})
-            if all(c in all_rates[latest] for c in ('USD', 'CNY', 'HKD', 'SGD')) and latest >= (previous.get('as_of') or ''):
-                self.vault.put('settings', 'fx', {'rates': all_rates[latest], 'as_of': latest, 'fetched_at': now(), 'source': 'ECB'})
-            return data
-        return self.cached('ecb:90days', 6 * 3600, fetch)
+        return {day:str(positive(row['CNY']) / positive(row['USD']))
+                for day, row in self.rates('history').items() if 'USD' in row and 'CNY' in row}
 
     def equity(self, symbol):
         return self.benchmark(symbol)['quote']
@@ -211,7 +205,7 @@ def refresh_instrument(vault, providers, meta):
                 return None  # Never turn a fixed NAV into invented money-fund earnings.
             data = providers.fund(meta['symbol'])
             result['quote'] = data['quote']
-            history, basis = data['history'], data['history_basis']
+            history, basis = data.get('history', []), data.get('history_basis', '')
             result.pop('estimate', None)
             if meta.get('proxy') and providers.settings.include_estimates:
                 try:
@@ -221,8 +215,8 @@ def refresh_instrument(vault, providers, meta):
         elif market == 'us_stock':
             result['quote'] = providers.equity(meta['symbol'])
             try:
-                history_data = providers.benchmark(meta['symbol']) if hasattr(providers, 'benchmark') else providers.yahoo(meta['symbol'])
-                history, basis = history_data['closed_history'], history_data['history_basis']
+                history_data = providers.benchmark(meta['symbol'])
+                history, basis = history_data.get('closed_history', []), history_data.get('history_basis', '')
             except (httpx.HTTPError, ValueError, KeyError, TypeError, ArithmeticError):
                 result['history_error'] = '历史行情暂不可用，保留已有风险结果。'
         elif market == 'crypto':
@@ -259,7 +253,7 @@ class MarketEngine:
         self.stop = False
 
     def settings(self):
-        return MarketSettings.model_validate(self.vault.get('settings', 'market', {}))
+        return stored_settings(self.vault.get('settings', 'market', {}))
 
     def status(self):
         settings = self.settings()
@@ -318,7 +312,7 @@ class MarketEngine:
             provider = Providers(self.vault, settings)
             fx_error = False
             try:
-                provider.fx_history()
+                if settings.selected('fx') != 'off':provider.fx_history()
             except Exception:
                 fx_error = True
             with ThreadPoolExecutor(max_workers=3) as pool:

@@ -9,7 +9,7 @@ from backend.connector_v3.service import ConnectorService,ConnectionBody
 from backend.models import Schedule
 from backend.vault import Vault
 from tests.test_connector_v3_usmart import ROOT,SGTree,SyntheticDesktop,capture_with_closed_rows,fast_wasm,package
-from tests.test_usmart_desktop import capture,cash_capture
+from tests.reference.data import capture,cash_capture
 
 
 @pytest.fixture

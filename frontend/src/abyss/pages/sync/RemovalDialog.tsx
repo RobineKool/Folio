@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {disconnectPath} from '../../../adapterAccounts';
 import type {RemovalTarget} from '../../../ImportHistory';
 import {api} from '../../api';
 import {stamp} from '../../format';
@@ -27,7 +28,7 @@ export function RemovalDialog({target, connection, title, onClose, onSaved}: {ta
     if (!plan || busy) return;
     setBusy(true); setError('');
     try {
-      if (connection && !clear) await api((connection.protocol_version === 3 ? '/connectors/connections/' : '/connections/adapters/') + connection.id + '/disconnect', {revision: connectionRevision});
+      if (connection && !clear) await api(disconnectPath(connection), {revision: connectionRevision});
       else await api('/imports/remove', {...target, revision: plan.revision});
       onSaved();
     } catch (e) { setError((e as Error).message); setPlan(null); }

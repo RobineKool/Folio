@@ -1,0 +1,22 @@
+{
+  "id": "coinbase",
+  "market": "crypto",
+  "name": "Coinbase · USD 现货（仅现价）",
+  "codec": "json-price.v1",
+  "url": "https://api.coinbase.com/v2/prices/{symbol}-USD/spot",
+  "currency": "USD",
+  "fields": {
+    "symbol": [
+      "data",
+      "base"
+    ],
+    "currency": [
+      "data",
+      "currency"
+    ],
+    "price": [
+      "data",
+      "amount"
+    ]
+  }
+}

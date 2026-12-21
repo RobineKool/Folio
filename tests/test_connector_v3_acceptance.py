@@ -40,20 +40,19 @@ def test_online_copy_preserves_committed_encrypted_records_and_source(tmp_path):
 def test_pause_keeps_plans_and_credentials_but_removes_execution_authority(tmp_path):
     vault=Vault(tmp_path,test_key=b'A'*32)
     plan=Schedule(mode='daily',times=['09:15','18:20'],timezone='Asia/Singapore',catch_up=False).model_dump()
-    for kind in ('config','adapter_connection','connector_connection'):
+    for kind in ('config','connector_connection'):
         vault.put(kind,'example',{'id':'example','schedule':plan,'verified':True,'grant':{'digest':'test'}})
-    for kind in ('adapter','connector_package'):
-        vault.put(kind,'example',{'id':'example','enabled':True})
+    vault.put('connector_package','example',{'id':'example','enabled':True})
     vault.put('settings','market',{'schedule':{'mode':'interval','minutes':30}})
     vault.put('secret','example',{'token':'SYNTHETIC'})
     acceptance.pause_copied_tasks(vault)
     acceptance.pause_copied_tasks(vault)  # Repeating must not erase saved plans.
-    for kind in ('config','adapter_connection','connector_connection'):
+    for kind in ('config','connector_connection'):
         row=vault.get(kind,'example')
         assert row['schedule']['mode']=='off' and row['pending_schedule']==plan
         if kind!='config':assert not row['verified']
     assert vault.get('connector_connection','example')['grant'] is None
-    assert all(not vault.get(k,'example')['enabled'] for k in ('adapter','connector_package'))
+    assert not vault.get('connector_package','example')['enabled']
     assert vault.get('settings','market')['schedule']['mode']=='off'
     assert vault.get('secret','example')=={'token':'SYNTHETIC'}
     vault.db.close()

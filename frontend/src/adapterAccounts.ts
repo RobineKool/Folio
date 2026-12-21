@@ -1,14 +1,16 @@
 import {syncDataScopes} from './syncData.ts';
 export type AdapterApi=(path:string,body?:unknown,method?:string)=>Promise<any>;
-export {historicalPlatformId as platformForAdapter} from './legacySources.ts';
+export function disconnectPath(connection:{id:string;protocol_version:number}){
+ if(connection.protocol_version!==3)throw new Error('只支持协议 3 的连接。');
+ return '/connectors/connections/'+encodeURIComponent(connection.id)+'/disconnect';
+}
 export function connectionDisplayName(c:any,manifest:any,account:any){
- const v3=c.protocol_version===3;
- const method=v3?manifest?.methods?.[c.method]?.label||c.method:c.kind==='api'?'API':'邮件';
- const ranges=v3?(c.scopes||[]).map((scope:string)=>manifest?.scopes?.[scope]?.label||scope).join('、'):'';
+ const method=manifest?.methods?.[c.method]?.label||c.method;
+ const ranges=(c.scopes||[]).map((scope:string)=>manifest?.scopes?.[scope]?.label||scope).join('、');
  return (account?.name||'账户')+' · '+method+(ranges?' · '+ranges:'');
 }
 export function adapterTasks(connections:any[],catalog:any,accounts:any[],platforms:any[]=[]){
- return connections.filter(c=>c.protocol_version===3&&(c.verified||c.migration_source||c.state?.last_success)&&catalog.installed.some((p:any)=>p.id===c.adapter_id&&p.enabled&&!p.missing&&!p.uninstalled)).map(c=>{
+ return connections.filter(c=>c.protocol_version===3&&(c.verified||c.state?.last_success)&&catalog.installed.some((p:any)=>p.id===c.adapter_id&&p.enabled&&!p.missing&&!p.uninstalled)).map(c=>{
   const platformId=c.adapter_id,account=accounts.find(a=>a.id===c.account_id);
   const adapter=catalog.installed.find((p:any)=>p.id===c.adapter_id);
   return {id:'connector:'+c.id,name:connectionDisplayName(c,adapter.manifest,account),configured:!!c.verified,running:c.running,

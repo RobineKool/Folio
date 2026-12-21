@@ -2,10 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {profitSummary, platformProfitLabel} from '../src/profitSummary.ts';
 
-test('reported profit keeps the independent provider and only falls back to the historical web source',()=>{
+test('reported profit keeps the independent provider and otherwise stays generic',()=>{
  assert.equal(platformProfitLabel({source:'custom.sample-fund',method:'connector',reported_returns:{provider:'演练基金'}}),'演练基金同步');
  assert.equal(platformProfitLabel({source:'custom.sample-fund',method:'connector',reported_returns:{provider:'  演练基金  '}}),'演练基金同步');
- assert.equal(platformProfitLabel({source:'licaitong',method:'web'}),'理财通同步');
+ assert.equal(platformProfitLabel({source:'licaitong',method:'web'}),'来源同步');
  for(const r of [{source:'custom.sample-fund',method:'connector'},{source:'licaitong',method:'manual'},{source:'manual',method:'manual',reported_returns:{provider:' '}}]){
   assert.equal(platformProfitLabel(r),'来源同步');
  }

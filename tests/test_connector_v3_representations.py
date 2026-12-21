@@ -67,7 +67,7 @@ def snapshots(manifest,result):
     return [Snapshot(source='custom.'+manifest.id,platform_id=manifest.id,account_id='account',account='account',
         partition_id=b.scope,connection_id='connection',method='connector',as_of=b.as_of,
         holdings=[Holding(**h.model_dump(exclude={'reported_returns'}),quote_approved=True) for h in b.holdings],
-        adapter={'protocol':3,'digest':'d'*64},summary={'connector_scope':b.scope,'valuation':'quantity',
+        adapter={'protocol':3,'id':manifest.id,'digest':'d'*64},summary={'connector_scope':b.scope,'valuation':'quantity',
             'provider':manifest.name,'identity_kind':'stable','identity_namespace':'account','account_fingerprint':'f'*64,
             **describe(manifest,b,'a'*64)}) for b in result.batches]
 

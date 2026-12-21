@@ -1,6 +1,6 @@
 import bitcoin from './assets/icons/bitcoin.svg?raw';
 import ethereum from './assets/icons/ethereum.svg?raw';
-import binance from './assets/icons/binance.svg?raw';
+import bnb from './assets/icons/bnb.svg?raw';
 import tether from './assets/icons/tether.svg?raw';
 import tesla from './assets/icons/tesla.svg?raw';
 import nvidia from './assets/icons/nvidia.svg?raw';
@@ -13,7 +13,7 @@ import apple from './assets/icons/apple.svg?raw';
 import {stockLogos, stockLogoBackgrounds} from './stockLogos';
 
 
-export const brands:Record<string,[string,string]>={btc:[bitcoin,'#eaa331'],eth:[ethereum,'#6577b2'],bnb:[binance,'#d6a217'],usdt:[tether,'#26997b'],tsla:[tesla,'#d94b53'],nvda:[nvidia,'#71a534'],nflx:[netflix,'#dd3e43'],meta:[meta,'#3185cf'],googl:[google,'#4e83d5'],goog:[google,'#4e83d5'],avgo:[broadcom,'#c63b52'],mcd:[mcdonalds,'#d9a022'],aapl:[apple,'#48524b']};
+export const brands:Record<string,[string,string]>={btc:[bitcoin,'#eaa331'],eth:[ethereum,'#6577b2'],bnb:[bnb,'#d6a217'],usdt:[tether,'#26997b'],tsla:[tesla,'#d94b53'],nvda:[nvidia,'#71a534'],nflx:[netflix,'#dd3e43'],meta:[meta,'#3185cf'],googl:[google,'#4e83d5'],goog:[google,'#4e83d5'],avgo:[broadcom,'#c63b52'],mcd:[mcdonalds,'#d9a022'],aapl:[apple,'#48524b']};
 
 // Reviewed local artwork shared by both interfaces. Never use imported URLs as artwork.
 export const brandPaths = Object.fromEntries(Object.entries(brands).map(([key, [svg]]) =>

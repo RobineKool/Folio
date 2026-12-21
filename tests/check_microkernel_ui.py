@@ -4,6 +4,7 @@ Uses a temporary vault, no installed or bundled platforms at startup, synthetic
 API transport and real headless Chrome. No user settings or accounts are read.
 """
 import csv
+import json
 from contextlib import closing
 import re
 from pathlib import Path
@@ -176,6 +177,46 @@ def check_signed_partitions(service, page, patch):
     print('PASS both account pages distinguish verified, selected and unselected scopes', flush=True)
 
 
+def check_task_choices(service, page):
+    """A signed method needs to be usable on the first setup, even with no retained plan."""
+    release = json.loads((ROOT / 'packaging/connector-release.json').read_bytes())
+    initial = service.vault.all('connector_connection')
+    rows = []
+    for record in release['packages']:
+        ident = record['id']
+        preview = service.inspect((ROOT / record['path']).read_bytes())
+        if not service.vault.get('connector_package', ident):
+            service.install(preview['preview_id'], preview['digest'], preview['permission_hash'])
+        account = service.create_account(ident, '界面测试账户')['id']
+        rows.append((ident, account, preview['manifest']['methods']))
+    page.goto(URL+'/?ui=new#adapters')
+    page.reload()
+    examined = set()
+    for ident, account, methods in rows:
+        card = page.locator(f'.ad-card[data-adapter-id="{ident}"]')
+        card.get_by_role('button', name='配置账户', exact=True).click()
+        wizard = page.locator('.account-wizard')
+        wizard.get_by_label('账户（必填）').select_option(account)
+        forward = wizard.locator('.modal-actions button.primary')
+        forward.click()
+        choices = wizard.get_by_label('同步方式（必填）')
+        expect(choices.locator('option')).to_have_count(len(methods))
+        for method, spec in methods.items():
+            choices.select_option(method)
+            expect(choices).to_have_value(method)
+            expect(choices.locator('option:checked')).to_have_text(spec['label'])
+            forward.click()
+            expect(choices).to_have_count(0)
+            wizard.locator('.wizard-back').click()
+            expect(choices).to_have_value(method)
+            examined.add((ident, method))
+        print('PASS new wizard', ident, list(methods), flush=True)
+        page.keyboard.press('Escape')
+        expect(wizard).to_have_count(0)
+    assert len(examined) == 10
+    assert service.vault.all('connector_connection') == initial
+
+
 def run():
     OUT.mkdir(exist_ok=True)
     with TemporaryDirectory() as temp, MonkeyPatch.context() as patch:
@@ -221,6 +262,7 @@ def run():
                         print('PASS independent signed platform display and browser CSV',flush=True)
                         check_signed_partitions(service,page,patch)
                         print('PASS verified receipt, three partitions, exact quantities, CSV, source chooser and classic',flush=True)
+                        check_task_choices(service, page)
                         for record in vault.all('connector_package'):
                             service.action(record['id'],'uninstall',record['revision'])
                         assert not client.get('/api/dashboard').json()['installed_adapters']

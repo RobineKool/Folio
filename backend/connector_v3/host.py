@@ -30,9 +30,10 @@ class HostBroker:
     def __init__(self,vault,*,data=None,password='',mail=False,config=None,interactive=False,navigation=False,credentials=None,checkpoint_session=None,
             browser_manifest=None,browser_package=None,browser_connection=None,browser_sessions=None,baseline_session=None):
         self.file=MailboxBroker(vault,password,config) if mail else FileBroker(data,password)
-        self.validator=MailboxBroker(vault)
+        self.validator=MailboxBroker(None)  # Only validate operation schemas during inspection.
         self.desktop=DesktopBroker(interactive=interactive,navigation=navigation)
-        self.http=HttpBroker(credentials, api_settings(vault))
+        self.inspection_only = vault is None
+        self.http=HttpBroker(credentials, {} if self.inspection_only else api_settings(vault))
         self.checkpoints=CheckpointBroker(vault,checkpoint_session)
         self.baselines=BaselineBroker(vault,baseline_session)
         self.browser_manifest=browser_manifest
@@ -51,6 +52,7 @@ class HostBroker:
         else:self.validator.validate(operation)
 
     def execute(self,operation,arguments,**limits):
+        if self.inspection_only:raise ConnectorError('AUTHORIZATION')
         self.validate(operation)
         driver=(self.browser if operation.capability.startswith('browser.') else self.baselines if operation.capability=='portfolio.baseline.read' else self.checkpoints if operation.capability.startswith('checkpoint.') else
             self.http if operation.capability=='http.request' else self.desktop if operation.capability in DesktopBroker.capabilities else self.file)

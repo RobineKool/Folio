@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from backend.adapters.history import archive
+from backend.adapters.package import read_signed_archive
+from backend.connector_v3.package import inspect_package
+from backend.connector_v3.errors import ConnectorError
 
 
 ROOT = Path(__file__).parent / 'fixtures'
@@ -28,9 +30,12 @@ def test_original_public_archive_bytes_match_the_frozen_index(name):
 def test_original_archive_signature_and_digest_match_the_financial_baseline(ident):
     baseline = json.loads((ROOT / 'connector_baseline.json').read_text(encoding='utf-8'))
     original = next(item for item in baseline['packages'] if item['id'] == ident)
-    package = archive((ARCHIVES / (ident + '.folio-adapter')).read_bytes())
+    raw = (ARCHIVES / (ident + '.folio-adapter')).read_bytes()
+    package = read_signed_archive(raw)
+    package['manifest'] = json.loads(package['files']['manifest.json'])
+    with pytest.raises(ConnectorError):
+        inspect_package(raw)
     trust = json.loads((ARCHIVES / 'trust.json').read_text(encoding='utf-8'))
     assert package['digest'] == original['sha256'] and package['publisher'] == trust['publisher']
     assert package['manifest']['id'] == ident and package['manifest']['version'] == original['version']
-    assert package['manifest']['protocol_version'] in (1, 2)
-    assert tuple(map(int, package['manifest']['max_app'].split('.'))) < (0, 5, 0)
+    assert package['manifest'].get('protocol_version', 1) in (1, 2)

@@ -17,21 +17,18 @@ RELEASES = json.loads((ROOT / 'packaging/connector-release.json').read_text(enco
 
 
 def test_no_platform_dispatch_or_branded_ui_in_shared_code():
-    # Brand assets and archived record decoders are not active integration points.
     frontend = ROOT / 'frontend/src'
     paths = [p for p in frontend.rglob('*') if p.suffix in ('.ts', '.tsx', '.css')
-             and 'assets' not in p.parts and p.name not in ('legacySources.ts', 'assetBrands.ts')]
-    paths += [ROOT / 'backend' / name for name in (
-        'portfolio.py', 'portfolio_partitions.py', 'instruments.py', 'models.py',
-        'profit.py', 'reported_returns.py', 'market.py', 'app.py', 'mail_connection.py',
-        'network.py', 'row_kinds.py', 'adapters/routes.py', 'adapters/registry.py', 'adapters/archive_registry.py',
-        'backup.py', 'identities.py', 'adapter_cleanup.py', 'connection_removal.py', 'import_management.py')]
-    paths += [p for p in (ROOT / 'backend/connector_v3').glob('*.py')
-              if not p.name.startswith('migration') and p.name != 'history.py']
+             and 'assets' not in p.parts]
+    paths += [p for p in (ROOT / 'backend').rglob('*.py') if not set(p.parts) & {'examples','packages','__pycache__'}]
     brands = {str(p['id']).split('.')[2] for p in RELEASES}
     selector = re.compile('|'.join(map(re.escape, [*brands, '币安', '盈立', '理财通'])), re.I)
     offenders = [str(p.relative_to(ROOT)) for p in paths if selector.search(p.read_text('utf8'))]
     assert offenders == []
+    for path in paths:
+        code = path.read_text('utf8')
+        for obsolete in ('/connections/adapters', '/adapters/policies', '/imports/preview', '.folio-policy'):
+            assert obsolete not in code, path
     assert not [p.name for p in paths if 'ROUNDING' in p.read_text('utf8')
                 and p.name not in {'text_evidence.py', 'models.py', 'row_kinds.py'}]
 
@@ -147,19 +144,6 @@ def test_scope_state_stays_local_to_connection_and_current_grant(tmp_path, relea
     finally:
         service.close()
         vault.db.close()
-
-
-def test_archive_cleanup_never_reinterprets_third_party_names():
-    from backend.identities import platform_for
-    from backend.legacy_removal import release_desktop_partitions, PARTITION
-    from backend.row_kinds import is_adjustment
-    assert platform_for('binance_unrelated')=='binance_unrelated'
-    external={'platform_id':'dev.harbor.example','partitions':[PARTITION]}
-    release_desktop_partitions(external,[])
-    assert external['partitions']==[PARTITION]
-    holding=dict(symbol='ROUNDING.USD',category='other',quantity='1',value='0.01',currency='USD')
-    assert not is_adjustment({'source':'manual','method':'manual',
-        'summary':{'asset_table':{'adjustments':['ROUNDING.USD']}}},holding)
 
 
 def test_cost_conversion_uses_selected_quote_or_an_eligible_cached_rate():

@@ -272,7 +272,7 @@ def test_changed_authority_or_account_cannot_commit_staged_login_or_finances(set
         p=service.vault.get('connector_package',c['adapter_id']);service.action(c['adapter_id'],change,p['revision'])
     elif change=='generation':service.browser_sessions.invalidate(key)
     else:
-        account=service.vault.get('account',c['account_id']);account['connector_identity']='different'
+        account=service.vault.get('account',c['account_id']);account['connector_identities']={'account':'different'}
         service.vault.put('account',c['account_id'],account)
     with pytest.raises(ConnectorError):service.commit(preview['preview_id'],save_browser_session=True)
     assert not service.vault.all('snapshot')

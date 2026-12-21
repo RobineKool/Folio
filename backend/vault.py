@@ -5,7 +5,7 @@ import os
 import sqlite3
 import tempfile
 import threading
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from pathlib import Path
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -91,20 +91,6 @@ def _master_key(directory):
         return key
 
 
-def _valid_backup(path):
-    if not path.is_file() or path.stat().st_size == 0:
-        return False
-    try:
-        with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
-            columns = [(row[1], row[2].upper(), row[5]) for row in db.execute('PRAGMA table_info(records)')]
-            return columns == [('kind', 'TEXT', 1), ('id', 'TEXT', 2), ('payload', 'BLOB', 0)] and (
-                db.execute('PRAGMA quick_check').fetchall() == [('ok',)])
-    except sqlite3.DatabaseError as exc:
-        if getattr(exc, 'sqlite_errorcode', 0) & 255 in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
-            return False
-        raise
-
-
 class Vault:
     def __init__(self, directory: Path, test_key: bytes | None = None):
         directory.mkdir(parents=True, exist_ok=True)
@@ -170,18 +156,3 @@ class Vault:
             finally:
                 self._transactions -= 1
                 self.db.execute('RELEASE ' + name)
-
-    def migration_backup(self, version):
-        target = self.directory / ('before-schema-' + str(version) + '.sqlite3')
-        with self.lock, _file_lock(self.directory):
-            if _valid_backup(target):
-                return
-            if self.db.in_transaction:
-                raise VaultStartupError('迁移缺少有效的迁移前备份。请退出持仓簿并重新启动。')
-            with _temporary_file(self.directory, '.migration-') as temporary:
-                with closing(sqlite3.connect(temporary)) as destination:
-                    self.db.backup(destination)
-                    destination.execute('PRAGMA journal_mode=DELETE')
-                if not _valid_backup(temporary):
-                    raise VaultStartupError('无法验证迁移前备份。请检查数据目录的可用空间和写入权限后重试。')
-                os.replace(temporary, target)

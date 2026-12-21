@@ -11,11 +11,10 @@ export function matchingConnections(links:any[],adapter:string,account:string,me
 }
 
 export function configurationAccounts(accounts:any[],adapter:string){
- return accounts.filter(account=>account.platform_id===adapter&&!account.connector_account_alias&&!account.connector_migration_targets?.length);
+ return accounts.filter(account=>account.platform_id===adapter);
 }
 export function configurationAccount(accounts:any[],selected:string){
- const account=accounts.find(account=>account.id===selected);
- return account?.connector_migration_targets?.length?'':account?.connector_account_alias||selected;
+ return accounts.some(a=>a.id===selected)?selected:'';
 }
 
 export function defaults(fields:Record<string,any>){
@@ -46,18 +45,12 @@ export function credentialFields(manifest:any,method:string):string[]{
 export function defaultScopes(method:any):string[]{
  return method.default_scopes?.length?method.default_scopes:method.scopes;
 }
-// Product rollout: defer creating advanced API reconstruction/cost flows.
-// Use signed method semantics, never a platform ID or translated method label.
-// Existing connections and the underlying protocol remain available unchanged.
-export function deferredApiMethod(method:any):boolean{
- return method.kind==='api'&&!!(method.baseline||method.proof?.activity?.costs);
-}
-export function offeredMethods(manifest:any,retained?:string):Array<[string,any]>{
- return Object.entries(manifest.methods).filter(([id,definition])=>id===retained||!deferredApiMethod(definition));
+export function offeredMethods(manifest:any):Array<[string,any]>{
+ return Object.entries(manifest.methods);
 }
 export function startingMethod(manifest:any,requested?:string):string{
  const available=offeredMethods(manifest);
- return available.some(([id])=>id===requested)?requested!:available[0]?.[0]||Object.keys(manifest.methods)[0];
+ return available.some(([id])=>id===requested)?requested!:available[0][0];
 }
 export function scopeIssue(method:any,scopes:string[]){
  const pooled:string[]=method.proof?.activity?.scopes||[];
@@ -66,7 +59,7 @@ export function scopeIssue(method:any,scopes:string[]){
 export function completionSchedule(connection:any,canSchedule:boolean,restorePlan:boolean,frequency:string){
  canSchedule=canSchedule&&automaticSource(connection.kind);
  // A disabled schedule picker cannot consent to discarding a pending plan.
- // Reauthorization leaves migrated/updated connections in manual mode.
+ // Reauthorization leaves updated connections in manual mode.
  if(!canSchedule&&connection.schedule?.mode==='off')return null;
  if(canSchedule&&restorePlan&&connection.pending_schedule)return connection.pending_schedule;
  return {mode:!canSchedule||frequency==='off'?'off':'interval',minutes:frequency==='off'?30:Number(frequency),

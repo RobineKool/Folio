@@ -74,12 +74,12 @@ test('one unified profit in both layouts keeps currency, rate and edit action',(
  try{
   for(const view of ['cards','table']){
    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>view}});
-   const changes={source:'licaitong',method:'web',quantity:null,currency:'CNY',cost:null,unrealized:'11.26',unrealized_percent:'2.56',reported_returns:reported,pnl_amount:'64.25',pnl_currency:'CNY',pnl_source:'platform',pnl_rate_estimated:true};
+   const changes={source:'custom.dev.funds',method:'connector',quantity:null,currency:'CNY',cost:null,unrealized:'11.26',unrealized_percent:'2.56',reported_returns:{...reported,provider:'合成来源'},pnl_amount:'64.25',pnl_currency:'CNY',pnl_source:'platform',pnl_rate_estimated:true};
    const html=render(changes);
    assert.match(html,/持仓盈亏/);
    assert.match(html,/\+64\.25 <small>CNY/);
    assert.match(html,/参考收益率 \+2\.56%/);
-   assert.match(html,/理财通同步/);
+   assert.match(html,/合成来源同步/);
    assert.match(html,/修改盈亏 BTC/);
    assert.doesNotMatch(html,/平台累计浮动盈亏|独立列示|\+64\.25%|\+64\.25 <small>USD|NaN/);
    assert.match(render({...changes,pnl_amount:'-12.34'}),/unified-profit negative/);
@@ -103,9 +103,9 @@ test('allocation legend toggles compact profit amounts and weighted rates withou
 });
 
 test('pooled crypto cost preserves original USDT denomination and its evidence',()=>{
- const html=render({cost_source:'binance_ledger',cost_currency:'USDT',cost_note:'合并成本核对依据'});
+ const html=render({cost_source:'connector_pool',cost_currency:'USDT',cost_note:'合并成本核对依据'});
  assert.match(html,/100\.00 USDT/);
- assert.match(html,/已核对历史流水/);
+ assert.match(html,/已核对合并池成本/);
  assert.match(html,/合并成本核对依据/);
  assert.doesNotMatch(html,/100\.00 USD；/);
 });

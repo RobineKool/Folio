@@ -102,15 +102,15 @@ def test_new_ldsol_receipt_uses_positive_flexible_product_evidence_not_a_coin_li
 def test_public_consent_then_prices_and_measured_risk_without_reimport_or_api_credentials(tmp_path,monkeypatch):
     vault=Vault(tmp_path/'vault',test_key=b'Q'*32)
     try:
-        saved=save_snapshot(vault,Snapshot(source='custom.example.funding',platform_id='dev.example.funding',account='Synthetic stocks',
-            as_of=datetime.now(timezone.utc).isoformat(),method='connector',adapter={'protocol':3},holdings=[
+        saved=save_snapshot(vault,Snapshot(source='custom.dev.example.funding',platform_id='dev.example.funding',account_id='synthetic',account='Synthetic stocks',
+            as_of=datetime.now(timezone.utc).isoformat(),method='connector',adapter={'protocol':3,'id':'dev.example.funding'},holdings=[
                 Holding(symbol='MSFT',name='Synthetic',market='us_stock',category='stock',currency='USD',quantity='2',quote_approved=False)]))
         original=copy.deepcopy(vault.all('snapshot'));calls=[]
         class Public:
             def __init__(self,vault,settings):self.settings=settings
             def fx_history(self):return {}
             def equity(self,symbol):calls.append(symbol);return quote('125','USD',datetime.now(timezone.utc).isoformat(),'Synthetic public','quote')
-            def yahoo(self,symbol):return {'closed_history':[{'date':(datetime.now(timezone.utc).date()-timedelta(days=80-i)).isoformat(),'value':str(100+i)} for i in range(80)],'history_basis':'Synthetic completed daily prices'}
+            def benchmark(self,symbol):return {'closed_history':[{'date':(datetime.now(timezone.utc).date()-timedelta(days=80-i)).isoformat(),'value':str(100+i)} for i in range(80)],'history_basis':'Synthetic completed daily prices'}
             def close(self):pass
         monkeypatch.setattr('backend.market.Providers',Public)
         engine=MarketEngine(vault);engine.run();assert not calls

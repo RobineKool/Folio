@@ -80,7 +80,7 @@ def test_signed_wasm_clock_flow_commits_only_the_independently_verified_inventor
     mock_http(monkeypatch,remote)
     monkeypatch.setattr(isolate,'execute',lambda kind,payload,**limits:acquire(**payload))
     vault=Vault(tmp_path,test_key=b'C'*32)
-    vault.put('settings','binance_network',{'mode':'direct'})
+    vault.put('settings','api_network',{'mode':'direct'})
     service=ConnectorService(vault,enabled=True)
     try:
         package=service.inspect(archive)

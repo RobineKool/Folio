@@ -88,18 +88,6 @@ def test_api_rejects_stale_selection_atomically_and_requires_token(vault):
         assert client.get('/api/assets/manage').json()[0]['removed']
 
 
-def test_removed_earn_does_not_resurrect_its_receipt(vault):
-    summary={'connection_ref':'synthetic','flexible_amounts':{'BTC':'1'}}
-    save_snapshot(vault,snap(source='binance_spot',account='Binance',method='api',summary=summary,
-        holdings=[Holding(symbol='LDBTC',name='Receipt',currency='USD',quantity=1,value=100)]))
-    save_snapshot(vault,snap(source='binance_earn',account='Binance',method='api',summary=summary,
-        holdings=[Holding(symbol='BTC',name='Bitcoin',currency='USD',quantity=1,value=100)]))
-    row=next(h for h in dashboard(vault)['holdings'] if h['symbol']=='BTC')
-    change_visibility(vault,VisibilityChange(action='remove',holdings=[{'id':row['id'],'snapshot_id':row['snapshot_id']}]))
-    assert dashboard(vault)['gross']=='0'
-    assert dashboard(vault)['holdings'][0]['hidden_by_default']
-
-
 def test_partial_restore_from_platform_keeps_other_assets_and_debt_out(vault):
     save_snapshot(vault,snap(liabilities={'USD':20}))
     change_visibility(vault,VisibilityChange(action='remove',platforms=['manual']))
@@ -107,18 +95,6 @@ def test_partial_restore_from_platform_keeps_other_assets_and_debt_out(vault):
     change_visibility(vault,VisibilityChange(action='restore',holdings=[{'id':scope['holdings'][0]['id'],'snapshot_id':scope['snapshot_id']}]))
     assert dashboard(vault)['gross']=='100'
     assert dashboard(vault)['liabilities']=='0'
-
-
-def test_retired_mail_entry_preserves_hidden_holdings_and_history(vault):
-    from backend.legacy_connectors import LegacyConnectorRetired
-    engine=Engine(vault)
-    save_snapshot(vault,snap(source='usmart',account='Verified'))
-    remove_first(vault)
-    history=vault.all('snapshot');exclusions=vault.all('asset_exclusion')
-    for manual in (False,True):
-        with pytest.raises(LegacyConnectorRetired):engine.run('usmart_mail',manual=manual)
-        assert dashboard(vault)['gross']=='50'
-        assert vault.all('snapshot')==history and vault.all('asset_exclusion')==exclusions
 
 
 def test_backup_preserves_exclusions(vault,tmp_path):

@@ -7,8 +7,8 @@ from backend.backup import export_backup, restore_backup
 from backend.models import Holding, Snapshot
 from backend.portfolio import dashboard, save_snapshot
 from backend.vault import Vault
-from backend.licaitong_web import parse_page, snapshot
-from tests.test_licaitong_web import page
+from tests.reference.web import parse_page, snapshot
+from tests.reference.data import page
 
 
 @pytest.fixture
@@ -17,7 +17,7 @@ def vault(tmp_path):
 
 
 def stock(vault, day=1, quantity='0.3713', account='Test'):
-    save_snapshot(vault, Snapshot(source='usmart', account=account,
+    save_snapshot(vault, Snapshot(source='manual', account=account,
         as_of=f'2026-10-{day:02d}T00:00:00Z', holdings=[Holding(symbol='SYNTH', name='SYNTH',
         category='stock', quantity=quantity, currency='USD', value='92.44')]))
 

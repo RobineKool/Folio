@@ -1,4 +1,3 @@
-import {LegacyCostReport} from './LegacyCostReport';
 import {money, when} from './costFormat';
 import {useEffect, useState} from 'react';
 import {Check, CircleHelp} from 'lucide-react';
@@ -20,7 +19,6 @@ export function CostAutomation({api,revision,onChange}:Props){
    setAction(null);setChecked(false);await reload();
   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
- const report=data?.archive;
  return <section className="panel cost-automation" aria-label="成本自动化">
   <div className="section-head"><div><h2>成本自动化</h2><p>保留来源依据，按剩余持仓计算浮动盈亏</p></div><span className="subtle-pill">移动平均成本</span></div>
   <div className="cost-source-grid">
@@ -29,7 +27,6 @@ export function CostAutomation({api,revision,onChange}:Props){
   </div>
   <ConnectorCosts api={api} revision={revision} onChange={onChange}/>
   {!!data?.carry.length&&<div className="cost-carry"><h3>份额未变 · 等待核对</h3>{data.carry.map((c:any)=><div key={c.holding_id}><span><strong>{c.name}</strong><small>{[c.provider,c.account].filter(Boolean).join(' · ')}</small><small>{c.symbol} · {c.quantity} 份 · 上期 {when(c.previous_as_of)}</small></span><span>{money(c.cost)} {c.currency}</span><button className="secondary" onClick={()=>select(c)}>核对并沿用</button></div>)}</div>}
-  {report&&<LegacyCostReport report={report}/>}
   {action&&<div className="cost-confirm" role="region" aria-label="确认成本依据">
    <h3>{action.name} · 沿用上期成本</h3>
    <p>确认金额：<strong>{money(action.cost)} {action.currency}</strong></p>

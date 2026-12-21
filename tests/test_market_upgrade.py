@@ -10,12 +10,12 @@ from backend.models import Holding, Snapshot
 from backend.portfolio import save_snapshot, dashboard
 from backend.instruments import identify, default_risk
 from backend.market import (MarketError, MarketSettings, Providers, MarketEngine,
-                            quote, parse_fund, parse_yahoo, proxy_quote, refresh_instrument)
+                            quote, proxy_quote, refresh_instrument)
+from market_extensions.codecs import parse_fund,parse_yahoo
 from backend.risk import measure_risk
 from backend.cash import CashBody, CashConflict, save_cash
 from backend.backup import export_backup, restore_backup
 from backend.app import create_app
-from backend.connectors import Binance
 
 UTC = timezone.utc
 
@@ -29,7 +29,7 @@ def instant(days=0):
     return (datetime.now(UTC) - timedelta(days=days, minutes=1)).isoformat()
 
 
-def position(vault, source='usmart', symbol='MSFT', currency='USD', category='stock', value=None, cost='80', at=None):
+def position(vault, source='manual', symbol='MSFT', currency='USD', category='stock', value=None, cost='80', at=None):
     snap = Snapshot(source=source, account='Synthetic', as_of=at or instant(4),
                     holdings=[Holding(symbol=symbol, name='Synthetic', currency=currency,
                                       category=category, quantity=2, value=value, cost=cost)])
@@ -72,7 +72,7 @@ def test_zero_market_value_with_known_cost_still_reports_loss(vault):
 
 
 def test_cross_currency_quote_preserves_original_cost_currency(vault):
-    position(vault, source='licaitong', symbol='018064', currency='CNY', category='equity_fund', value='100', cost='80')
+    position(vault, source='manual', symbol='018064', currency='CNY', category='equity_fund', value='100', cost='80')
     vault.put('settings', 'fx', {'rates': {'USD': '1', 'CNY': '7'}, 'as_of': '2026-01-01'})
     store_quote(vault, 'cnfund:018064', '10', currency='USD')
     view = dashboard(vault, 'CNY')
@@ -84,7 +84,7 @@ def test_cross_currency_quote_preserves_original_cost_currency(vault):
 
 
 def test_estimate_toggle_and_anchor_mismatch(vault):
-    position(vault, source='licaitong', symbol='018064', currency='CNY', category='equity_fund', value='2', cost=None)
+    position(vault, source='manual', symbol='018064', currency='CNY', category='equity_fund', value='2', cost=None)
     anchor = (datetime.now(UTC) - timedelta(days=2)).date().isoformat()
     record = {'quote': quote('1', 'CNY', instant(2), 'official', 'nav', nav_date=anchor),
               'estimate': quote('1.2', 'CNY', instant(), 'proxy', 'estimate', anchor_date=anchor)}
@@ -151,29 +151,8 @@ def test_restoring_newer_cash_history_reconciles_editable_balance(vault, tmp_pat
     assert Decimal(target.all('cash_account')[0]['balance']) == 20
 
 
-def test_equity_wallet_and_baseline_do_not_double_count(vault):
-    position(vault, source='binance_stocks', value='100', at=instant(5))
-    position(vault, source='binance_funding', symbol='EQ_MSFT', category='crypto', value=None, at=instant(1))
-    store_quote(vault)
-    view = dashboard(vault)
-    assert Decimal(view['gross']) == 120
-    assert view['valuation']['excluded_count'] == 1
-    assert view['missing_valuations'] == 0
-    row = [h for h in view['holdings'] if not h['excluded']][0]
-    assert row['category'] == 'stock' and row['instrument_id'] == 'us:MSFT'
-
-
-def test_unresolved_receipts_not_stripped_or_assumed_zero(vault):
-    position(vault, source='binance_spot', symbol='LDBTC', category='crypto', value=None)
-    store_quote(vault, 'crypto:BTC', '60000')
-    view = dashboard(vault)
-    assert view['holdings'][0]['value'] is None
-    assert view['missing_valuations'] == 1
-    assert view['holdings'][0]['risk'] == 'unclassified'
-
-
 def test_gold_fund_registry_and_manual_category_override(vault):
-    position(vault, source='licaitong', symbol='000216', currency='CNY', category='equity_fund', value='100')
+    position(vault, source='manual', symbol='000216', currency='CNY', category='equity_fund', value='100')
     row = dashboard(vault, 'CNY')['holdings'][0]
     assert row['category'] == 'commodity_fund'
     assert row['exposure'] == 'gold'
@@ -242,20 +221,6 @@ def test_provider_failure_retains_official_quote_but_drops_estimate(vault):
     assert result['quote'] == record['quote']
     assert 'estimate' not in result
     assert 'PRIVATE_ERROR' not in json.dumps(result)
-
-
-def test_binance_equity_key_without_signature_and_no_leak_to_public(vault):
-    seen = []
-    def handler(req):
-        seen.append(req)
-        return httpx.Response(200, json={'bidPrice': '99', 'askPrice': '101'})
-    client = httpx.Client(transport=httpx.MockTransport(handler))
-    connector = Binance('secret-key', 'secret-value', client)
-    connector.request('/sapi/v1/equity/market/quote', {'symbol': 'MSFT'}, signed=False)
-    connector.request('/api/v3/ticker/price', signed=False)
-    assert seen[0].headers['X-MBX-APIKEY'] == 'secret-key'
-    assert 'signature' not in seen[0].url.params
-    assert 'X-MBX-APIKEY' not in seen[1].headers
 
 
 def test_market_api_validation_cash_and_auth(vault):

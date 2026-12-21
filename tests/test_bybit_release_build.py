@@ -43,7 +43,7 @@ def test_optional_builder_preserves_identity_immutable_versions_and_exclusive_ou
     main = runpy.run_path(str(ROOT / 'packaging/build_bybit.py'))['main']
     monkeypatch.setitem(main.__globals__, 'ROOT', root)
     monkeypatch.setitem(main.__globals__, 'official_key', lambda: publisher)
-    monkeypatch.setattr('backend.connector_v3.package.official_key', lambda: publisher)
+    monkeypatch.setattr('backend.adapters.trust.policy', lambda: {'publisher':publisher})
     samples = []
     # Actual original sample replay was checked separately against the archived
     # release bytes. This test verifies assembly/immutability before that hook.

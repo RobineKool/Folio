@@ -1,0 +1,7 @@
+{
+  "id": "eastmoney",
+  "market": "cn_fund",
+  "name": "天天基金 · 公布净值",
+  "codec": "nav-series.v1",
+  "url": "https://fund.eastmoney.com/pingzhongdata/{symbol}.js"
+}

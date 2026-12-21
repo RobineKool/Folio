@@ -32,17 +32,12 @@ from .market_approvals import ApprovalBody,pending as pending_quotes,approve as 
 from .cash import CashBody, CashConflict, save_cash
 from .instruments import EXPOSURES, LIQUIDITY
 from .cost_review import CarryBody, CostConflict, status as cost_status, confirm_carry
-from .legacy_settings import LEGACY_NETWORK_ROUTE, CredentialSlot, RetiredFields, connection_metadata
 from .tags import TagChange, AssignmentBody, TagError, TagConflict, read_catalog, public_catalog, change_catalog, assign_tags
-from .identities import migrate as migrate_identities
-from .adapters.metadata import LegacyAdapterMetadata
 from .adapters.routes import adapter_router
-from .adapters.migration import migrate_official
 from .adapters.package import AdapterError
 from .identities import stable, current_key
 from .asset_visibility import VisibilityChange, inventory, change_visibility, restore_import
 from .uploads import MemoryUploadRoute, RequestBodyLimit
-from .legacy_connectors import LegacyConnectorRetired, legacy_router, validate_retained_manual
 from .import_management import import_router
 from .connector_v3.service import ConnectorService
 from .connector_v3.routes import connector_router
@@ -51,14 +46,14 @@ from .sync_history import recent_events
 from .updates import Updates
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = {'fx': '参考汇率 · ECB'}
+SOURCES = {'fx': '参考汇率'}
 
 
 class ReferenceConfigBody(BaseModel):
     schedule: Schedule = Field(default_factory=Schedule)
 
 
-class Credentials(RetiredFields):
+class Credentials(BaseModel, extra='forbid'):
     mailbox: MailConnectionBody | None = None
     auth_code: str = Field(default='', max_length=300)
 
@@ -108,25 +103,19 @@ class MicrosoftPollBody(BaseModel):
 
 class Engine:
     def __init__(self, vault, *, connectors_v3=True):
+        from .ledger_format import require_current
+        from .installation import VaultStartupError
+        try:
+            require_current(vault)
+        except ValueError as exc:
+            raise VaultStartupError(str(exc)) from exc
         self.vault = vault
         self.active = set()
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.microsoft = MicrosoftAuth(vault)
         self.market = MarketEngine(vault)
-        self.adapters = LegacyAdapterMetadata(vault, self.adapter_busy)
-        self.connectors = ConnectorService(vault,enabled=connectors_v3,legacy_busy=self.adapter_busy)
-        if vault.get('meta', 'identity_schema') != 2 or vault.get('meta', 'adapter_schema') != 1:
-            vault.migration_backup(2)
-            vault.migration_backup(3)
-            with vault.transaction():
-                migrate_identities(vault)
-                migrate_official(self.adapters)
-
-    def adapter_busy(self, ident):
-        # Retained for migration coordination; the host has no legacy readers.
-        return any(self.vault.get('adapter_connection', key, {}).get('adapter_id') == ident
-            for key in self.adapters.active)
+        self.connectors = ConnectorService(vault, enabled=connectors_v3)
 
     def close(self):
         self.stop.set()
@@ -135,7 +124,7 @@ class Engine:
 
     def require_source(self, source):
         if source != 'fx':
-            raise LegacyConnectorRetired()
+            raise HTTPException(404, '未知的公共服务。')
 
     def source_available(self, source):
         return source == 'fx'
@@ -164,8 +153,6 @@ class Engine:
         return True
 
     def run(self, source, *, manual=False):
-        # Platform execution belongs to ConnectorService. Reject legacy callers
-        # before changing task state, even when invoked directly.
         self.require_source(source)
         state = self.vault.get('job', source, {})
         state.update(last_attempt=now(), message='正在同步…', status='running')
@@ -192,9 +179,6 @@ class Engine:
         return {'id':'fx','config':self.config('fx'),'state':self.vault.get('job','fx',{})}
 
     async def loop(self):
-        # Legacy schedules stay intact as migration records. Only protocol 3
-        # connections execute automatically; reference FX and market data are
-        # shared core services. Do not enumerate native/platform task readers.
         item=self.reference_job()
         schedule=Schedule.model_validate(item['config']['schedule'])
         state=item['state']
@@ -258,7 +242,6 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         return updates.start(download=True)
 
     app.include_router(adapter_router(engine))
-    app.include_router(legacy_router(engine))
     app.include_router(import_router(engine))
     app.include_router(connector_router(engine))
 
@@ -287,10 +270,6 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
     async def validation_error(request, exc):
         # FastAPI's default response can echo submitted secret fields in `input`.
         return JSONResponse({'detail': '输入格式有误，请检查日期、数量、金额和必填项。'}, status_code=422)
-
-    @app.exception_handler(LegacyConnectorRetired)
-    async def legacy_retired(request, exc):
-        return JSONResponse({'detail': str(exc)}, status_code=410)
 
     @app.exception_handler(ValueError)
     async def value_error(request, exc):
@@ -323,7 +302,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
 
     @app.post('/api/backup/restore')
     async def backup_restore(file: UploadFile = File(...), password: str = Form(...)):
-        if engine.active or engine.adapters.active or engine.connectors.active or engine.market.running:
+        if engine.active or engine.connectors.active or engine.market.running:
             raise HTTPException(409, '请等待同步结束再恢复备份。')
         data = await file.read(12 * 1024 * 1024 + 1)
         try:
@@ -450,17 +429,15 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             if not account or snap.partition_id not in account['partitions']:
                 raise HTTPException(400, '目标账户或分区不匹配。')
             current = next((s for s in latest_snapshots(vault) if s.get('account_id') == account['id'] and s.get('partition_id', 'holdings') == snap.partition_id), None)
-            from .legacy_portfolio import import_source
-            snap.source = current['source'] if current else account.get('legacy_source', import_source(account['platform_id']))
+            snap.source = current['source'] if current else ('manual' if account['platform_id']=='manual' else 'custom.' + account['platform_id'])
             snap.platform_id = account['platform_id']
-            snap.account = account.get('legacy_account', account['id'])
+            snap.account = current['account'] if current else account['id']
         else:
             if snap.source != 'manual':
-                raise LegacyConnectorRetired()
+                raise HTTPException(400, '请选择已登记的账户或手动记账。')
             snap.platform_id, snap.partition_id = None, 'holdings'
         if snap.as_of > datetime.now(timezone.utc):
             raise HTTPException(400, '持仓时间不能晚于现在。')
-        validate_retained_manual(snap)
         snap.method, snap.source_hash = 'manual', None
         if snap.account_id:
             from .connector_v3.manual import bind
@@ -612,10 +589,8 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         mail = vault.get('secret', 'mail', {})
         return {'jobs': engine.list(), 'mail_connection': mailbox_profile(vault), 'api_network': route,
                 'microsoft': engine.microsoft.status(), 'autostart': autostart_enabled(ROOT),
-                'credentials': {'mail': {key: bool(value) for key, value in mail.items()}},
-                **connection_metadata(vault)}
+                'credentials': {'mail': {'auth_code': bool(mail.get('auth_code'))}}}
 
-    @app.post(LEGACY_NETWORK_ROUTE, include_in_schema=False)
     @app.post('/api/settings/api-network')
     def set_api_network(body: ApiNetwork):
         with engine.lock, engine.connectors.lock, engine.market.lock, vault.lock:
@@ -686,10 +661,8 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         except OSError:
             raise HTTPException(400, '无法更新 Windows 登录启动项，请检查当前用户权限。') from None
 
-    @app.post('/api/credentials/{kind}')
-    def credentials(kind: CredentialSlot, body: Credentials):
-        if kind != 'mail' or body.retired():
-            raise LegacyConnectorRetired()
+    @app.post('/api/credentials/mail')
+    def credentials(body: Credentials):
         with engine.lock, engine.connectors.lock:
             require_mail_idle()
             existing = vault.get('secret', 'mail', {})
@@ -705,19 +678,15 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             vault.put('secret', 'mail', existing)
         return {'ok': True}
 
-    @app.delete('/api/credentials/{kind}')
-    def clear_credentials(kind: CredentialSlot):
+    @app.delete('/api/credentials/mail')
+    def clear_credentials():
         with engine.lock, engine.connectors.lock:
-            if kind == 'mail':
-                require_mail_idle()
-                existing = vault.get('secret', 'mail', {})
-                existing.pop('auth_code', None)
-                existing.pop('mail_target', None)
-                vault.put('secret', 'mail', existing)
-                engine.microsoft.disconnect()
-            else:
-                # Explicit removal of retained old credentials is still allowed.
-                vault.delete('secret', kind)
+            require_mail_idle()
+            existing = vault.get('secret', 'mail', {})
+            existing.pop('auth_code', None)
+            existing.pop('mail_target', None)
+            vault.put('secret', 'mail', existing)
+            engine.microsoft.disconnect()
         return {'ok': True}
 
     @app.post('/api/connections/{source}')

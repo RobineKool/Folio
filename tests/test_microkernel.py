@@ -82,7 +82,7 @@ def configure(client, ident, raw):
 
 
 def test_independent_package_lifecycle_and_no_bundle_dependency(tmp_path,monkeypatch):
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED', tmp_path/'no-platforms')
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED', tmp_path/'no-platforms')
     v = Vault(tmp_path/'local', test_key=b'S'*32)
     app = create_app(v,run_scheduler=False)
     service = app.state.engine.connectors
@@ -171,7 +171,7 @@ def test_market_plugin_switches_without_account_packages(tmp_path,monkeypatch):
     try:
         engine=MarketEngine(v)
         assert not v.all('connector_package')
-        assert MarketSettings(allow_yahoo=False).selected('us_stock')=='off'
+        assert MarketSettings(sources={'us_stock':'off'}).selected('us_stock')=='off'
         with pytest.raises(ValidationError):MarketSettings(sources={'crypto':'yahoo'})
         with pytest.raises(ValidationError):MarketSettings(sources={'crypto':'https://external.invalid/'})
         calls=[]
@@ -283,7 +283,7 @@ def seed_manual(client, symbol='ABCD'):
 
 @pytest.mark.parametrize('symbol',['ABCD','ROUNDING.A','ROUNDING.USD'])
 def test_no_packages_manual_cost_tags_history_and_portable_restore(tmp_path,monkeypatch,symbol):
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED', tmp_path/'empty')
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED', tmp_path/'empty')
     local=Vault(tmp_path/'local',test_key=b'A'*32)
     restored=Vault(tmp_path/'restore',test_key=b'B'*32)
     try:

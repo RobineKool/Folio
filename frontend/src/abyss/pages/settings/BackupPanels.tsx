@@ -1,4 +1,3 @@
-import {archivedBackupLabels} from '../../../legacySources.ts';
 import {useState} from 'react';
 import {FileDropZone} from '../../../FileDropZone';
 import {api, download} from '../../api';
@@ -7,7 +6,7 @@ import {stamp} from '../../format';
 import {Icon} from '../../ui/Icon';
 import {ErrorNotice} from '../../ui/PageParts';
 
-const LABELS: Record<string, string> = {snapshot: '持仓记录', override: '手动成本与分类', override_history: '手动设置历史', observation: '净资产历史', baseline: '历史基线', config: '同步设置', settings: '界面与行情设置', cash_account: '场外现金账户', tag_catalog: '分类与标签', platform: '平台', account: '账户', adapter: '旧版适配包', adapter_connection: '旧版连接', adapter_document: '导入文档索引', adapter_event: '读取记录', mail_state: '邮箱读取进度', graph_mail_state: '微软邮箱读取进度', import_gap: '导入缺口', import_run: '导入历史', quote_approval: '行情授权', api_policy: '接口策略', policy_revoked: '撤销的策略', asset_exclusion: '已移除资产', pnl_override: '手动盈亏', pnl_override_history: '手动盈亏历史', connector_package: '适配包', connector_connection: '同步连接', connector_baseline: '持仓基线', connector_baseline_history: '持仓基线历史', cost_statement: '结单成本', ...archivedBackupLabels, cost_basis_history: '成本基线历史', cost_report: '成本报告', cost_report_history: '成本报告历史', connector_cost_basis: '合并成本基线', connector_cost_basis_history: '合并成本基线历史', connector_cost_report: '合并成本报告', connector_cost_report_history: '合并成本报告历史'};
+const LABELS: Record<string, string> = {snapshot: '持仓记录', override: '手动成本与分类', override_history: '手动设置历史', observation: '净资产历史', config: '同步设置', settings: '界面与行情设置', cash_account: '场外现金账户', tag_catalog: '分类与标签', platform: '平台', account: '账户', import_run: '导入历史', quote_approval: '行情授权', asset_exclusion: '已移除资产', pnl_override: '手动盈亏', pnl_override_history: '手动盈亏历史', connector_package: '适配包', connector_connection: '同步连接', connector_baseline: '持仓基线', connector_baseline_history: '持仓基线历史', cost_statement: '结单成本', connector_cost_basis: '合并成本基线', connector_cost_basis_history: '合并成本基线历史', connector_cost_report: '合并成本报告', connector_cost_report_history: '合并成本报告历史'};
 
 export function BackupPanels() {
   const {refresh} = useDashboard();

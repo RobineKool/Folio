@@ -66,7 +66,7 @@ def prepare(repo,work,origin):
             cli('validate',archive,log=log);cli('test',archive,log=log)
             from backend.connector_v3.package import inspect_package,permission_digest
             package=inspect_package(archive.read_bytes());manifest,_=package.contents()
-        from backend.adapters.registry import official_key
+        from backend.adapters.trust import official_key
         if package.publisher==official_key():raise ValueError('Independent publisher required')
         result.append(dict(kind=kind,id=manifest.id,version=manifest.version,publisher=package.publisher,digest=package.digest,
             permissions=permission_digest(manifest),archive=str(archive),project=str(project),log=str(log)))

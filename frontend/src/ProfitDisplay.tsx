@@ -1,4 +1,3 @@
-import {archivedCostLabels} from './legacySources.ts';
 import {useState} from 'react';
 import {Pencil, Check} from 'lucide-react';
 import {EditorDialog} from './CustomTags';
@@ -11,7 +10,7 @@ import './profit.css';
 export function ProfitDisplay({row,base,onEdit}:{row:Row;base:string;onEdit?:(row:Row)=>void}){
  const amount=row.pnl_amount??row.unrealized,currency=row.pnl_currency||base;
  const source=row.pnl_source||(row.cost==null?'unknown':'cost'),manual=source.startsWith('manual');
- const costSource=({...archivedCostLabels,partitions:'分区合计',connector_pool:'已核对合并池成本',statement_trades:'结单成交含费用',manual:'手动核对成本'} as Record<string,string>)[row.cost_source]||'成本依据';
+ const costSource=({partitions:'分区合计',connector_pool:'已核对合并池成本',statement_trades:'结单成交含费用',manual:'手动核对成本'} as Record<string,string>)[row.cost_source]||'成本依据';
  const evidence=[row.pnl_note,row.cost_note,row.cost!=null?`${costSource} · ${Number(row.cost).toFixed(2)} ${row.cost_currency||row.currency}`:''].filter(Boolean).join('；');
  return <div className={'holding-pnl unified-profit '+profitTone(amount)} title={evidence}>
   <span>持仓盈亏<strong>{profitAmount(amount)} <small>{currency}</small></strong></span>

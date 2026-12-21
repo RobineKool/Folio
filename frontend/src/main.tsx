@@ -1,4 +1,4 @@
-import {historicalNames} from './legacySources.ts';
+import {sourceNames} from './sourceNames.ts';
 import {usePartitionActions} from './PartitionActions';
 import {partitionChoices,partitionCount,partitionRows} from './partitionProjection';
 import {platformProfitLabel} from './profitSummary';
@@ -39,7 +39,7 @@ export type Row = {
  partition_key?:string; partition_name?:string; partition_total?:Partial<Row>&{partition_members:string[]}; partition_parts?:Row[];
  pnl_source?:string;pnl_amount?:string|null;pnl_currency?:string;pnl_basis?:string|null;pnl_note?:string;pnl_rate_estimated?:boolean;pnl_needs_review?:boolean;pnl_manual?:{mode:string;amount:string;currency:string;snapshot_id?:string;quantity?:string|null;at?:string}|null;reported_returns?:ReportedReturns|null;custom_tags?:CustomTag[];hidden_by_default?:boolean;exclusion_reason?:string|null;receipt_match?:{symbol:string;holding_id:string;snapshot_id:string;account:string;as_of:string;flexible_quantity:string;total_quantity:string;provider?:string;label?:string;source_label?:string;max_age_seconds?:number}|null;unrealized_percent:string|null;base_cost:string|null;unit_cost:string|null;cost_source:string;cost_currency?:string;cost_note?:string;id:string;snapshot_id:string;symbol:string;name:string;source:string;account:string;account_id?:string;partition_id?:string;partition_label?:string;category:string;risk:string;currency:string;quantity:string|null;price:string|null;value:string|null;cost:string|null;base_value:string|null;unrealized:string|null;weight:string|null;as_of:string;price_as_of:string|null;note:string;method:string;instrument_id:string;icon:string;issuer:string;exposure:string;exposure_label:string;liquidity:string;liquidity_label:string;risk_mode:string;risk_reason:string;risk_provisional?:boolean;volatility:any;valuation_kind:string;price_source:string;excluded:boolean;cash_account_id?:string;threshold_values:Record<string,string|null>;price_stale:boolean};
 type State = {platforms?:{id:string;name:string}[];installed_adapters?:string[];tag_catalog:TagCatalog;market:any;valuation:any;base:string;gross:string;net:string;liabilities:string;missing_valuations:number;fx_as_of:string|null;holdings:Row[];sources:{id:string;partition_key?:string;source:string;account:string;as_of:string;fetched_at:string;method:string;warnings:string[];summary:Record<string,string>}[];pnl:{percent?:string|null;rate_estimated?:boolean;unrealized:string|null;coverage:string;known_value:string;invested_value:string};history:{date:string;net:string;accounts:string[][]}[];jobs:Job[];events:{source:string;at:string;status:string;message:string}[]};
-const names:Record<string,string>={...historicalNames};
+const names:Record<string,string>={...sourceNames};
 const colors=['#22dcf1','#418bff','#f7faff','#bba7ff','#fd81b5','#8bdebe','#f8d580','#7093cb'];
 let csrf='';
 async function api(path:string,body?:unknown,method?:string){
@@ -130,7 +130,7 @@ function App(){
    {page==='overview'&&<SourceHealth state={state} setPage={setPage}/>}
    <ReceiptReconciliation rows={state.holdings}/></>}
    </>}
-   <footer><span><LockKeyhole size={13}/>个人持仓统计 · 不含交易功能</span><span>汇率参考：{state.fx_as_of?`ECB · ${state.fx_as_of}`:'尚未同步，原币种仍可查看'} · 数据时间以各来源为准</span></footer>
+   <footer><span><LockKeyhole size={13}/>个人持仓统计 · 不含交易功能</span><span>汇率参考：{state.fx_as_of?`${state.fx_as_of}`:'尚未同步，原币种仍可查看'} · 数据时间以各来源为准</span></footer>
    </div></main>
   {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
   {tagging&&<TagPicker row={tagging} catalog={state.tag_catalog} api={api} onClose={()=>setTagging(null)} onDone={()=>{setTagging(null);refresh();notify('书签标签已更新')}} onManage={()=>{setTagging(null);setPage('tags')}}/>}

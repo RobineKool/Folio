@@ -31,7 +31,7 @@ def desktop_snapshot(installed,scope,*,as_of='2026-09-09T00:00:00+08:00',value='
     batch=Batch(scope=scope,kind='quantity_value',as_of=as_of,timestamp_kind='retrieved',holdings=[holding],totals={'USD':value},evidence=['synthetic'])
     return Snapshot(source='custom.'+p['id'],platform_id=p['id'],account_id=account,account=account,partition_id=scope,
         as_of=batch.as_of,fetched_at=fetched,holdings=[holding],source_hash=scope+as_of+value+fetched,
-        adapter={'protocol':3},summary={'totals':batch.totals,**describe(m,batch)})
+        method='connector',adapter={'protocol':3,'id':p['id']},summary={'totals':batch.totals,**describe(m,batch)})
 
 
 def test_statement_stocks_and_cash_choose_independent_winners_and_keep_debt(installed):

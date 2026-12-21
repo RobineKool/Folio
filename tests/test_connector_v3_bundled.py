@@ -9,14 +9,11 @@ from fastapi.testclient import TestClient
 import pytest
 
 from backend.adapters.package import build_package, canonical, digest, read_json, read_signed_archive
-from backend.adapters.registry import Registry
-from backend.adapters.history import archive as historical_archive
 from backend.app import create_app
 from backend.connector_v3.tooling import load_files
 from backend.models import Holding, Snapshot
 from backend.portfolio import save_snapshot
 from backend.vault import Vault
-from tests.fixtures.legacy_archives import legacy_package
 
 
 IDENT = 'org.folio.usmart'
@@ -33,12 +30,18 @@ def bundled(tmp_path, monkeypatch):
     files = load_files(SOURCE)
     raw = build_package(files, key)
     (folder / (IDENT + '.folio-adapter')).write_bytes(raw)
-    # Keep a second, old-format bundled source as an ordinary historical fixture.
-    old_files = read_signed_archive(legacy_package('org.folio.licaitong'))['files']
-    (folder / 'org.folio.licaitong.folio-adapter').write_bytes(build_package(old_files, key))
-    monkeypatch.setattr('backend.adapters.registry.BUNDLED', folder)
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED', folder)
+    (folder / 'unlisted.folio-adapter').write_bytes(b'invalid file outside catalog')
+    publication = tmp_path / 'connector-release.json'
+    def publish(data):
+        version = read_json(read_signed_archive(data)['files']['manifest.json'])['version']
+        publication.write_bytes(canonical({'format_version':1, 'status':'release', 'packages':[{
+            'id':IDENT, 'channel':'bundled','publisher':publisher, 'version':version,'sha256':digest(data),
+            'path':'backend/adapters/bundled/'+IDENT+'.folio-adapter'}]}))
+    publish(raw)
+    monkeypatch.setattr('backend.connector_v3.bundled.RELEASE_FILE',publication)
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED', folder)
     vault = Vault(tmp_path / 'data', test_key=b'B' * 32)
+    vault.publish = publish
     yield vault, folder, files, key, raw
     vault.db.close()
 
@@ -56,7 +59,7 @@ def install(client):
     preview = client.post('/api/adapters/official/' + IDENT, json={})
     assert preview.status_code == 200, preview.text
     value = preview.json()
-    assert value['protocol_version'] == 3 and not value['migration']
+    assert value['protocol_version'] == 3 and 'migration' not in value
     result = client.post('/api/adapters/install', json={'preview_id': value['preview_id'],
         'digest': value['digest'], 'permissions': value['permission_hash']})
     assert result.status_code == 200, result.text
@@ -70,9 +73,8 @@ def test_mixed_bundled_catalog_and_explicit_current_install(bundled):
         enter(client)
         catalog = client.get('/api/adapters').json()
         current = next(item for item in catalog['bundled'] if item['id'] == IDENT)
-        old = next(item for item in catalog['bundled'] if item['id'] != IDENT)
         assert current['manifest']['protocol_version'] == 3 and not current.get('execution_retired')
-        assert old['execution_retired']
+        assert len(catalog['bundled'])==1
         assert not catalog['installed'] and not vault.all('connector_package')
         value = install(client)
         installed = client.get('/api/adapters').json()['installed'][0]
@@ -96,7 +98,9 @@ def test_bundled_update_checks_are_local_and_require_a_new_install_preview(bundl
         major, minor, patch = map(int, manifest['version'].split('.'))
         manifest['version'] = f'{major}.{minor}.{patch + 1}'
         updated['manifest.json'] = canonical(manifest)
-        (folder / (IDENT + '.folio-adapter')).write_bytes(build_package(updated, key))
+        release=build_package(updated,key)
+        (folder / (IDENT + '.folio-adapter')).write_bytes(release)
+        vault.publish(release)
         result = client.post('/api/adapters/' + IDENT + '/updates', json={})
         assert result.status_code == 200, result.text
         release, = result.json()['releases']
@@ -112,49 +116,3 @@ def test_bundled_update_checks_are_local_and_require_a_new_install_preview(bundl
         assert result.status_code == 200, result.text
         assert vault.get('connector_package', IDENT)['manifest']['version'] == manifest['version']
         assert not vault.all('snapshot') and not vault.all('secret')
-
-
-def test_opening_native_history_with_current_bundle_does_not_install_or_migrate(bundled, monkeypatch):
-    vault, _, _, _, _ = bundled
-    save_snapshot(vault, Snapshot(source='usmart', account='Synthetic legacy history',
-        as_of='2026-01-01T00:00:00Z', holdings=[Holding(symbol='SYNTH', name='Synthetic',
-            currency='USD', quantity=2, value=20, cost=15)]))
-    vault.put('config', 'usmart_mail', {'expected_account': 'Synthetic legacy history',
-        'schedule': {'mode': 'interval', 'minutes': 60}})
-    vault.put('secret', 'mail', {'auth_code': 'synthetic-auth', 'pdf_password': 'synthetic-document'})
-    before = {kind: deepcopy(vault.all(kind)) for kind in ('snapshot', 'current', 'account', 'config', 'secret')}
-
-    def old_install(*args):
-        pytest.fail('Startup must not install an old package in place of the current bundle')
-
-    monkeypatch.setattr(Registry, 'bootstrap_official', old_install)
-    with client_for(vault) as client:
-        enter(client)
-        assert client.get('/api/dashboard').status_code == 200
-        assert not vault.all('adapter') and not vault.all('connector_package')
-        assert not vault.all('connector_connection')
-        assert all(vault.all(kind) == value for kind, value in before.items())
-
-
-def test_legacy_installed_card_can_review_a_current_bundle_without_enabling_old_execution(bundled):
-    vault, folder, _, key, _ = bundled
-    old_files = read_signed_archive(legacy_package(IDENT))['files']
-    old_raw = build_package(old_files, key)
-    package = historical_archive(old_raw)
-    vault.put('meta', 'identity_schema', 2)
-    vault.put('meta', 'adapter_schema', 1)
-    vault.put('adapter', IDENT, {'id': IDENT, 'manifest': package['manifest'], 'publisher': package['publisher'],
-        'active': package['digest'], 'enabled': True, 'revision': 'synthetic-old',
-        'versions': [{'digest': package['digest'], 'version': package['manifest']['version']}]})
-    vault.put('adapter_blob', package['digest'], {'data': base64.b64encode(old_raw).decode()})
-    with client_for(vault) as client:
-        enter(client)
-        item = client.get('/api/adapters').json()['installed'][0]
-        assert item['execution_retired'] and item['bundled_upgrade']
-        result = client.post('/api/adapters/' + IDENT + '/updates', json={})
-        assert result.status_code == 200 and result.json()['releases'][0]['source'] == 'bundled'
-        preview = client.post('/api/adapters/official/' + IDENT, json={})
-        assert preview.status_code == 200, preview.text
-        assert preview.json()['migration'] and preview.json()['protocol_version'] == 3
-        assert not vault.all('connector_package')
-        assert vault.get('adapter', IDENT)['active'] == package['digest']

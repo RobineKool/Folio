@@ -14,6 +14,7 @@ tests/fixtures/legacy_packages/trust.json -text
 tests/fixtures/legacy_packages/policies/binance.json -text
 *.ttf binary
 frontend/src/assets/icons/stocks/*.webp binary
+market_extensions/providers/*.json text eol=lf
 *.py text eol=lf
 *.ts text eol=lf
 *.tsx text eol=lf

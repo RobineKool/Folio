@@ -5,8 +5,7 @@ import pytest
 from backend.models import Holding, Snapshot, Schedule
 from backend.portfolio import save_snapshot, dashboard, latest_snapshots, holding_id
 from backend.vault import Vault
-from backend.usmart import parse_text, StatementError
-from backend.connectors import reconstruct_stocks, SyncError
+from tests.reference.statement import parse_text, StatementError
 from backend.scheduler import next_run
 
 
@@ -143,20 +142,6 @@ def test_duplicate_symbols_rejected():
     h = Holding(symbol='A', name='A', currency='USD', quantity=1)
     with pytest.raises(ValueError):
         sample(holdings=[h, h])
-
-
-def test_partial_fills_dedup_and_cost_unknown():
-    base = [Holding(symbol='AAPL', name='Apple', category='stock', risk='high', currency='USD', quantity='1', cost='100').model_dump(mode='json')]
-    fills = [dict(executionId='a', symbol='AAPL', side='BUY', qty='.2', executionAt=1001, updatedAt=1002), dict(executionId='b', symbol='AAPL', side='SELL', qty='.1', executionAt=1003, updatedAt=1004)]
-    rows = reconstruct_stocks(base, fills + fills, 1000)
-    assert rows[0].quantity == Decimal('1.1')
-    assert rows[0].cost is None
-    assert reconstruct_stocks(base, fills, 2000)[0].quantity == 1
-
-
-def test_stock_negative_position_requires_reconciliation():
-    with pytest.raises(SyncError):
-        reconstruct_stocks([], [dict(executionId='a', symbol='A', side='SELL', qty='1', executionAt=2)], 1)
 
 
 def test_schedule_daily_timezone_and_interval():

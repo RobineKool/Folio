@@ -27,6 +27,7 @@
 2. **[公开源码与签名资源维护指南](maintenance/public-release.md)** —— 掌握公开源码隐私检查脚本（`check-public-source.py`）、官方适配包签名核验与本地归档工具。
 3. **[离线股票图标库维护](maintenance/stock-icons.md)** —— 查看 614 个离线证券代码的覆盖规则与校验更新脚本。
 4. **[Windows 安装包构建与发版指南](maintenance/windows-installer.md)** & **[安装与升级验收指南](maintenance/installer-acceptance.md)** —— 从源码编译 Windows 安装程序、生成合成验收材料并执行五步标准安装升级验收。
+5. [公开行情扩展](development/market-extensions.md)介绍如何添加行情定义、验证摘要并在不安装平台包时更新价格。
 
 ---
 
@@ -47,7 +48,8 @@ Folio/
     │   ├── live-sync.md               # 网页扫码与桌面客户端读取专题（理财通 Edge 扫码 + 盈立 SG 桌面双任务）
     │   └── cost-automation.md         # 成本核算与盈亏分析指南（口径对比 + 加减仓便捷核对 + 结单/证明成本沿用）
     ├── development/                   # 开发与扩展文档
-    │   └── connectors-v3.md           # 连接器协议 3（SDK）开发与架构参考手册
+    │   ├── connectors-v3.md           # 连接器协议 3（SDK）开发与架构参考手册
+    │   └── market-extensions.md       # 行情源接口与示例
     ├── maintenance/                   # 构建、验收与仓库维护文档
     │   ├── windows-installer.md       # Windows 安装包构建、离线自检与发版流程
     │   ├── installer-acceptance.md    # 合成验收材料生成与五步标准安装/升级验收指南

@@ -21,12 +21,8 @@ MAX_ACTIVE_UPLOADS = 2
 UPLOAD_TIMEOUT = 30
 FILE_LIMITS = {
     '/api/import/csv': 2 * MIB,
-    '/api/import/usmart': DEFAULT_FILE_LIMIT,
-    '/api/import/licaitong': DEFAULT_FILE_LIMIT,
     '/api/backup/restore': DEFAULT_FILE_LIMIT,
-    '/api/imports/preview': DEFAULT_FILE_LIMIT,
     '/api/adapters/inspect': 16 * MIB,
-    '/api/adapters/policies/inspect': 256 * 1024,
 }
 
 

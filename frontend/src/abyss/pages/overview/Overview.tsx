@@ -182,7 +182,7 @@ export function Overview() {
       picked={picked} onPick={setPicked} target={target} actions={actions}
       onTrash={(preset) => setOpen({kind: 'remove', preset:preset?.flatMap(partitionParts)})} onExport={() => downloadCsv(shown, base)}/>
     <Receipts rows={state.holdings}/>
-    <footer><span>个人持仓统计 · 不含交易功能</span><span>汇率参考：{state.fx_as_of ? `ECB · ${state.fx_as_of}` : '尚未同步，原币种仍可查看'} · 数据时间以各来源为准</span></footer>
+    <footer><span>个人持仓统计 · 不含交易功能</span><span>汇率参考：{state.fx_as_of ? `${state.fx_as_of}` : '尚未同步，原币种仍可查看'} · 数据时间以各来源为准</span></footer>
 
     {open?.kind === 'cost' && <CostDialog h={open.row} onClose={close} onSaved={(text) => saved(open.row.pnl_needs_review ? '成本已核对' : '成本已更新', text)}/>}
     {open?.kind === 'tags' && <TagDialog h={open.row} catalog={state.tag_catalog} onClose={close} onSaved={() => saved('标签已更新', `${open.row.symbol} 的标签已保存，在各平台共用。`)} onManage={() => { close(); go('collection'); }}/>}

@@ -5,33 +5,6 @@ from .http import HttpSpec
 import secrets
 
 
-def check_migration(account,namespace,values,connection=None):
-    """Constrain the first stable bind using a host-owned legacy key recipe.
-
-    A legacy key fingerprint is never a UID. Once the independently verified
-    namespace is bound, normal UID checks govern subsequent credential rotation.
-    An explicitly combined legacy family additionally requires each connection's
-    original Key until that connection independently commits the same stable UID.
-    """
-    specific=(connection or {}).get('migration_credential_constraints',{}).get(namespace)
-    if specific is None and (account.get('connector_identities',{}).get(namespace) or namespace=='account' and account.get('connector_identity')):return
-    rules=specific if specific is not None else account.get('connector_credential_constraints',{}).get(namespace,[])
-    for rule in rules:
-        try:
-            key=values[rule['field']]
-            actual=digest((rule['prefix']+digest(key.encode('ascii'))).encode('ascii'))
-            if not secrets.compare_digest(actual,rule['expected']):raise ValueError('Different legacy credential')
-        except (KeyError,TypeError,ValueError,AttributeError,UnicodeError):raise ConnectorError('IDENTITY') from None
-
-
-def prune_migration_secrets(vault):
-    """Drop purpose-isolated legacy envelopes after their last task releases it."""
-    with vault.transaction():
-        references={c['migration_credential_ref'] for c in vault.all('connector_connection') if c.get('migration_credential_ref')}
-        for row in vault.db.execute("SELECT id FROM records WHERE kind='secret' AND id LIKE 'connector-migration:%'").fetchall():
-            if row[0] not in references:vault.delete('secret',row[0])
-
-
 def uses(manifest, method):
     result = {}
     for name in manifest.methods[method].operations:
@@ -62,7 +35,6 @@ def load(vault, package, manifest, connection):
     if (envelope.get('binding') != binding(package, manifest, connection) or
             set(envelope.get('values', {})) != set(required)):
         raise ConnectorError('CREDENTIALS')
-    check_migration(vault.get('account',connection['account_id'],{}),manifest.methods[connection['method']].identity_namespace,envelope['values'],connection)
     return dict(envelope['values'])
 
 

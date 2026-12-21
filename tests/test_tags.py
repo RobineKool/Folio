@@ -13,9 +13,9 @@ from backend.tags import Catalog
 from backend.vault import Vault
 
 
-def snap(source='usmart', day=1, quantity='2'):
-    return Snapshot(source=source, account='test-account', as_of=f'2026-09-{day:02d}T00:00:00+08:00',
-                    holdings=[Holding(symbol='EQ_MSFT' if source == 'binance_funding' else 'MSFT', name='Test', category='stock', currency='USD', quantity=quantity, price='100', cost='150')])
+def snap(source='dev.broker', day=1, quantity='2'):
+    return Snapshot(source='custom.'+source, platform_id=source, account_id=source+'-account', method='connector', adapter={'protocol':3,'id':source}, account='test-account', as_of=f'2026-09-{day:02d}T00:00:00+08:00',
+                    holdings=[Holding(symbol='MSFT', name='Test', category='stock', currency='USD', quantity=quantity, price='100', cost='150')])
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def assign(api, row, ids, version=None):
 def test_tags_shared_across_platforms_survive_sync_without_financial_changes(api):
     c, v, _ = api
     g = setup_tags(api); tag = g['tags'][0]
-    save_snapshot(v, snap('binance_funding'))
+    save_snapshot(v, snap('dev.exchange'))
     before = dashboard(v)
     assert assign(api, before['holdings'][0], [tag['id']]).status_code == 200
     after = dashboard(v)
@@ -155,9 +155,9 @@ def test_cost_shortcut_preserves_classifications_tags_and_rejects_stale(api):
 
 def test_cash_and_rounding_cannot_get_costs_or_rounding_tags(api):
     c,v,headers=api
-    s=Snapshot(source='usmart',method='statement',account='cash',as_of='2026-09-01T00:00:00+08:00',holdings=[Holding(symbol='CASH.USD',name='Cash',category='cash',quantity=10,currency='USD'),Holding(symbol='ROUNDING.USD',name='Rounding',quantity=1,currency='USD',value='0.01')])
+    s=Snapshot(source='custom.dev.broker',platform_id='dev.broker',account_id='cash-account',method='connector',adapter={'id':'dev.broker','protocol':3},summary={'asset_table':{'adjustments':['ROUNDING.USD']}},account='cash',as_of='2026-09-01T00:00:00+08:00',holdings=[Holding(symbol='CASH.USD',name='Cash',category='cash',quantity=10,currency='USD'),Holding(symbol='ROUNDING.USD',name='Rounding',quantity=1,currency='USD',value='0.01')])
     save_snapshot(v,s)
-    rows=[h for h in dashboard(v)['holdings'] if h['source']=='usmart' and h['account']=='cash']
+    rows=[h for h in dashboard(v)['holdings'] if h['source']=='custom.dev.broker' and h['account']=='cash']
     assert {h['symbol'] for h in rows}=={'CASH.USD','ROUNDING.USD'}
     for h in rows:
         assert c.post('/api/holdings/'+h['id']+'/cost',json={'snapshot_id':h['snapshot_id'],'cost':'1'},headers=headers).status_code==400

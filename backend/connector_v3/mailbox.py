@@ -159,8 +159,8 @@ class MailboxBroker(FileBroker):
     def __init__(self,vault,password='',config=None):
         super().__init__(password=password)
         self.vault=vault
-        self.profile=shared_profile(vault)
-        self.binding=mailbox_binding(vault)
+        self.profile=shared_profile(vault) if vault is not None else None
+        self.binding=mailbox_binding(vault) if vault is not None else None
         self.handles={}
         self.mail_read=False
         self.config=dict(config or {})

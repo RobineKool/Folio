@@ -14,13 +14,13 @@ from backend.connector_v3.mailbox import MailboxBroker,collect
 from backend.connector_v3.schema import Operation
 from backend.connector_v3.service import ConnectionBody
 from backend.models import Schedule
-from backend.mail_connection import save as save_mailbox
+from backend.mail_connection import save as save_mailbox, destination
 from tests.test_connector_v3_service import setup,statement
 
 
 def configure_mail(service,connection):
-    save_mailbox(service.vault,{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
-    service.vault.put('secret','mail',{'auth_code':'SYNTHETIC-AUTH-NOT-A-REAL-SECRET'})
+    profile=save_mailbox(service.vault,{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
+    service.vault.put('secret','mail',{'mail_target':destination(profile),'auth_code':'SYNTHETIC-AUTH-NOT-A-REAL-SECRET'})
     c=service.connection(connection);p=service.vault.get('connector_package',c['adapter_id'])
     return service.configure(ConnectionBody(adapter_id=c['adapter_id'],account_id=c['account_id'],method='mail',
         scopes=['holdings'],accepted_digest=p['active'],accepted_permissions=p['permissions'],expected_revision=c['revision']),connection)
@@ -140,7 +140,7 @@ def test_imap_peek_readonly_and_filter_before_body(monkeypatch):
         def logout(self):calls.append(('logout',))
     monkeypatch.setattr(mailbox.imaplib,'IMAP4_SSL',Fake)
     monkeypatch.setattr('backend.connector_v3.mailbox.identify_mail_client',lambda _:None)
-    result=collect({'host':'imap.163.com','username':'synthetic@example.test'},{'auth_code':'synthetic'},
+    result=collect({'host':'imap.163.com','username':'synthetic@example.test'},{'auth_code':'synthetic','mail_target':['imap','synthetic@example.test','imap.163.com',993,'tls','']},
         {'sender':'statements@broker.example','subject':'Synthetic statement','suffix':'.json'})
     assert len(result['attachments'])==1
     assert next(c for c in calls if c[0]=='select')[2]['readonly'] is True
@@ -168,7 +168,7 @@ def test_forwarded_encoded_sender_is_decoded_before_download(monkeypatch):
         def logout(self):pass
     monkeypatch.setattr(mailbox.imaplib,'IMAP4_SSL',Fake)
     monkeypatch.setattr('backend.connector_v3.mailbox.identify_mail_client',lambda _:None)
-    result=collect({'host':'imap.163.com','username':'synthetic@example.test'},{'auth_code':'synthetic'},
+    result=collect({'host':'imap.163.com','username':'synthetic@example.test'},{'auth_code':'synthetic','mail_target':['imap','synthetic@example.test','imap.163.com',993,'tls','']},
         {'sender':'statements@broker.example','subject':'日结单','suffix':'.pdf'})
     assert base64.b64decode(result['attachments'][0]['data'])==b'SYNTHETIC-PDF'
     assert len([c for c in calls if c[-1]=='(BODY.PEEK[])'])==1
@@ -195,7 +195,7 @@ def test_header_scan_limit_fails_closed_before_any_body(monkeypatch):
     monkeypatch.setattr(mailbox.imaplib,'IMAP4_SSL',Fake)
     monkeypatch.setattr('backend.connector_v3.mailbox.identify_mail_client',lambda _:None)
     with pytest.raises(ConnectorError,match='MAIL_SCAN_LIMIT'):
-        collect({'host':'imap.163.com','username':'synthetic@example.test'},{'auth_code':'synthetic'},
+        collect({'host':'imap.163.com','username':'synthetic@example.test'},{'auth_code':'synthetic','mail_target':['imap','synthetic@example.test','imap.163.com',993,'tls','']},
             {'sender':'statements@broker.example','subject':'Daily','suffix':'.pdf'})
 
 
@@ -234,7 +234,7 @@ def test_graph_attachment_fetch_is_bounded_and_refresh_stays_host_only(monkeypat
 def test_graph_rejects_offsite_pagination(monkeypatch):
     from contextlib import nullcontext
     import backend.microsoft as microsoft
-    from backend.connectors import SyncError
+    from backend.source_errors import SyncError
     monkeypatch.setattr(microsoft,'client_factory',lambda:nullcontext(object()))
     monkeypatch.setattr(microsoft,'graph_read',lambda *_:{'value':[],'@odata.nextLink':'https://unauthorized.example/steal'})
     with pytest.raises(SyncError):

@@ -1,6 +1,5 @@
 """Portable metadata only; no package bytes, execution grants or credentials."""
 import secrets
-from typing import Annotated
 from pydantic import Field
 from ..models import Schedule
 from .schema import Strict,Manifest,PackageId,Digest,Name
@@ -31,15 +30,6 @@ class ConnectionRecord(Strict):
     config: dict = Field(max_length=20)
     schedule: Schedule
     pending_schedule: Schedule | None = None
-    migration_source: str | None = Field(default=None,min_length=1,max_length=100)
-    migration_account_id: str | None = Field(default=None,min_length=1,max_length=100)
-    migration_credential_constraints: dict[Name,Annotated[list['CredentialConstraint'],Field(min_length=1,max_length=10)]] = Field(default_factory=dict,max_length=10)
-
-
-class CredentialConstraint(Strict):
-    field: Name
-    prefix: str = Field(max_length=100)
-    expected: Digest
 
 
 def portable_record(kind,ident,value):
@@ -55,17 +45,13 @@ def portable_record(kind,ident,value):
     if kind=='connector_package':
         if clean['manifest']['id']!=ident or not any(v['digest']==clean['active'] and v['publisher']==clean['publisher'] for v in clean['versions']):
             raise ValueError('Invalid package history')
+        from ..adapters.trust import check_release
+        check_release(ident, clean['manifest']['version'], clean['publisher'])
         clean.update(installed=False,enabled=False,permissions=None)
     else:
         from .schema import json_size
         json_size(clean['config'],64*1024)
-        from .bundled import retired_method
-        if retired_method(clean['adapter_id'],clean['method']):
-            clean.pop('pending_schedule',None)
-        else:
-            clean['pending_schedule']=clean.get('pending_schedule') or clean['schedule']
+        clean['pending_schedule']=clean.get('pending_schedule') or clean['schedule']
         clean.update(schedule=Schedule().model_dump(),verified=False,grant=None)
-        for field in ('migration_source','migration_account_id','migration_credential_constraints'):
-            if not clean.get(field):clean.pop(field,None)
     clean['revision']=secrets.token_hex(16)
     return clean

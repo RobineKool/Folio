@@ -1,4 +1,4 @@
-import {historicalPlatform} from './legacySources.ts';
+import {sourceNames} from './sourceNames.ts';
 import type {Row} from './main';
 
 export const categories:Record<string,string>={cash:'现金',stock:'真实股票',etf:'ETF',money_fund:'货币基金',bond_fund:'债券基金',mixed_fund:'混合基金',equity_fund:'股票基金',commodity_fund:'商品基金',crypto:'加密资产',stablecoin:'稳定币',other:'其他资产'};
@@ -9,8 +9,8 @@ export type CustomGroup={id:string;name:string};
 export const customGroupId=(mode:GroupMode)=>mode.startsWith('custom:')?mode.slice(7):null;
 export const availableGroupModes=(groups:CustomGroup[]=[]):Record<string,string>=>({...groupModes,...Object.fromEntries(groups.map(g=>['custom:'+g.id,'按'+g.name]))});
 let platformNames:Record<string,string>={};
-export function setPlatformNames(items:{id:string;name:string}[]){platformNames=Object.fromEntries(items.flatMap(p=>[[p.id,p.name],['custom.'+p.id,p.name],['custom.org.folio.'+p.id,p.name]]));}
-export const platform=(s:string)=>platformNames[s]||historicalPlatform(s);
+export function setPlatformNames(items:{id:string;name:string}[]){platformNames=Object.fromEntries(items.flatMap(p=>[[p.id,p.name],['custom.'+p.id,p.name]]));}
+export const platform=(s:string)=>platformNames[s]||sourceNames[s]||'其他平台';
 
 export function holdingLocation(h:Pick<Row,'symbol'|'source'|'account'|'partition_label'>,names:Record<string,string>){
  return [h.symbol,h.account||names[h.source]||platform(h.source),h.partition_label].filter(Boolean).join(' · ');

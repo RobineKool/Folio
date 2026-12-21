@@ -1,41 +1,17 @@
 """Cash-cost evidence from daily statements; never infer cost from market value."""
-from .legacy_portfolio import historical_statement
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Literal
-
-from pydantic import BaseModel, Field
 
 D = Decimal
 
 
-class StatementTrade(BaseModel):
-    symbol: str = Field(pattern=r'^[A-Z][A-Z0-9.\-]{0,39}$')
-    side: Literal['buy', 'sell']
-    quantity: Decimal = Field(gt=0, allow_inf_nan=False)
-    amount: Decimal = Field(gt=0, allow_inf_nan=False)
-    fee: Decimal = Field(ge=0, allow_inf_nan=False)
-
-
-class StatementActivity(BaseModel):
-    version: Literal[1] = 1
-    complete: bool
-    reason: str = Field(max_length=300)
-    trades: list[StatementTrade] = Field(default_factory=list, max_length=5000)
-
-
 def save_evidence(vault, snap, key):
-    activity = snap.summary.get('cost_activity')
     normalized = snap.summary.get('statement_activity')
     if normalized is not None and (snap.adapter or {}).get('protocol') == 3:
         from .connector_v3.schema import CostActivity
         activity = CostActivity.model_validate(normalized).model_dump(mode='json')
         vault.put('cost_statement', key, {'snapshot_id': key, 'protocol': 3, 'activity': activity})
-    elif historical_statement(snap.source) and activity is not None:
-        activity = StatementActivity.model_validate(activity).model_dump(mode='json')
-        # Separate versioned evidence enriches a duplicate PDF without rewriting it.
-        vault.put('cost_statement', key, {'snapshot_id': key, 'activity': activity})
 
 
 def consecutive(previous, current):
@@ -54,7 +30,7 @@ def statement_costs(vault):
     superseded = {s.get('supersedes') for s in snapshots if s.get('supersedes')}
     for snap in snapshots:
         normalized=(snap.get('adapter') or {}).get('protocol')==3 and snap.get('summary',{}).get('statement_activity') is not None
-        if (normalized or (historical_statement(snap['source']) and snap.get('method') != 'desktop')) and snap['id'] not in superseded:
+        if normalized and snap['id'] not in superseded:
             accounts[(snap.get('account_id') or snap['account'], snap.get('partition_id', 'holdings'))].append(snap)
     overrides = {}
     for entry in sorted(vault.all('override_history'), key=lambda e: e.get('at', '')):
@@ -68,16 +44,14 @@ def statement_costs(vault):
         for snap in sorted(snap_list, key=lambda s: s['fetched_at']):
             by_day[datetime.fromisoformat(snap['as_of']).date()] = snap
         for day, snap in sorted(by_day.items()):
-            normalized=(snap.get('adapter') or {}).get('protocol')==3
-            evidence = vault.get('cost_statement', snap['id'], {}).get('activity') or snap.get('summary', {}).get('statement_activity' if normalized else 'cost_activity')
+            evidence = vault.get('cost_statement', snap['id'], {}).get('activity') or snap.get('summary', {}).get('statement_activity')
             from .connector_v3.schema import CostActivity
-            activity = (CostActivity if normalized else StatementActivity).model_validate(evidence) if evidence else None
+            activity = CostActivity.model_validate(evidence) if evidence else None
             ledger = defaultdict(list)
             if activity and activity.complete:
                 for trade in activity.trades:
-                    # The legacy statement source has a single USD market.
-                    key=(trade.market,trade.symbol,trade.currency) if normalized else ('legacy',trade.symbol,'USD')
-                    ledger[key].append(StatementTrade.model_validate(trade.model_dump()))
+                    key=(trade.market,trade.symbol,trade.currency)
+                    ledger[key].append(trade)
             current = {}
             for h in snap['holdings']:
                 if h['category'] != 'stock':
@@ -94,24 +68,24 @@ def statement_costs(vault):
                     source = 'statement_trades'
                     note = activity.reason if activity and not activity.complete else '缺少期初成本或连续结单，需补录一次剩余成本。'
                     if activity and activity.complete:
-                        instrument=(h.get('market',''),h['symbol'],h['currency']) if normalized else ('legacy',h['symbol'],h['currency'])
+                        instrument=(h.get('market',''),h['symbol'],h['currency'])
                         trades = ledger[instrument]
                         buy = next((t for t in trades if t.side == 'buy'), None)
                         sell = next((t for t in trades if t.side == 'sell'), None)
                         q = D(h['quantity'])
-                        opening = q - (buy.quantity if buy else 0) + (sell.quantity if sell else 0)
+                        opening = q - (D(buy.quantity) if buy else 0) + (D(sell.quantity) if sell else 0)
                         prior = previous.get((h.get('market',''),h['symbol'],h['currency']))
                         if buy and sell:
                             note = '同日既买又卖但结单无成交时分，无法确定移动平均顺序。'
                         elif opening < 0:
                             note = '成交数量与期末持仓无法对平。'
                         elif opening == 0 and buy:
-                            cost = str(buy.amount + buy.fee)
+                            cost = str(D(buy.amount) + D(buy.fee))
                             note = f"结单买入 {buy.amount} + 费用 {buy.fee} {h['currency']}；当日期初持仓为零。"
                         elif prior and previous_day and consecutive(previous_day, day) and prior[0] == opening and prior[1] is not None:
                             cost = D(prior[1])
                             if buy:
-                                cost += buy.amount + buy.fee
+                                cost += D(buy.amount) + D(buy.fee)
                             if sell:
                                 cost *= q / opening
                             cost = str(cost)

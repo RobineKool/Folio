@@ -7,7 +7,6 @@ import stat
 import zipfile
 from pathlib import PurePosixPath
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-from .schema import Manifest
 
 MAX_PACKAGE = 16 * 1024 * 1024
 MAX_EXPANDED = 32 * 1024 * 1024
@@ -73,22 +72,6 @@ def read_signed_archive(data):
         raise AdapterError('适配包结构、签名或兼容性校验失败。') from None
 
 
-def inspect_package(data):
-    try:
-        archive = read_signed_archive(data)
-        files = archive['files']
-        manifest = Manifest.model_validate(read_json(files['manifest.json']))
-        if manifest.parser.entry not in files or any(p not in files for p in manifest.tests):
-            raise AdapterError('缺少解析器或测试样本。')
-        if manifest.policy_file and manifest.policy_file not in files:
-            raise AdapterError('缺少清单引用的签名策略文件。')
-        return {**archive, 'manifest': manifest.model_dump()}
-    except AdapterError:
-        raise
-    except Exception:
-        raise AdapterError('适配包结构、签名或兼容性校验失败。') from None
-
-
 def build_package(files, key):
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
     hashes = {name: digest(value) for name, value in files.items()}
@@ -102,15 +85,3 @@ def build_package(files, key):
             info.external_attr = 0o100644 << 16
             archive.writestr(info, content)
     return buffer.getvalue()
-
-
-def permissions(manifest):
-    result = []
-    for item in manifest['access']:
-        data = item['data']
-        parser_input = data in ('document_text', 'api_response')
-        result.append({**item, 'reader': 'parser' if parser_input else 'host',
-                       'required': data != 'pdf_password', 'persisted': not parser_input,
-                       'retention': '仅处理期间；保存规范化持仓与来源摘要' if parser_input else '连接凭证在本机加密保存；单次文件密码用后释放',
-                       'recipient': '仅本机' if data in ('document_text', 'pdf_password', 'api_response') else '已连接邮箱服务' if data == 'mail_credentials' else '已核验券商接口'})
-    return result

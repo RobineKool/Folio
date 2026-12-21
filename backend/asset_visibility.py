@@ -2,14 +2,8 @@
 from .row_kinds import is_adjustment
 from typing import Literal
 from pydantic import BaseModel, Field, ConfigDict
-from .identities import current_key as storage_key, platform_for, account_name
-from .usmart_desktop_data import is_desktop
+from .identities import current_key, account_name
 from .models import now
-
-
-def current_key(snap):
-    # Desktop and statement equities keep the same visibility and manual row identity.
-    return storage_key({**snap, 'partition_id': 'holdings'}) if is_desktop(snap) else storage_key(snap)
 
 
 class HoldingSelection(BaseModel):
@@ -30,7 +24,7 @@ def inventory(vault):
     platforms = {p['id']: p['name'] for p in vault.all('platform')}
     result = []
     for snap in latest_snapshots(vault):
-        platform = snap.get('platform_id') or platform_for(snap['source'])
+        platform = snap.get('platform_id') or snap['source']
         exclusion = vault.get('asset_exclusion', current_key(snap), {})
         result.append({'snapshot_id': snap['id'], 'platform_id': platform,
             'platform': platforms.get(platform, platform), 'account': account_name(vault, snap),
@@ -53,7 +47,7 @@ def change_visibility(vault, body):
         for selection in body.holdings:
             if selection.id not in rows or rows[selection.id][0]['id'] != selection.snapshot_id:
                 raise ValueError('持仓已更新，请刷新资产管理后重新选择。')
-        known = {s.get('platform_id') or platform_for(s['source']) for s in snapshots}
+        known = {s.get('platform_id') or s['source'] for s in snapshots}
         if set(body.platforms) - known:
             raise ValueError('平台已变化，请刷新后重试。')
         stamp = now()
@@ -61,7 +55,7 @@ def change_visibility(vault, body):
         for snap in snapshots:
             key = current_key(snap)
             selected = {r.id for r in body.holdings if r.snapshot_id == snap['id']}
-            whole = (snap.get('platform_id') or platform_for(snap['source'])) in body.platforms
+            whole = (snap.get('platform_id') or snap['source']) in body.platforms
             if not selected and not whole:
                 continue
             old = vault.get('asset_exclusion', key, {'id': key, 'holdings': {}})
@@ -109,7 +103,7 @@ def restore_scopes(vault, snapshots, *, before=None, partial=False, restore_liab
             key = current_key(snap)
             old = vault.get('asset_exclusion', key)
             if old and (before is None or old.get('at') and old['at'] <= before):
-                if is_desktop(snap) or partial:
+                if partial:
                     from .portfolio import latest_snapshots, holding_id
                     if old.get('all'):
                         sources = vault.all('current') if partial else latest_snapshots(vault)

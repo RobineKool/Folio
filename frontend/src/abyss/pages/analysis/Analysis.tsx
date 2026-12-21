@@ -1,6 +1,5 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {ConnectorCosts} from '../../../ConnectorCosts';
-import {LegacyCostReport} from '../../../LegacyCostReport';
 import {api} from '../../api';
 import {useDashboard} from '../../data';
 import {day, fmt, num, signed, signedPct, tone} from '../../format';
@@ -66,10 +65,10 @@ export function Analysis() {
       <div className="cost-grid">
         <article className="pnl cost-card"><span className="cc-plat">{costs?.providers?.statement.join(' · ') || '交易结单'}</span><h3>结单自动计算</h3><span className="cc-value"><strong>{costs?.statement_known ?? '—'}</strong><small>项</small></span><p>成交、逐项费用与汇总对平后自动计入；连续结单继续维护。缺少期初或交易日期中断时暂停。</p><footer><span className="st ok">保留来源依据</span></footer></article>
         <article className={'pnl cost-card' + (costs?.carry.length ? ' st-warn' : '')}><span className="cc-plat">{costs?.providers?.carry.join(' · ') || '资产证明'}</span><h3>沿用上期成本</h3><span className="cc-value"><strong>{costs?.carry.length ?? '—'}</strong><small>项待核对</small></span><p>完整证明的份额相同，且已核对期间没有交易或其他成本变动后，才可沿用。缺少依据时继续保持未知。</p><footer><span className={'st ' + (costs?.carry.length ? 'warn' : 'idle')}>{costs?.carry.length ? '等待核对' : '暂无可沿用'}</span>{!!costs?.carry.length && <button className="cd-act is-hot" onClick={() => scroll(carryList.current)}>核对并沿用 ›</button>}</footer></article>
-        {(!!poolCount || !!costs?.archive) && <article className="pnl cost-card"><span className="cc-plat">已保存的报告</span><h3>合并成本记录</h3><span className="cc-value"><strong>{(poolCount ?? 0) + (costs?.archive ? 1 : 0)}</strong><small>份报告</small></span><p>查看当时核对的钱包数量、历史流水和剩余成本。</p><footer><button className="cd-act" onClick={() => { if (pools.current) { pools.current.open = true; scroll(pools.current); } }}>查看记录 ›</button></footer></article>}
+        {!!poolCount && <article className="pnl cost-card"><span className="cc-plat">已保存的报告</span><h3>合并成本记录</h3><span className="cc-value"><strong>{poolCount}</strong><small>份报告</small></span><p>查看当时核对的钱包数量、历史流水和剩余成本。</p><footer><button className="cd-act" onClick={() => { if (pools.current) { pools.current.open = true; scroll(pools.current); } }}>查看记录 ›</button></footer></article>}
       </div>
       {!!costs?.carry.length && <div className="pnl carry-list" ref={carryList}><h3>份额未变 · 等待核对</h3>{costs.carry.map((c) => <div className="carry-row" key={c.holding_id}><span><b>{c.name}</b><small>{c.symbol} · {c.provider || c.account} · 上期 {day(c.previous_as_of)}</small></span><strong>{fmt(c.cost)} {c.currency}</strong><button className="btn btn-ghost btn-sm" onClick={() => setCarry(c)}>核对并沿用</button></div>)}</div>}
-      <details className="pnl cost-details legacy-module" hidden={!poolCount && !costs?.archive && !hasCostSource} ref={pools}><summary>合并成本与流水记录</summary><ConnectorCosts api={api} revision={revision + reload} onChange={changed} onSourceAvailability={setHasCostSource}/>{costs?.archive && <LegacyCostReport report={costs.archive}/>}</details>
+      <details className="pnl cost-details legacy-module" hidden={!poolCount && !hasCostSource} ref={pools}><summary>合并成本与流水记录</summary><ConnectorCosts api={api} revision={revision + reload} onChange={changed} onSourceAvailability={setHasCostSource}/></details>
     </section>
     <div className="pnl note-pnl"><Icon name="shield" size={20}/><div><b>关于盈亏口径</b><p>每项持仓只计一次盈亏。手动设置优先于同步数据，手动成本和盈亏会跨同步保留，数量变化时会提示核对。参考收益率按 盈亏 ÷（市值 − 盈亏）计算，不代表完整的历史回报率。未知值保留空缺；净资产变化不等于投资收益。</p></div></div>
     <PageFooter/>

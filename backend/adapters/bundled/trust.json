@@ -1,1 +1,9 @@
-{"public_key":"MJ8m/Tuv/1FZ/Qi+ya7v/YFvFSsvOoGnMMDzRK49Mzk=","publisher":"5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43"}
+{
+  "public_key": "MJ8m/Tuv/1FZ/Qi+ya7v/YFvFSsvOoGnMMDzRK49Mzk=",
+  "publisher": "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43",
+  "minimum_versions": {
+    "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43": {
+      "org.folio.binance": "4.0.0"
+    }
+  }
+}

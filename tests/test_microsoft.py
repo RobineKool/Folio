@@ -11,11 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import microsoft as ms
-from backend.adapters import legacy_mail as legacy_mail
 from backend.app import create_app, Engine
-from backend.legacy_connectors import LegacyConnectorRetired
 from backend.backup import export_backup, restore_backup
-from backend.connectors import SyncError
+from backend.source_errors import SyncError
 from backend.models import Snapshot, Holding
 from backend.vault import Vault
 
@@ -56,7 +54,7 @@ def seed(vault, expired=False):
     vault.put('secret', 'microsoft', {**ms.token_record(TOKEN), 'client_id': CLIENT_ID, 'username': MAIL,
               'account_id': 'user-1', 'expires_at': 0 if expired else time.time() + 3600})
     vault.put('secret', 'mail', {'pdf_password': 'PDF_PRIVATE'})
-    vault.put('config', 'usmart_mail', CONFIG)
+    vault.put('config', 'mail_connection', CONFIG)
     return ms.MicrosoftAuth(vault)
 
 
@@ -140,118 +138,6 @@ def test_refresh_rotates_and_revoked_grant_stops_scheduling(vault, monkeypatch):
     assert vault.get('secret', 'microsoft')['refresh_token'] == ''
 
 
-def message(ident, sender=None, subject='日结单'):
-    return {'id': ident, 'receivedDateTime': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'from': {'emailAddress': {'address': sender or CONFIG['sender']}}, 'subject': subject, 'hasAttachments': True}
-
-
-def pdf(ident='pdf-1'):
-    return {'@odata.type': '#microsoft.graph.fileAttachment', 'id': ident, 'name': 'statement.pdf',
-            'contentType': 'application/pdf', 'size': 40, 'isInline': False}
-
-
-def snapshot(data=b'pdf', account='verified', when='2026-09-08T00:00:00+08:00'):
-    return Snapshot(source='usmart', account=account, as_of=when,
-                    holdings=[Holding(symbol='TEST', name='Test', currency='USD', quantity=1, price=100)],
-                    source_hash=hashlib.sha256(data).hexdigest())
-
-
-def test_graph_readonly_filtering_pdf_dedup_and_rescan(vault, monkeypatch):
-    auth = seed(vault)
-    messages = [message('ignore', sender='other@example.com'), message('monthly', subject='月结单'), message('daily')]
-    def handler(req):
-        if req.url.path.endswith('/$value'):
-            return httpx.Response(200, content=b'pdf')
-        if req.url.path.endswith('/attachments'):
-            return httpx.Response(200, json={'value': [pdf()]})
-        return httpx.Response(200, json={'value': messages})
-    calls = transport(monkeypatch, handler)
-    monkeypatch.setattr(legacy_mail, 'parse_statement_isolated', lambda data, password: snapshot(data))
-    result = legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert '匹配 1 封，新增 1 份' in result
-    assert '检查 0 封' in legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    messages.append(message('resent'))
-    assert '新增 0 份' in legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert len(vault.all('snapshot')) == 1
-    assert all(req.method == 'GET' for req in calls)
-    assert all('ignore' not in str(req.url) and 'monthly' not in str(req.url) for req in calls)
-    assert all(req.headers['prefer'] == 'IdType="ImmutableId"' for req in calls)
-
-
-def test_graph_resume_across_pages_and_fifty_mail_limit(vault, monkeypatch):
-    auth = seed(vault)
-    pages = {'0': [message(str(i), subject='Unrelated') for i in range(50)], '50': [message('50', subject='Unrelated')]}
-    def handler(req):
-        offset = req.url.params.get('$skip', '0')
-        body = {'value': pages[offset]}
-        if offset == '0':
-            body['@odata.nextLink'] = ms.GRAPH + '/me/mailFolders/inbox/messages?$skip=50'
-        return httpx.Response(200, json=body)
-    transport(monkeypatch, handler)
-    assert '检查 50 封' in legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert '检查 1 封' in legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert len(vault.all('graph_mail_state')[0]['seen']) == 51
-    assert vault.all('graph_mail_state')[0]['next_url'] is None
-
-
-@pytest.mark.parametrize('url', ['https://evil.example/v1.0/me/mailFolders/inbox/messages',
-    'https://graph.microsoft.com.evil.example/v1.0/me/mailFolders/inbox/messages',
-    'https://graph.microsoft.com/v1.0/me/sendMail', 'http://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages'])
-def test_reject_untrusted_pagination_without_sending_tokens(vault, monkeypatch, url):
-    auth = seed(vault)
-    calls = transport(monkeypatch, lambda req: httpx.Response(200, json={'value': [], '@odata.nextLink': url}))
-    with pytest.raises(SyncError, match='分页地址异常'):
-        legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert len(calls) == 1 and calls[0].url.host == 'graph.microsoft.com'
-
-
-def test_invalid_second_pdf_does_not_commit_first_or_advance(vault, monkeypatch):
-    auth = seed(vault)
-    def handler(req):
-        if req.url.path.endswith('/$value'):
-            return httpx.Response(200, content=b'bad' if '/bad/' in req.url.path else b'good')
-        if req.url.path.endswith('/attachments'):
-            return httpx.Response(200, json={'value': [pdf(), pdf('bad')]})
-        return httpx.Response(200, json={'value': [message('multi')]})
-    transport(monkeypatch, handler)
-    monkeypatch.setattr(legacy_mail, 'parse_statement_isolated', lambda data, pw: snapshot(data, 'wrong' if data == b'bad' else 'verified'))
-    with pytest.raises(SyncError, match='账户不一致'):
-        legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert not vault.all('snapshot') and not vault.all('graph_mail_state')
-
-
-def test_missing_pdf_oversized_pdf_and_remote_error_are_safe(vault, monkeypatch):
-    auth = seed(vault)
-    attachments = []
-    def handler(req):
-        return httpx.Response(200, json={'value': attachments if req.url.path.endswith('/attachments') else [message('one')]})
-    transport(monkeypatch, handler)
-    with pytest.raises(SyncError, match='未发现'):
-        legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    attachments.append({**pdf(), 'size': 13 * 1024 * 1024})
-    with pytest.raises(SyncError, match='大小不受支持'):
-        legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    transport(monkeypatch, lambda req: httpx.Response(403, json={'error': 'ACCESS_PRIVATE'}))
-    with pytest.raises(SyncError) as error:
-        legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert 'PRIVATE' not in str(error.value)
-    assert not vault.all('snapshot') and not vault.all('graph_mail_state')
-    assert 'PRIVATE' not in str(vault.all('event'))
-
-
-def test_expired_access_token_retries_once_with_refresh(vault, monkeypatch):
-    auth = seed(vault)
-    def handler(req):
-        if req.url.host == 'login.microsoftonline.com':
-            return httpx.Response(200, json={**TOKEN, 'access_token': 'NEW_ACCESS'})
-        if req.headers['Authorization'] == 'Bearer NEW_ACCESS':
-            return httpx.Response(200, json={'value': []})
-        return httpx.Response(401, json={})
-    calls = transport(monkeypatch, handler)
-    assert '检查 0 封' in legacy_mail.sync_microsoft(vault, CONFIG, {'pdf_password': 'test'}, auth)
-    assert len(calls) == 3
-
-
 def test_settings_cancel_pending_login_disconnect_and_sync_lock(vault, monkeypatch):
     transport(monkeypatch, oauth_response)
     app = create_app(vault, run_scheduler=False)
@@ -266,14 +152,14 @@ def test_settings_cancel_pending_login_disconnect_and_sync_lock(vault, monkeypat
         try:
             assert client.delete('/api/microsoft/connection', headers=headers).status_code == 409
             assert client.post('/api/mail/connection', json={'username': MAIL}, headers=headers).status_code == 409
-            assert client.post('/api/connections/usmart_mail', json=CONFIG, headers=headers).status_code == 410
+            assert client.post('/api/connections/usmart_mail', json=CONFIG, headers=headers).status_code in (404,422)
         finally:
             app.state.engine.connectors.active.clear()
             vault.delete('connector_connection', 'current-mail')
         assert client.delete('/api/credentials/mail', headers=headers).status_code == 200
         assert not app.state.engine.microsoft.status()['connected']
         assert not app.state.engine.configured('usmart_mail')
-        assert vault.get('config', 'usmart_mail') == CONFIG
+        assert vault.get('config', 'mail_connection') == CONFIG
 
 
 def test_cancel_while_microsoft_response_in_flight_does_not_store(vault, monkeypatch):
@@ -302,24 +188,3 @@ def test_temporary_refresh_failure_preserves_grant_for_retry(vault, monkeypatch)
         auth.access_token(CONFIG)
     assert auth.status()['connected']
     assert vault.get('secret', 'microsoft')['refresh_token'] == TOKEN['refresh_token']
-
-
-def test_retired_engine_preserves_microsoft_grant_and_legacy_schedule(vault, monkeypatch):
-    seed(vault, expired=True)
-    from backend.models import Schedule
-    schedule = Schedule(mode='daily', times=['09:00', '21:00']).model_dump(mode='json')
-    vault.put('config', 'usmart_mail', {**CONFIG, 'schedule': schedule})
-    def handler(req):
-        if req.url.host == 'login.microsoftonline.com':
-            return httpx.Response(200, json=TOKEN)
-        return httpx.Response(200, json={'value': []})
-    calls = transport(monkeypatch, handler)
-    engine = Engine(vault)
-    before = {kind: deepcopy(vault.all(kind)) for kind in ('secret', 'config', 'job', 'snapshot')}
-    try:
-        assert not engine.configured('usmart_mail')
-        with pytest.raises(LegacyConnectorRetired):engine.run('usmart_mail')
-        assert calls == [] and all(vault.all(kind) == value for kind, value in before.items())
-        assert vault.get('config', 'usmart_mail')['schedule'] == schedule
-    finally:
-        engine.close()

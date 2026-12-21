@@ -38,15 +38,15 @@ def seed(vault, client, empty):
     vault.put('job', 'market', {'status': 'success', 'message': '已更新 12 个标的', 'last_success': (NOW - timedelta(minutes=25)).isoformat()})
     if empty:
         return
-    usmart = [h('MSFT', '微软', 'stock', 'medium', 'USD', '12', '4920', '4500'), h('AAPL', '苹果', 'stock', 'medium', 'USD', '24', '4440', '4140'),
+    stocks = [h('MSFT', '微软', 'stock', 'medium', 'USD', '12', '4920', '4500'), h('AAPL', '苹果', 'stock', 'medium', 'USD', '24', '4440', '4140'),
               h('NVDA', '英伟达', 'stock', 'medium', 'USD', '25', '3125')]
-    save_snapshot(vault, Snapshot(source='usmart', account='美股账户', as_of=NOW - timedelta(days=1), holdings=usmart))
-    save_snapshot(vault, Snapshot(source='usmart', account='现金账户', as_of=NOW, holdings=[h('USD', '美元现金', 'cash', 'low', 'USD', '680', '680')]))
-    save_snapshot(vault, Snapshot(source='binance_spot', account='现货', as_of=NOW, holdings=[
+    save_snapshot(vault, Snapshot(source='manual', account='美股账户', as_of=NOW - timedelta(days=1), holdings=stocks))
+    save_snapshot(vault, Snapshot(source='manual', account='现金账户', as_of=NOW, holdings=[h('USD', '美元现金', 'cash', 'low', 'USD', '680', '680')]))
+    save_snapshot(vault, Snapshot(source='manual', account='现货', as_of=NOW, holdings=[
         h('BTC', '比特币', 'crypto', 'high', 'USD', '0.0612', '5875.20', '5109.20'), h('ETH', '以太坊', 'crypto', 'high', 'USD', '0.85', '2890', '3032.80'),
         h('BNB', 'BNB', 'crypto', 'high', 'USD', '2.1', '1302', '1213.80')]))
-    save_snapshot(vault, Snapshot(source='binance_earn', account='Simple Earn', as_of=NOW, holdings=[h('USDT', 'USDT 活期理财', 'stablecoin', 'low', 'USD', '1800', '1800', '1787.60')]))
-    save_snapshot(vault, Snapshot(source='licaitong', method='certificate', account='资产证明', as_of=NOW - timedelta(days=5), holdings=[
+    save_snapshot(vault, Snapshot(source='manual', account='Simple Earn', as_of=NOW, holdings=[h('USDT', 'USDT 活期理财', 'stablecoin', 'low', 'USD', '1800', '1800', '1787.60')]))
+    save_snapshot(vault, Snapshot(source='manual', account='资产证明', as_of=NOW - timedelta(days=5), holdings=[
         h('NDX-A', '示例纳指 100 联接 A', 'equity_fund', 'medium', 'CNY', '9876.54', '17181.48', '14638.42'),
         h('MMF', '示例货币基金', 'money_fund', 'low', 'CNY', '21032.18', '21032.18', '20882.14'),
         h('BOND-C', '示例中短债 C', 'bond_fund', 'low', 'CNY', '8265.77', '9184.82', '9059.34')]))
@@ -75,11 +75,11 @@ def seed(vault, client, empty):
     # NVDA: a manual cost at 25 shares, then a newer snapshot with 30 shares -> 成本待核对.
     nvda = rows['NVDA']
     client.post(f"/api/holdings/{nvda['id']}/cost", json={'snapshot_id': nvda['snapshot_id'], 'cost': '3300', 'cost_mode': 'total'}).raise_for_status()
-    usmart[2] = h('NVDA', '英伟达', 'stock', 'medium', 'USD', '30', '3750')
-    save_snapshot(vault, Snapshot(source='usmart', account='美股账户', as_of=NOW, holdings=usmart))
+    stocks[2] = h('NVDA', '英伟达', 'stock', 'medium', 'USD', '30', '3750')
+    save_snapshot(vault, Snapshot(source='manual', account='美股账户', as_of=NOW, holdings=stocks))
 
-    # One failed sync on the funding wallet.
-    vault.put('event', uuid.uuid4().hex, {'source': 'binance_funding', 'name': '币安 · 资金钱包', 'at': (NOW - timedelta(hours=2)).isoformat(), 'status': 'error', 'message': '网络超时，请检查代理后重试。'})
+    # One failed reference rate refresh.
+    vault.put('event', uuid.uuid4().hex, {'source': 'fx', 'name': '参考汇率', 'at': (NOW - timedelta(hours=2)).isoformat(), 'status': 'error', 'message': '网络超时，请检查代理后重试。'})
 
 
 def main():

@@ -1,13 +1,12 @@
 import {useEffect,useLayoutEffect,useRef,useState,type DragEvent,type PointerEvent} from 'react';
 import {ArrowDownRight,Check,GripVertical,Trash2} from 'lucide-react';
 import {Modal} from './Modal';
-import type {AdapterApi} from './adapterAccounts';
+import {disconnectPath, type AdapterApi} from './adapterAccounts';
 import {TaskLayout} from './taskLayout';
 import './assetCleanup.css';
 import './taskDisposal.css';
 
 export type TaskLink={id:string;name:string;platform:string;connection:any};
-export function disconnectPath(connection:any){return (connection.protocol_version===3?'/connectors/connections/':'/connections/adapters/')+connection.id+'/disconnect'}
 const stamp=(value?:string)=>value?new Date(value).toLocaleString('zh-CN',{hour12:false}):'尚未成功核对';
 
 export function useTaskDisposal(links:TaskLink[],api:AdapterApi,onChange:()=>void|Promise<void>,notify:(s:string)=>void){

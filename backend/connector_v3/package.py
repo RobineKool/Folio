@@ -1,8 +1,8 @@
-"""Immutable signed connector archive, independent of the legacy install path."""
+"""Immutable signed protocol 3 connector archive."""
 from dataclasses import dataclass
 
 from ..adapters.package import canonical, digest, read_json, read_signed_archive
-from ..adapters.archive_registry import official_key
+from ..adapters.trust import check_release
 from ..adapters.schema import version
 from .errors import ConnectorError
 from .schema import Manifest
@@ -27,8 +27,7 @@ def inspect_package(data, *, host_version=None, host_capabilities=None):
     try:
         archive = read_signed_archive(data)
         manifest = Manifest.model_validate(read_json(archive['files']['manifest.json']))
-        if manifest.id.startswith('org.folio.') and archive['publisher'] != official_key():
-            raise ConnectorError('PACKAGE')
+        check_release(manifest.id, manifest.version, archive['publisher'])
         if manifest.entry not in archive['files'] or any(p not in archive['files'] for p in manifest.tests):
             raise ConnectorError('PACKAGE')
         if not archive['files'][manifest.entry].startswith(b'\x00asm\x01\x00\x00\x00'):

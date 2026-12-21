@@ -1,0 +1,8 @@
+{
+  "id": "ecb",
+  "market": "fx",
+  "name": "ECB 参考汇率",
+  "codec": "fx-table.v1",
+  "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "history": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"
+}

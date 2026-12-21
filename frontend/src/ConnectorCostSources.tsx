@@ -1,17 +1,15 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccountWizard} from './AccountWizard';
 import type {AdapterApi} from './adapterAccounts';
-import {deferredApiMethod} from './connectorConfig';
 
 export function costSources(catalog:any,connections:any[],accounts:any[]){
  return (catalog?.installed||[]).filter((adapter:any)=>adapter.enabled&&!adapter.missing&&!adapter.uninstalled&&adapter.manifest.protocol_version===3)
   .flatMap((adapter:any)=>Object.entries(adapter.manifest.methods).filter(([,method]:[string,any])=>!!method.proof?.activity?.costs)
    .map(([id,method]:[string,any])=>({adapter,method:id,label:method.label,pool:method.proof.activity.costs.label,
     scopes:method.proof.activity.scopes.map((scope:string)=>adapter.manifest.scopes[scope].label),
-    canCreate:!deferredApiMethod(method),
     connections:connections.filter(connection=>connection.adapter_id===adapter.id&&connection.method===id)
      .map(connection=>({...connection,account_name:accounts.find(account=>account.id===connection.account_id)?.name||'账户'}))}))
-   .filter(source=>source.canCreate||source.connections.length>0));
+   );
 }
 
 export function costWizardStart(source:any,connection?:any){
@@ -21,11 +19,11 @@ export function costWizardStart(source:any,connection?:any){
 
 export function CostSourceCards({sources,onConfigure}:{sources:any[];onConfigure:(source:any,connection?:any)=>void}){
  if(!sources.length)return null;
- return <section className="cost-connector-sources" aria-label="合并成本同步来源"><h3>合并成本同步来源</h3><p className="help">保存持仓后，首次成本仍需单独确认。高级 API 成本方式暂不提供新建入口；已有连接和历史保留。</p>
+ return <section className="cost-connector-sources" aria-label="合并成本同步来源"><h3>合并成本同步来源</h3><p className="help">保存持仓后，首次成本仍需单独确认。请先核对流水覆盖范围和期初持仓。</p>
   <div className="cost-source-grid">{sources.map(source=><div key={source.adapter.id+':'+source.method}>
    <strong>{source.adapter.manifest.name} · {source.label}</strong><p>{source.pool} · {source.scopes.join('、')}</p>
    <div className="cost-source-links">{source.connections.map((connection:any)=><div className="cost-source-link" key={connection.id}><span>{connection.account_name} · {connection.running?'正在读取':connection.verified?'已核对':'待核对'}</span> <button className="secondary" disabled={connection.running} onClick={()=>onConfigure(source,connection)}>{connection.verified?'读取并核对':'继续配置'}</button></div>)}</div>
-   {source.canCreate!==false&&<button className="secondary" onClick={()=>onConfigure(source)}>配置账户</button>}
+   <button className="secondary" onClick={()=>onConfigure(source)}>配置账户</button>
   </div>)}</div>
  </section>;
 }

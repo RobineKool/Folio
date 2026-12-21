@@ -41,9 +41,7 @@ def slots(manifest,scopes):
 
 
 def account_scope(snap):
-    # Only host acquisition/migration metadata can supply this field. Guests do
-    # not submit Snapshot.summary or decide relationships between local accounts.
-    return snap.get('summary',{}).get('coverage_account_id',snap.get('account_id'))
+    return snap.get('account_id')
 
 
 def compose(snapshots,*,keep_empty=False):
@@ -99,13 +97,9 @@ def compose(snapshots,*,keep_empty=False):
 
 def managed(snap):
     summary=snap.get('summary',{})
-    return ((snap.get('adapter') or {}).get('protocol')==3 or bool(summary.get('migrated_coverage'))
+    return ((snap.get('adapter') or {}).get('protocol')==3
             or snap.get('method')=='manual' and summary.get('manual_coverage',{}).get('protocol')==3)
 
 
 def current_view(snapshots,*,keep_empty=False):
-    # Legacy coverage rules only interpret records not yet migrated. Otherwise
-    # they could filter rows before the generic, index-based coverage is applied.
-    from ..legacy_portfolio import compose_snapshots
-    legacy=compose_snapshots([s for s in snapshots if not managed(s)])
-    return compose([*legacy,*(s for s in snapshots if managed(s))],keep_empty=keep_empty)
+    return compose(snapshots,keep_empty=keep_empty)

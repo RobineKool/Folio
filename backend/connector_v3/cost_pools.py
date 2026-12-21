@@ -172,11 +172,8 @@ def heads(vault,connection):return {asset:record['revision'] for asset,record in
 
 def manual_state(vault,account):
     from ..portfolio import holding_id
-    from ..identities import linked_account_ids
-    accounts=linked_account_ids(vault,account)
-    from .coverage import account_scope
     identifiers={holding_id(snapshot,holding) for snapshot in vault.all('snapshot')
-        if snapshot.get('account_id') in accounts or account_scope(snapshot)==account
+        if snapshot.get('account_id') == account
         for holding in snapshot['holdings']}
     return digest(canonical([[ident,vault.get('override',ident),vault.get('pnl_override',ident)] for ident in sorted(identifiers)]))
 

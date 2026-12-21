@@ -131,7 +131,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 
 ![操作演示：通过 CSV 导入新组合预览入账，并一键导出持仓明细](docs/screenshots/demos/csv-import-export.gif)
 
-### 7. 加密备份与跨设备无损迁移
+### 7. 加密备份与跨设备恢复
+
+本版只接入协议 3 平台包，并只恢复格式 3 的便携备份。发现旧平台账本时会停止加载。请保留旧数据目录，使用 `FOLIO_DATA_DIR` 指向独立空目录即可新建账本。
 
 更换电脑或重装系统时，设置 12 位以上独立密码即可导出 `.folio` 加密备份；在新设备恢复前会先只读预览将新增与已有保留记录，确认无误再合并恢复（恢复后按需同步一次汇率与行情即可刷新最新估值）。备份文件不包含 API 密钥、邮箱授权码、PDF 密码或浏览器会话。
 
@@ -157,7 +159,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 </tr>
 </table>
 
-[查看连接器协议 3（SDK）开发指南 →](docs/development/connectors-v3.md)
+[连接器协议 3（SDK）开发指南](docs/development/connectors-v3.md) · [独立行情扩展指南](docs/development/market-extensions.md)
 
 ---
 
@@ -168,7 +170,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 | --- | --- | --- |
 | **盈立证券 SG** | 美股与碎股桌面读取（兼容 4.6.13 清仓行排除）、独立美元现金桌面读取、日结单 PDF 文件 / 邮件 | [平台连接攻略](docs/guides/platform-connections.md) · [桌面读取专题](docs/guides/live-sync.md#desktop) |
 | **微信理财通** | 多页资产证明 PDF 文件 / 邮件、独立 Edge 网页扫码读取 | [平台连接攻略](docs/guides/platform-connections.md) · [网页扫码专题](docs/guides/live-sync.md#web) |
-| **币安 Binance** | 只读 API：现货钱包、非股票资金钱包、Simple Earn、资金钱包真实美股当前数量 | [平台连接攻略](docs/guides/platform-connections.md) |
+| **币安 Binance** | 只读 API：现货钱包、非股票资金钱包、Simple Earn、资金钱包真实美股当前数量。另可选择股票成交重建 | [平台连接攻略](docs/guides/platform-connections.md) |
 | **Bybit 国际版** | [官方签名可选适配包（2.0.4）](packaging/optional/bybit-accounts-2.0.4.folio-adapter)：`FUND` 资金账户、UTA 2.0 全仓/逐仓纯现货、活期理财与非 LST 链上质押本金 | [平台连接攻略](docs/guides/platform-connections.md) |
 | **社区适配包 / 其他平台** | 导入社区开发的第三方 `.folio-adapter` 适配包扩展任意新平台；也支持标准 UTF-8 CSV 批量导入与手动录入 | [社区适配包介绍](#community-adapters) · [协议 3 开发指南](docs/development/connectors-v3.md) · [三分钟演练](docs/user-guide.md#practice) |
 | **场外现金** | 独立记录银行卡活期、备用金等尚未被平台统计的现金余额 | [场外现金说明](docs/user-guide.md#connection-schedules) |

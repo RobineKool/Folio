@@ -103,25 +103,3 @@ def test_policy_is_derived_only_from_verified_paged_source_receipt():
         changed=copy.copy(batch);setattr(changed,field,value);assert describe(manifest,changed,receipts)=={}
     manifest.operations['read'].spec['proof']['kind']='json_statement'
     assert describe(manifest,batch,receipts)=={}
-
-
-@pytest.mark.parametrize('missing',[None,'namespace','stable','migrated','old_namespace','binding','constraint','length','platform'])
-def test_legacy_digest_bridge_requires_committed_stable_identity_and_exact_migration_constraint(state,missing):
-    vault,previous,current,row=state
-    current['summary'].update(identity_namespace='statement',identity_kind='stable')
-    previous['summary'].update(account_fingerprint='old-digest',migrated_coverage=True,migrated_identity_namespace='statement')
-    account={'id':'account-1','platform_id':current['platform_id'],'connector_identities':{'statement':'synthetic-binding'},
-        'connector_identity_constraints':{'statement':[{'prefix':'synthetic:','expected':'old-digest','length':64}]}}
-    if missing=='namespace':current['summary'].pop('identity_namespace')
-    elif missing=='stable':current['summary']['identity_kind']='weak'
-    elif missing=='migrated':previous['summary'].pop('migrated_coverage')
-    elif missing=='old_namespace':previous['summary']['migrated_identity_namespace']='other'
-    elif missing=='binding':account['connector_identities']['statement']='unconfirmed'
-    elif missing=='constraint':account['connector_identity_constraints']['statement'][0]['expected']='different-old'
-    elif missing=='length':account['connector_identity_constraints']['statement'][0]['length']=8
-    elif missing=='platform':account['platform_id']='other-platform'
-    vault.put('account',account['id'],account)
-    for s in (current,previous):vault.put('snapshot',s['id'],s)
-    candidates=carry_candidates(vault,[row])
-    if missing is None:assert candidates[0]['cost']=='80'
-    else:assert candidates==[]

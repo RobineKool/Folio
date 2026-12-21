@@ -23,9 +23,9 @@ from backend.connector_v3.errors import ConnectorError
 from backend.connector_v3.evidence import verify,validate_method_proofs
 from backend.connector_v3.runtime import RunOutput
 from backend.connector_v3.schema import Manifest
-from backend.connectors import SyncError
-from backend.licaitong_web import parse_page
-from tests.test_licaitong_web import page
+from backend.source_errors import SyncError
+from tests.reference.web import parse_page
+from tests.reference.data import page
 
 ROOT=Path(__file__).parents[1]/'backend/connector_v3/packages/licaitong'
 AT='2026-09-01T02:03:04+00:00'

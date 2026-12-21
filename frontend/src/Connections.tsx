@@ -119,7 +119,6 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
   const mailProvider=data?.mail_connection?.mail_provider;
   const mailCredential=mailProvider==='microsoft'?data?.microsoft?.connected:data?.credentials?.mail?.auth_code;
   return <div className="connections-workspace" ref={disposal.root}>
-    {adapterData.catalog.installed.some((p:any)=>p.execution_retired)&&<div className="notice"><span>有旧版适配包需要升级。原有持仓和历史可继续查看，旧同步计划已停止。</span><button className="text-button" onClick={onAdapters}>管理平台与适配包</button></div>}
     <div className="sync-overview" aria-label="同步任务概况">
       <div><span><Check size={15}/>已配置任务</span><strong>{configured}<small> / {tasks.length}</small></strong></div>
       <div><span><Clock3 size={15}/>已开启计划</span><strong>{scheduled}<small> 项</small></strong></div>
@@ -140,7 +139,7 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
         </section>)}
         {!tasks.length&&<Empty text="暂时没有同步任务，请先配置数据来源。"/>}
         <section className="sync-task-group" aria-label="行情与估值" data-task-layout><div className="sync-group-heading"><div><h3>行情与估值</h3><p>只更新价格与估值，持仓份额仍以最近一次同步或导入为准。</p></div></div><MarketBar status={state.market} valuation={state.valuation} api={api} onChange={refresh} notify={notify}/></section>
-        <div className="connection-adapter-link" data-task-layout><div><strong>平台账户与同步</strong><p>新连接首次核对成功后加入任务；迁移或更新后的已有任务会保留，重新授权并核对后才能恢复同步。</p></div><button className="secondary" onClick={onAdapters}>管理平台与适配包 <ArrowUpRight size={15}/></button></div>
+        <div className="connection-adapter-link" data-task-layout><div><strong>平台账户与同步</strong><p>新连接首次核对成功后加入任务；更新后的已有任务会保留，重新授权并核对后才能恢复同步。</p></div><button className="secondary" onClick={onAdapters}>管理平台与适配包 <ArrowUpRight size={15}/></button></div>
       </>}
       {section==='settings'&&<>
         <div className="connection-section-intro"><div><h2>连接设置</h2><p>每个账户在配置向导中管理凭证、授权和首次核对。共用邮箱、网络和后台启动设置集中在下方。</p></div></div>

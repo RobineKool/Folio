@@ -19,10 +19,10 @@ def prepare(stage):
     version = json.loads((root / 'frontend/package.json').read_text())['version']
     base, _, candidate = version.partition('-rc.')
     windows_version = base + '.' + (candidate or '0')
-    names = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=root).decode().split('\0')
+    names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
     # The Microsoft setup screen serves this guide through the local API.
-    sources = ['run.py', 'LICENSE', 'docs/outlook-setup.md', 'packaging/connector-release.json'] + [p for p in names if p.startswith('backend/') and p.endswith('.py')]
-    sources += [p for p in names if p.startswith('backend/adapters/bundled/')]
+    sources = ['run.py', 'LICENSE', 'docs/outlook-setup.md', 'packaging/connector-release.json'] + [p for p in names if p.startswith(('backend/', 'market_extensions/')) and p.endswith('.py')]
+    sources += [p for p in names if p.startswith(('backend/adapters/bundled/', 'market_extensions/providers/'))]
     def copy(source, relative):
         target = stage / relative
         assert target.resolve().is_relative_to(stage.resolve())

@@ -215,13 +215,10 @@ def test_public_authorization_state_tracks_updates_without_exposing_the_grant(se
     service.install(preview['preview_id'],preview['digest'],preview['permission_hash'])
     assert not service.connections()[0]['authorized']
     c=service.connection(ident)
-    c['migration_source']='synthetic-legacy-task'
-    service.vault.put('connector_connection',ident,c)
     service.configure(ConnectionBody(adapter_id=c['adapter_id'],account_id=c['account_id'],method=c['method'],
         scopes=c['scopes'],accepted_digest=preview['digest'],accepted_permissions=preview['permission_hash'],
         expected_revision=c['revision']),ident)
     assert service.connections()[0]['authorized'] and 'grant' not in service.connections()[0]
-    assert service.connections()[0]['migration_source']=='synthetic-legacy-task'
 
 
 def test_pending_schedule_survives_update_disable_and_credential_review(setup):

@@ -105,7 +105,7 @@ def test_manual_preview_is_rechecked_after_connection_mapping_change(installed, 
     assert service.vault.all('snapshot')==before
 
 
-def test_manual_entry_retains_partition_specific_migration_holding_id(installed, web):
+def test_manual_entry_ignores_untrusted_historical_holding_id(installed, web):
     service, account, _=installed
     metadata=service.vault.get('account',account)
     metadata.update(legacy_source='usmart',legacy_account='synthetic legacy',
@@ -115,7 +115,7 @@ def test_manual_entry_retains_partition_specific_migration_holding_id(installed,
         symbol='AAA',name='Synthetic stock',category='stock',currency='USD',quantity='1',value='80')])
     assert commit(web,preview).status_code==200
     snap=latest_snapshots(service.vault)[0]
-    assert holding_id(snap,snap['holdings'][0])=='retained-cost-id'
+    assert holding_id(snap,snap['holdings'][0])!='retained-cost-id'
     assert snap['method']=='manual' and snap['adapter'] is None
     assert 'legacy_identity' not in snap
 

@@ -1,7 +1,6 @@
 """Ledger row roles belong to the verified snapshot, never a ticker prefix."""
 from decimal import Decimal, InvalidOperation
 
-from .legacy_portfolio import historical_adjustment
 
 
 def is_adjustment(snapshot, holding):
@@ -19,4 +18,4 @@ def is_adjustment(snapshot, holding):
         return (snapshot.get('method') == 'connector'
                 and (snapshot.get('adapter') or {}).get('protocol') == 3
                 and holding['symbol'] in table['adjustments'])
-    return historical_adjustment(snapshot) and holding['symbol'] == 'ROUNDING.' + holding['currency']
+    return False

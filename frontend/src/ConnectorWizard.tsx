@@ -15,8 +15,7 @@ import {SyncDataSummary,syncDataScopes} from './SyncDataSummary';
 import {connectionDisplayName} from './adapterAccounts';
 import {syncScheduleText} from './syncData.ts';
 import {TaskPlanResult,WizardMilestone,type SetupMilestone} from './WizardMilestone';
-import {pendingScheduleText} from './ConnectorMigration';
-import {configIssue,defaults,fileAccept,connectionStartStep,matchingConnections,credentialFields,defaultScopes,completionSchedule,scopeIssue,startingMethod,offeredMethods,deferredApiMethod,configurationAccount,configurationAccounts,automaticSource} from './connectorConfig';
+import {configIssue,defaults,fileAccept,connectionStartStep,matchingConnections,credentialFields,defaultScopes,completionSchedule,scopeIssue,startingMethod,offeredMethods,configurationAccount,configurationAccounts,automaticSource} from './connectorConfig';
 import type {AdapterApi} from './adapterAccounts';
 import './account-wizard.css';
 
@@ -44,9 +43,9 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
  const readingPreview=busy&&step===3&&!preview;
  const savingPreview=busy&&step===3&&!!preview;
  const taskName=connectionDisplayName({protocol_version:3,method,scopes},m,selected||{name:name.trim()||'账户'});
- function connectionSaved(){setSetupNotice({kind:'connection',title:connection?'已保存连接配置':'已创建连接',name:taskName,fresh:true,detail:(connection?.verified||connection?.state?.last_success||connection?.migration_source?'原任务和持仓保留，需要重新核对本次配置。':'首次确认完整持仓后，这项连接才会成为可用的同步任务。')+'当前不会自动执行。'})}
+ function connectionSaved(){setSetupNotice({kind:'connection',title:connection?'已保存连接配置':'已创建连接',name:taskName,fresh:true,detail:(connection?.verified||connection?.state?.last_success?'原任务和持仓保留，需要重新核对本次配置。':'首次确认完整持仓后，这项连接才会成为可用的同步任务。')+'当前不会自动执行。'})}
  connectionRef.current=connection?.id||'';
- const selectableMethods=offeredMethods(m,connection?.method),creationDeferred=!connection&&deferredApiMethod(selectedMethod);
+ const selectableMethods=offeredMethods(m);
  const needsBaseline=!!selectedMethod.baseline&&scopes.includes(selectedMethod.baseline.scope);
  const editingApi=credentialFields(m,method).length>0&&(!connection?.credentials?.api||editingCredentials);
  const hasPdfPassword=['file','mail'].includes(selectedMethod.kind)&&selectedMethod.operations.some((id:string)=>m.operations[id].capability==='file.read_text'&&m.operations[id].spec.format==='pdf');
@@ -132,7 +131,7 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
   if(step===3){
    if(needsBaseline&&!preview&&!baselineReady)throw Error('请先确认此连接的完整持仓基线。');
    if(preview){
-    const existingTask=!!(connection.verified||connection.state?.last_success||connection.migration_source);
+    const existingTask=!!(connection.verified||connection.state?.last_success);
     await api('/connectors/commit',{preview_id:preview.preview_id,approve_quotes:approveQuotes,save_browser_session:saveBrowserSession});
     let detail='本次持仓已保存。';
     try{
@@ -176,7 +175,7 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
     <h3 tabIndex={-1}>{titles[step]}</h3>
     {setupNotice&&setupNotice.kind!=='task'&&<WizardMilestone key={setupNotice.kind+setupNotice.title+setupNotice.name} value={setupNotice}/>}
    </>}
-   {step===0&&<>{creationDeferred&&<p className="notice">此包当前没有开放新建的同步方式；已有连接和历史仍可查看。</p>}<p className="help">选择已有真实账户，或创建一个本地名称。不同同步方式可以共用同一账户。</p><label className="field">账户（必填）<select value={account} onChange={e=>{setAccount(e.target.value);resume(null)}} disabled={busy}><option value="">创建新账户</option>{configurationAccounts(accounts,adapter.id).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>{!account&&<label className="field">账户名称（必填）<input value={name} onChange={e=>setName(e.target.value)} maxLength={100}/></label>}
+   {step===0&&<><p className="help">选择已有真实账户，或创建一个本地名称。不同同步方式可以共用同一账户。</p><label className="field">账户（必填）<select value={account} onChange={e=>{setAccount(e.target.value);resume(null)}} disabled={busy}><option value="">创建新账户</option>{configurationAccounts(accounts,adapter.id).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>{!account&&<label className="field">账户名称（必填）<input value={name} onChange={e=>setName(e.target.value)} maxLength={100}/></label>}
     {account&&<label className="field">连接<select value={connection?.id||''} onChange={e=>resume(links.find(c=>c.id===e.target.value))}><option value="">创建新连接</option>{links.filter(c=>c.account_id===account&&c.adapter_id===adapter.id).map(c=><option key={c.id} value={c.id}>{m.methods[c.method]?.label||c.method} · {c.verified?'已核对':'待核对'}</option>)}</select></label>}
     {connection?.verified&&<button className="secondary" onClick={()=>setStep(4)}>管理已有同步计划</button>}
    </>}
@@ -198,6 +197,11 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
    {step===4&&!planNeedsReload&&!canSchedule&&connection.pending_schedule&&connection.pending_schedule.mode!=='off'&&<p className="help">{selectedMethod.kind==='desktop'?'之前的桌面自动计划已关闭；持仓、历史和人工设置保留，后续请手动读取。':'已保留之前的计划配置，当前仍仅手动；具备自动同步条件后可重新核对并恢复。'}</p>}
    {error&&error!==accessError&&<p ref={errorNotice} tabIndex={-1} role="alert" className="notice danger">{error}</p>}{busy&&!savingPreview&&<p role="status" className="wizard-busy"><LoaderCircle size={16} className="spin"/><span>{progress||'正在处理…'}{readingPreview&&<small className="wizard-elapsed">已用时 {Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')} · 完成核对后显示预览</small>}</span></p>}
   </div></fieldset></div>
-  <div className="modal-actions"><button className="secondary wizard-back" disabled={busy||baselineBusy} onClick={()=>{if(step===0)onClose();else{if(preview&&connection)void api('/connectors/connections/'+connection.id+'/cancel',{}).catch(()=>{});if(step===4)setSetupNotice(null);setStep(step===4?0:step-1);setError('');setPreview(null);setAccepted(false);setNavigation(false);setBrowserActions(false);setSaveBrowserSession(false)}}}><ArrowLeft size={15}/>{step===0?'取消':'上一步'}</button>{step===0&&connection&&<ConnectionDeleteControl target={{connection_id:connection.id}} api={api} disabled={busy} onDone={()=>{onChange();onClose()}}/>}{readingPreview&&connection&&<button className="secondary" onClick={()=>void api('/connectors/connections/'+connection.id+'/cancel',{}).catch(e=>setError(e.message))}>取消读取</button>}<button className="primary" disabled={busy||baselineBusy||!loaded||(step===2&&secretDraft)||(step===2&&selectedMethod.kind==='mail'&&mailboxEditing)||(step===0&&((!account&&!name.trim())||creationDeferred))||(step===3&&!preview&&needsBaseline&&!baselineReady)} onClick={()=>void work(next)}>{nextButtonLabel()}{savingPreview?<LoaderCircle size={16} className="spin"/>:<ArrowRight size={16}/>}</button></div>
+  <div className="modal-actions"><button className="secondary wizard-back" disabled={busy||baselineBusy} onClick={()=>{if(step===0)onClose();else{if(preview&&connection)void api('/connectors/connections/'+connection.id+'/cancel',{}).catch(()=>{});if(step===4)setSetupNotice(null);setStep(step===4?0:step-1);setError('');setPreview(null);setAccepted(false);setNavigation(false);setBrowserActions(false);setSaveBrowserSession(false)}}}><ArrowLeft size={15}/>{step===0?'取消':'上一步'}</button>{step===0&&connection&&<ConnectionDeleteControl target={{connection_id:connection.id}} api={api} disabled={busy} onDone={()=>{onChange();onClose()}}/>}{readingPreview&&connection&&<button className="secondary" onClick={()=>void api('/connectors/connections/'+connection.id+'/cancel',{}).catch(e=>setError(e.message))}>取消读取</button>}<button className="primary" disabled={busy||baselineBusy||!loaded||(step===2&&secretDraft)||(step===2&&selectedMethod.kind==='mail'&&mailboxEditing)||(step===0&&!account&&!name.trim())||(step===3&&!preview&&needsBaseline&&!baselineReady)} onClick={()=>void work(next)}>{nextButtonLabel()}{savingPreview?<LoaderCircle size={16} className="spin"/>:<ArrowRight size={16}/>}</button></div>
  </Modal>;
+}
+
+export function pendingScheduleText(schedule:any){
+ if(!schedule||schedule.mode==='off')return '仅手动';
+ return schedule.mode==='daily'?`每天 ${schedule.times.join('、')}（${schedule.timezone}）`:`每 ${schedule.minutes} 分钟（${schedule.timezone}）`;
 }

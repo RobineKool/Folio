@@ -38,9 +38,9 @@ def prepare_copy(source,target):
 
 
 def pause_copied_tasks(vault):
-    """Keep prior schedules for migration; no copied connection can auto-run."""
+    """Keep plans for review and revoke execution authority on the copy."""
     with vault.transaction():
-        for kind in ('config','adapter_connection','connector_connection'):
+        for kind in ('config','connector_connection'):
             for key,payload in vault.db.execute('SELECT id,payload FROM records WHERE kind=?',(kind,)).fetchall():
                 value=vault._decode(kind,key,payload)
                 if value.get('schedule'):
@@ -48,11 +48,10 @@ def pause_copied_tasks(vault):
                     value['schedule']=Schedule().model_dump()
                 if kind!='config':
                     value['verified']=False
-                    if kind=='connector_connection':value['grant']=None
+                    value['grant']=None
                 vault.put(kind,key,value)
-        for kind in ('adapter','connector_package'):
-            for value in vault.all(kind):
-                value['enabled']=False;vault.put(kind,value['id'],value)
+        for value in vault.all('connector_package'):
+            value['enabled']=False;vault.put('connector_package',value['id'],value)
         # Market settings default to an interval even when no row was saved.
         from ..market import MarketSettings
         market=MarketSettings.model_validate(vault.get('settings','market',{})).model_dump(mode='json')

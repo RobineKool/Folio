@@ -20,10 +20,10 @@ from backend.connector_v3.schema import CostActivity
 from backend.connector_v3.service import ConnectorService,ConnectionBody
 from backend.connector_v3.text_evidence import reconstruct
 from backend.portfolio import dashboard
-from backend.adapters.legacy_statement_costs import parse_activity
+from tests.reference.activity import parse_activity
 from backend.vault import Vault
-from tests.test_finance import statement_text
-from tests.test_cost_automation import text_with_activity
+from tests.reference.data import statement_text
+from tests.reference.data import text_with_activity
 from tests.test_connector_v3_usmart import ROOT,package,fast_wasm
 
 
@@ -68,7 +68,7 @@ def configure(installed,method):
 
 
 def mail_documents(monkeypatch,service,documents):
-    service.vault.put('config','usmart_mail',{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
+    service.vault.put('config','mail_connection',{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
     service.vault.put('secret','mail',{'auth_code':'SYNTHETIC-TEST'})
     original=mailbox.execute
     def transport(kind,payload,**limits):

@@ -24,11 +24,11 @@ from backend.connector_v3.runtime import RunContext,run
 from backend.connector_v3.schema import Step
 from backend.connector_v3.service import ConnectionBody,ConnectorService
 from backend.connector_v3.tooling import load_files,test_package as replay_package
-from backend.licaitong import parse_pages
+from tests.reference.certificate import parse_pages
 from backend.models import Schedule
 from backend.vault import Vault
 from tests.test_connector_v3_paged_evidence import certificate_pdf
-from tests.test_licaitong import certificate_pages
+from tests.reference.data import certificate_pages
 
 ROOT=Path(__file__).parents[1]/'backend/connector_v3/packages/licaitong'
 
@@ -37,9 +37,8 @@ ROOT=Path(__file__).parents[1]/'backend/connector_v3/packages/licaitong'
 def package(monkeypatch,tmp_path):
     key=Ed25519PrivateKey.generate()
     public=digest(key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw))
-    monkeypatch.setattr('backend.connector_v3.package.official_key',lambda:public)
-    monkeypatch.setattr('backend.adapters.registry.BUNDLED',tmp_path/'no-production-bundles')
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED',tmp_path/'no-production-bundles')
+    monkeypatch.setattr('backend.adapters.trust.policy',lambda:{'publisher':public})
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED',tmp_path/'no-production-bundles')
     return inspect_package(build_package(load_files(ROOT),key))
 
 
@@ -192,7 +191,7 @@ def configure(installed,method):
 
 
 def documents(monkeypatch,service,items):
-    service.vault.put('config','usmart_mail',{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
+    service.vault.put('config','mail_connection',{'username':'synthetic@example.test','host':'imap.163.com','mail_provider':'imap'})
     service.vault.put('secret','mail',{'auth_code':'SYNTHETIC-TEST-AUTH'})
     original=mailbox.execute
     def transport(kind,payload,**limits):

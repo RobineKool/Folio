@@ -19,7 +19,8 @@ def test_http_preview_commit_uninstall_and_cleanup(setup):
         p=client.post('/api/connectors/connections/'+connection+'/preview-file',files={'file':('synthetic.json',canonical(statement()),'application/json')})
         assert p.status_code==200,p.text
         r=client.post('/api/connectors/commit',json={'preview_id':p.json()['preview_id']});assert r.status_code==200,r.text
-        assert client.get('/api/connections/adapters').json()[0]['verified']
+        assert client.get('/api/connectors/connections').json()[0]['verified']
+        assert client.get('/api/connections/adapters').status_code in (404, 405)
         assert client.get('/api/accounts').json()[0]['last_synced_at']
         p=client.post('/api/imports/removal-preview',json={'adapter_id':'dev.example.statement'});assert p.status_code==200,p.text
         assert p.json()['local_data']['connections']==1
@@ -59,19 +60,15 @@ def test_cancel_discards_pending_preview(setup):
     assert not service.vault.all('snapshot')
 
 
-@pytest.mark.parametrize('protocol',[2,3])
-def test_disconnect_endpoint_preserves_imported_history(setup,protocol):
+def test_disconnect_endpoint_preserves_imported_history(setup):
     service,key,_,_=setup
     service.commit(service.preview(key,data=canonical(statement()))['preview_id'])
-    kind='connector_connection' if protocol==3 else 'adapter_connection'
-    if protocol==2:
-        service.vault.put(kind,key,{**service.connection(key),'revision':'legacy-revision'})
-        service.vault.delete('connector_connection',key)
+    kind='connector_connection'
     record=service.vault.get(kind,key);snapshots=service.vault.all('snapshot')
     app=create_app(service.vault,run_scheduler=False,connectors_v3=True)
     with TestClient(app) as client:
         client.headers['X-Folio-Token']=client.get('/api/bootstrap').json()['token']
-        path=('/api/connectors/connections/' if protocol==3 else '/api/connections/adapters/')+key+'/disconnect'
+        path='/api/connectors/connections/'+key+'/disconnect'
         assert client.post(path,json={'revision':'stale'}).status_code!=200
         assert service.vault.get(kind,key)
         result=client.post(path,json={'revision':record['revision']})

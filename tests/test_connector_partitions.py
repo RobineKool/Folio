@@ -6,7 +6,7 @@ import pytest
 
 from backend.adapters.package import canonical,build_package,read_json
 from backend.connector_v3.errors import ConnectorError
-from backend.connector_v3.partitions import display_labels,validate,validate_plan
+from backend.connector_v3.partitions import display_labels,validate
 from backend.connector_v3.service import ConnectionBody
 from backend.models import Schedule
 from backend.portfolio import latest_snapshots
@@ -19,9 +19,7 @@ from tests.test_connector_v3_binance_activities import setup as install_pooled
 def project(installed,monkeypatch):
     service,key,files=installed;raw=read_json(files['manifest.json']);raw['id']='dev.independent.partitions'
     files={**files,'manifest.json':canonical(raw)}
-    monkeypatch.setattr('backend.connector_v3.package.official_key',lambda:'0'*64)
-    monkeypatch.setattr('backend.adapters.registry.official_key',lambda:'0'*64)
-    monkeypatch.setattr('backend.adapters.archive_registry.official_key',lambda:'0'*64)
+    monkeypatch.setattr('backend.adapters.trust.policy',lambda:{'publisher':'0'*64})
     p=service.inspect(build_package(files,key));service.install(p['preview_id'],p['digest'],p['permission_hash'])
     account=service.create_account(raw['id'],'Synthetic independent source')['id']
     assert not service.catalog()['installed'][0]['official']
@@ -161,18 +159,13 @@ def test_old_noncurrent_heads_and_other_platforms_do_not_create_false_conflicts(
     validate(manifest(),connection('narrow'),[],snapshots)
 
 
-@pytest.mark.parametrize('proof',[{'connector_scope':'narrow'}, {'acquisition':{'scope':'narrow','complete':True}}])
+@pytest.mark.parametrize('proof',[{'connector_scope':'narrow'}])
 def test_uncovered_scopes_use_original_host_scope_metadata(proof):
     m=SimpleNamespace(scopes={'narrow':SimpleNamespace(covers=[])})
-    s=head('old',[]);s['summary']=proof;s['adapter']={'protocol':2 if 'acquisition' in proof else 3}
+    s=head('old',[]);s['summary']=proof;s['adapter']={'protocol':3}
     validate(m,connection('narrow'),[],[s])
 
 
 def test_unidentified_legacy_history_cannot_prove_equal_coverage():
     s=head('old',[]);s['summary']={}
     with pytest.raises(ConnectorError,match='PARTITION'):validate(manifest(),connection('narrow'),[],[s])
-
-
-def test_incompatible_migration_drafts_are_rejected_before_installation():
-    plan={'drafts':[connection('broad'),connection('narrow','other')],'snapshots':[],'state':{}}
-    with pytest.raises(ConnectorError,match='MIGRATION'):validate_plan(manifest(),plan)

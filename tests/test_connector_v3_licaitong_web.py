@@ -181,7 +181,7 @@ def test_same_account_certificate_web_certificate_switch_keeps_one_coverage_and_
     from datetime import datetime,timezone,timedelta
     from backend.connector_v3 import browser as browser_driver
     from tests.test_connector_v3_paged_evidence import certificate_pdf
-    from tests.test_licaitong import certificate_pages
+    from tests.reference.data import certificate_pages
     service,account,p=installed
     source=read_json((ROOT/'tests/web.json').read_bytes())
     observations={r['request']['spec']['view']:r['response']['data'] for r in source['transcript'] if r['request']['capability']=='browser.read'}

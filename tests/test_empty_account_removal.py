@@ -91,15 +91,6 @@ def test_normal_running_read_blocks_deletion_without_changes(platform):
         engine.connectors.active.pop(connection)
 
 
-def test_migration_reference_keeps_an_otherwise_empty_account(platform):
-    vault, engine, client, account, _, _ = platform
-    other = engine.connectors.create_account(IDENT, 'Historical source')['id']
-    row = vault.get('account', other);row['connector_account_alias'] = account;vault.put('account', other, row)
-    before = records(vault)
-    assert client.get('/api/accounts/' + account + '/removal').status_code == 400
-    assert records(vault) == before
-
-
 def test_unused_account_remains_removable_after_package_uninstall(platform):
     vault, engine, client, account, connection, _ = platform
     record = vault.get('connector_package', IDENT)
@@ -118,10 +109,10 @@ def test_bare_account_without_a_saved_connection_can_be_removed(platform):
     assert vault.get('account', account) is None
 
 
-def test_empty_account_removal_does_not_sweep_unrelated_retained_migration_credentials(platform):
+def test_empty_account_removal_does_not_sweep_unrelated_credentials(platform):
     vault, _, client, account, _, _ = platform
-    vault.put('secret', 'connector-migration:retained-other', {'synthetic': 'retained for a different historical source'})
-    before = vault.get('secret', 'connector-migration:retained-other')
+    vault.put('secret', 'connector:retained-other', {'synthetic': 'retained for a different historical source'})
+    before = vault.get('secret', 'connector:retained-other')
     plan = client.get('/api/accounts/' + account + '/removal').json()
     assert client.post('/api/accounts/' + account + '/remove', json={'revision': plan['revision']}).status_code == 200
-    assert vault.get('secret', 'connector-migration:retained-other') == before
+    assert vault.get('secret', 'connector:retained-other') == before

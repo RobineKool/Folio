@@ -85,7 +85,6 @@ def standardize(*, package, manifest, connection, account, output, result, finge
                 'totals':batch.totals,'account_fingerprint':fingerprint,'acquired_at':stamp,
                 'identity_namespace':namespace,'identity_kind':result.identity.kind,
                 **coverage_description(manifest,batch),
-                **({'coverage_account_id':account['id']} if 'connector_holding_ids_by_partition' in account else {}),
                 **cost_carry_description(manifest,batch,output.receipts),
                 **relations,
                 **instruments,

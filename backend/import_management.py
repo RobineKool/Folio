@@ -8,10 +8,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .identities import account_name
-from .models import Schedule, now
+from .models import now
 from .portfolio import latest_snapshots, select_latest_snapshots, record_observation, holding_id
-from . import legacy_accounts as archive
-from .legacy_removal import SOURCE, is_desktop, restore_baseline, release_desktop_partitions, related_jobs as archived_jobs
 from .connection_removal import connection_scope, connection_targets, delete_connection
 from .connector_v3.history import connection_owner,overlapping_connections
 
@@ -19,17 +17,13 @@ from .connector_v3.history import connection_owner,overlapping_connections
 class RemovalTarget(BaseModel):
     model_config = ConfigDict(extra='forbid')
     snapshot_id: str | None = Field(default=None, min_length=1, max_length=64)
-    desktop: bool = False
-    builtin: archive.Builtin | None = None
     connection_id: str | None = Field(default=None, min_length=1, max_length=100)
     adapter_id: str | None = Field(default=None, min_length=1, max_length=100)
 
     @model_validator(mode='after')
     def one_target(self):
-        if sum((bool(self.snapshot_id), self.desktop, bool(self.builtin), bool(self.connection_id), bool(self.adapter_id))) != 1:
+        if sum((bool(self.snapshot_id), bool(self.connection_id), bool(self.adapter_id))) != 1:
             raise ValueError('请选择一条导入记录、一个连接或一个平台。')
-        if self.connection_id in archive.RESERVED:
-            raise ValueError('内置连接请使用对应的来源入口。')
         return self
 
 
@@ -42,8 +36,7 @@ def describe(vault, snap):
         'protocol': (snap.get('adapter') or {}).get('protocol'),
         'platform_id': snap.get('platform_id'),
         'partition_label': snap.get('summary', {}).get('connector_scope_label'),
-        'account': account_name(vault, snap), 'holding_count': len(snap['holdings']),
-        'desktop': is_desktop(snap)}
+        'account': account_name(vault, snap), 'holding_count': len(snap['holdings'])}
 
 
 def import_history(vault):
@@ -88,9 +81,9 @@ def affected_observations(vault, selected):
     return result
 
 
-def related_jobs(vault, selected, desktop=False):
-    jobs = {SOURCE} if desktop else set()
-    connections = vault.all('adapter_connection')+vault.all('connector_connection')
+def related_jobs(vault, selected):
+    jobs = set()
+    connections = vault.all('connector_connection')
     for snap in selected:
         partition = snap.get('partition_id', 'holdings')
         for connection in connections:
@@ -99,9 +92,6 @@ def related_jobs(vault, selected, desktop=False):
                 jobs.add(connection['id'])
         jobs.update(overlapping_connections(vault,snap))
         if connection_owner(snap):jobs.add(connection_owner(snap))
-        if snap.get('summary',{}).get('migrated_coverage'):
-            continue  # Migration provenance must not resurrect retired native jobs.
-        jobs.update(archived_jobs(vault, snap, partition))
     return sorted(jobs)
 
 
@@ -118,13 +108,9 @@ def removal_plan(vault, target):
     accounts = {s.get('account_id') for s in selected}
     if scope:
         accounts.update(scope['account_ids'])
-    from .identities import linked_account_ids
-    from .connector_v3.coverage import managed,account_scope
-    for snap in selected:
-        if managed(snap):accounts.update(linked_account_ids(vault,account_scope(snap)))
     from .connector_v3.coverage import current_view
     after = current_view(select_latest_snapshots(remaining))
-    jobs = related_jobs(vault, selected, target.desktop)
+    jobs = related_jobs(vault, selected)
     if scope:
         jobs = sorted(set(jobs) | set(scope['jobs']))
     observations = affected_observations(vault, selected)
@@ -135,11 +121,11 @@ def removal_plan(vault, target):
         'cost_revision':scope.get('cost_revision') if scope else None,
         'manual':[(ident,vault.get('override',ident),vault.get('pnl_override',ident))
             for ident in sorted({holding_id(s,h) for s in selected for h in s['holdings']})],
-        'jobs': [(j, vault.get('config', j), vault.get('adapter_connection', j),vault.get('connector_connection',j)) for j in jobs],
+        'jobs': [(j,vault.get('connector_connection',j)) for j in jobs],
         'observations': observations}
     revision = hashlib.sha256(json.dumps(revision_data, sort_keys=True).encode()).hexdigest()
     public = {'revision': revision, 'count': len(selected), 'holding_count': sum(len(s['holdings']) for s in selected),
-        'accounts': sorted({vault.get('account', key, {}).get('name', key) for key in accounts}), 'desktop': target.desktop,
+        'accounts': sorted({vault.get('account', key, {}).get('name', key) for key in accounts}),
         'disconnect': bool(scope), 'connection_name': scope['name'] if scope else None,
         'connection_notes': scope['notes'] if scope else [],
         'account_ids': sorted(accounts),
@@ -162,20 +148,13 @@ def remove_imports(vault, target):
     for source in plan['paused_jobs']:
         if scope and source in scope['jobs']:
             continue  # These jobs are deleted with the connection below.
-        connector = vault.get('connector_connection',source)
-        connection = vault.get('adapter_connection', source) or connector
-        if connection:
-            connection['schedule']['mode'] = 'off'
-            connection['revision'] = secrets.token_hex(16)
-            if connector:connection['verified']=False
-            vault.put('connector_connection' if connector else 'adapter_connection', source, connection)
-        else:
-            if source not in archive.JOB_IDS:
-                continue  # Orphan adapter imports must not create native jobs.
-            config = vault.get('config', source, {'schedule': Schedule().model_dump()})
-            config['schedule']['mode'] = 'off'
-            vault.put('config', source, config)
-        kind = 'connector_job' if connector else 'adapter_job' if connection else 'job'
+        connection = vault.get('connector_connection',source)
+        if not connection:continue
+        connection['schedule']['mode'] = 'off'
+        connection['revision'] = secrets.token_hex(16)
+        connection['verified']=False
+        vault.put('connector_connection', source, connection)
+        kind = 'connector_job'
         state = vault.get(kind, source, {})
         state.update(status='cancelled', next_run=None, message='已撤销导入，自动同步已暂停。')
         vault.put(kind, source, state)
@@ -188,10 +167,6 @@ def remove_imports(vault, target):
         old = vault.get('snapshot', snap['id'])
         if old.get('supersedes') != snap.get('supersedes'):
             vault.put('snapshot', snap['id'], snap)
-    for document in vault.all('adapter_document'):
-        if document.get('snapshot_id') in removed:
-            vault.delete('adapter_document', document['id'])
-    restore_baseline(vault, selected, remaining)
     surviving_rows = {holding_id(s, h) for s in remaining for h in s['holdings']}
     for snap in selected:
         for holding in snap['holdings']:
@@ -204,21 +179,13 @@ def remove_imports(vault, target):
         if not account:
             continue
         account_snaps = [s for s in remaining if s.get('account_id') == account_id]
-        linked = any(c.get('account_id') == account_id for c in vault.all('adapter_connection')+vault.all('connector_connection')) or any(
-            vault.get('secret', source, {}).get('account_id') == account_id for source in archive.ACCOUNT_KEYS)
-        associated=any(a.get('platform_id')==account.get('platform_id') and (a.get('connector_account_alias')==account_id
-            or any(t['account_id']==account_id for t in a.get('connector_migration_targets',[]))) for a in vault.all('account'))
-        retained=associated or account.get('connector_migration_task_history') or account.get('connector_migration_targets')
-        if not account_snaps and not linked and account.get('legacy_source') and not retained:
+        linked = any(c.get('account_id') == account_id for c in vault.all('connector_connection'))
+        if not account_snaps and not linked and account['platform_id']=='manual':
             vault.delete('account', account_id)
-        elif scope and not account_snaps and not linked and not retained:
+        elif scope and not account_snaps and not linked:
             # Adapter accounts are created explicitly, before their first import.
             # Keep the empty account but release its imported identity binding.
-            account.pop('fingerprint', None)
-            account.pop('connector_identity',None)
-            vault.put('account', account_id, account)
-        else:
-            release_desktop_partitions(account, account_snaps)
+            account.pop('connector_identities', None)
             vault.put('account', account_id, account)
     if target.adapter_id:
         from .adapter_cleanup import finish_cleanup
@@ -253,9 +220,9 @@ def import_router(engine):
         # Same acquisition -> vault lock order as the readers. Keep trigger and
         # preview confirmation from racing with removal, including adapter jobs.
         with engine.lock, engine.connectors.lock, engine.market.lock, vault.transaction():
-            if engine.active or engine.adapters.active or engine.connectors.active:
+            if engine.active or engine.connectors.active:
                 raise HTTPException(409, '请等待同步结束，并完成或取消持仓预览后再撤销导入。')
-            if (body.builtin == archive.SHARED_API or body.adapter_id) and engine.market.running:
+            if body.adapter_id and engine.market.running:
                 raise HTTPException(409, '请等待行情更新结束后再清理本地数据。')
             result=remove_imports(vault, body)
             engine.connectors.prune_removed()

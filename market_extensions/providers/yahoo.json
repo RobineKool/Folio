@@ -1,0 +1,12 @@
+{
+  "id": "yahoo",
+  "market": "us_stock",
+  "name": "Yahoo Finance · 股价与日线",
+  "codec": "chart.v1",
+  "url": "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
+  "params": {
+    "range": "1y",
+    "interval": "1d",
+    "events": "div,splits"
+  }
+}

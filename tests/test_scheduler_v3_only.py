@@ -10,7 +10,7 @@ import pytest
 
 from backend.app import Engine,create_app
 from backend.models import Schedule
-from backend.vault import Vault
+from backend.vault import Vault, VaultStartupError
 
 
 @pytest.fixture
@@ -72,11 +72,21 @@ def test_reference_fx_missing_deadline_is_rearmed_without_immediate_run(stored,m
 
 
 @pytest.mark.parametrize('previous_flag',[None,'0','1'])
-def test_normal_app_enables_protocol3_without_development_flag(stored,monkeypatch,previous_flag):
-    vault,_=stored
+def test_normal_app_enables_protocol3_without_development_flag(tmp_path,monkeypatch,previous_flag):
+    vault=Vault(tmp_path,test_key=b's'*32)
     if previous_flag is None:monkeypatch.delenv('FOLIO_CONNECTORS_V3',raising=False)
     else:monkeypatch.setenv('FOLIO_CONNECTORS_V3',previous_flag)
     with TestClient(create_app(vault,run_scheduler=False)) as client:
         boot=client.get('/api/bootstrap');assert boot.status_code==200
         result=client.get('/api/connectors/status')
         assert result.status_code==200 and result.json()=={'enabled':True,'protocol_version':3}
+    vault.db.close()
+
+
+def test_incompatible_ledger_is_rejected_before_tasks_start(stored):
+    vault,_=stored
+    original=records(vault)
+    with pytest.raises(VaultStartupError, match='旧版'):
+        create_app(vault,run_scheduler=False)
+    assert records(vault)==original
+    assert vault.get('meta','platform_protocol') is None

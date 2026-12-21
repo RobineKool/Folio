@@ -62,8 +62,7 @@ class MailConnectionBody(BaseModel):
 def read(vault):
     current = vault.get('config', 'mail_connection')
     if current is None:
-        from .legacy_settings import old_mailbox
-        return old_mailbox(vault, PROFILE_FIELDS)
+        return dict.fromkeys(PROFILE_FIELDS, '')
     return {k:v for k,v in current.items() if k in MailConnectionBody.model_fields}
 
 
@@ -110,9 +109,8 @@ def inbox(config, credentials, identify):
     options = MailConnectionBody.model_validate(config)
     code = credentials.get('auth_code', '')
     target = credentials.get('mail_target')
-    legacy = options.host in HOSTS and options.port == 993 and options.security == 'tls' and not options.login
     if (options.mail_provider != 'imap' or not code or any(c in code for c in '\r\n\0')
-            or (not (legacy and target is None) and target != destination(options.profile()))):
+            or target != destination(options.profile())):
         raise SyncError('请为当前邮箱服务器重新保存授权码或应用密码。')
     client = None
     stage = '无法连接 IMAP 服务器，请检查地址、端口以及代理设置。'

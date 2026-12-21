@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from backend.adapters.package import build_package, canonical, digest, read_json
-from backend.adapters.registry import official_key
+from backend.adapters.trust import official_key
 from backend.adapters.schema import APP_VERSION, version
 from backend.connector_v3.package import inspect_package
 from backend.connector_v3.tooling import load_files, test_package

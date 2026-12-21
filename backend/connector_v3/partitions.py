@@ -45,16 +45,9 @@ def validate(manifest,connection,connections,snapshots,*,code='PARTITION'):
         partition=snap.get('partition_id','holdings')
         if partition not in assigned:continue
         summary=snap.get('summary',{})
-        # Unknown legacy coverage cannot establish equivalence with a new scope.
-        acquisition=summary.get('acquisition',{}) if (snap.get('adapter') or {}).get('protocol')==2 else {}
-        previous_scope=summary.get('connector_scope') or (acquisition.get('scope') if acquisition.get('complete') is True else None)
-        covered=set(summary.get('coverage_units') or [previous_scope or 'legacy:'+partition])
+        previous_scope=summary.get('connector_scope')
+        covered=set(summary.get('coverage_units') or ([previous_scope] if previous_scope else []))
         if covered!=assigned[partition]:raise ConnectorError(code)
-
-
-def validate_plan(manifest,plan):
-    for connection in plan['drafts']:
-        validate(manifest,connection,plan['drafts'],plan.get('snapshots',plan['state'].get('snapshots',[])),code='MIGRATION')
 
 
 def account_partition(manifest, scope, summary=None):
@@ -82,11 +75,9 @@ def account_scope_status(package, account_id, connections):
     """Per-scope state for display. A physical partition never implies consent."""
     if not package or not package.get('installed'):
         return []
-    from .bundled import retired_method
     ident = package['id']
     manifest = package['manifest']
-    methods = {name: set(spec['scopes']) for name, spec in manifest['methods'].items()
-               if not retired_method(ident, name)}
+    methods = {name: set(spec['scopes']) for name, spec in manifest['methods'].items()}
     scopes = {key: spec for key, spec in manifest['scopes'].items()
               if any(key in targets for targets in methods.values())}
     coverage = {key: set(spec.get('covers') or [key]) for key, spec in scopes.items()}

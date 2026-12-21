@@ -21,7 +21,7 @@ export function PoolCostRows({report,busy,onChoose}:{report:any;busy:boolean;onC
  return <>{report.rows.map((row:any)=>{const c=row.computation;return <tr key={c.asset}>
   <td>{c.asset}<small>{c.trades} 笔成交 · 收益 {c.rewards}</small></td><td>{c.quantity}</td><td>{c.quantity_complete?c.accounted_quantity:'未知（仅有部分已解释数量）'}</td>
   <td>{row.applied_cost??c.candidate_cost??'未知'}</td><td>{row.applied_cost!=null?'已确认基线':c.candidate_cost!=null?'待确认范围':'存在缺口'}{c.issues.map((issue:any,i:number)=><small key={i}>{issues[issue.code]||'需要重新核对'}</small>)}{row.blockers.map((code:string)=><small key={code}>{blockers[code]}</small>)}<small>{row.used_counter?'收益使用同产品累计计数器核对':'收益使用已入账活动'}</small></td>
-  <td>{report.retired ? '只读' : <>{c.candidate_cost!=null&&row.applied_cost==null&&<button className="text-button" disabled={busy||report.stale||c.quantity==='0'} onClick={()=>onChoose(report,row,'history')}>核对并应用</button>}<button className="text-button" disabled={busy||report.stale||c.quantity==='0'||row.blockers.includes('manual_cost')} onClick={()=>onChoose(report,row,'manual')}>补录合并成本</button></>}</td>
+  <td>{c.candidate_cost!=null&&row.applied_cost==null&&<button className="text-button" disabled={busy||report.stale||c.quantity==='0'} onClick={()=>onChoose(report,row,'history')}>核对并应用</button>}<button className="text-button" disabled={busy||report.stale||c.quantity==='0'||row.blockers.includes('manual_cost')} onClick={()=>onChoose(report,row,'manual')}>补录合并成本</button></td>
  </tr>})}</>;
 }
 
@@ -51,12 +51,11 @@ export function ConnectorCosts({api,revision,onChange,onSourceAvailability}:{api
  return <section aria-label="连接器合并成本">
   <ConnectorCostSources api={api} revision={revision} onChange={onChange} onAvailability={onSourceAvailability}/>
   {reports.map(report=>{const page=pages[report.id]||0;return <section key={report.connection_id}>
-   <div className="cost-report-head"><h3>{report.provider} · {report.account} · {report.label}</h3>{!report.retired && <button className="secondary" disabled={busy||!report.connection_revision||report.can_refresh===false} onClick={()=>void work(()=>read(report))}>重新读取并预览</button>}</div>
+   <div className="cost-report-head"><h3>{report.provider} · {report.account} · {report.label}</h3><button className="secondary" disabled={busy||!report.connection_revision||report.can_refresh===false} onClick={()=>void work(()=>read(report))}>重新读取并预览</button></div>
    <p className="help">{when(report.window.start)} 至 {when(report.window.end)} · {report.events.length} 条活动。成本币种：{report.quote_asset}。合并池按数量精确分摊；收益不增加现金支出，这不是税务成本。</p>
-   {!report.retired && <><p className="help">来源仅覆盖已声明业务；首次流水候选需要核对零期初、范围及其他交易对、P2P、合约、空投等未覆盖变化。人工录入的金额必须是当前合并池的实际剩余总成本。</p>
-   <p className="help">流水截止点取自本次余额观察。两次观察之间发生买卖、划转或其他无法核对的变化时，本次读取停止；待账户活动稳定后重试。</p></>}
-   {report.retired && <p className="notice">此方式已停用。可在此查看当时的流水与成本记录。</p>}
-   {!report.retired&&report.stale&&<p className="notice warning">报告对应的持仓或授权已变化，旧报告仅供查看。请重新读取并确认完整持仓。</p>}
+   <p className="help">来源仅覆盖已声明业务；首次流水候选需要核对零期初、范围及其他交易对、P2P、合约、空投等未覆盖变化。人工录入的金额必须是当前合并池的实际剩余总成本。</p>
+   <p className="help">流水截止点取自本次余额观察。两次观察之间发生买卖、划转或其他无法核对的变化时，本次读取停止；待账户活动稳定后重试。</p>
+   {report.stale&&<p className="notice warning">报告对应的持仓或授权已变化，旧报告仅供查看。请重新读取并确认完整持仓。</p>}
    <div className="table-wrap"><table><thead><tr><th>资产</th><th>合并数量</th><th>流水解释数量</th><th>剩余成本 · {report.quote_asset}</th><th>核对状态</th><th>操作</th></tr></thead><tbody><PoolCostRows report={report} busy={busy} onChoose={choose}/></tbody></table></div>
    <details className="cost-flows"><summary>查看规范化流水（{report.events.length} 条）</summary><div className="table-wrap"><table><thead><tr><th>时间</th><th>业务</th><th>资产 / 数量</th><th>结算金额 · {report.quote_asset}</th><th>费用</th></tr></thead><tbody><PoolFlowRows events={report.events} page={page}/></tbody></table></div>
     {report.events.length>100&&<p><button className="secondary" disabled={page===0} onClick={()=>setPages({...pages,[report.id]:page-1})}>上一页</button> 第 {page+1} 页 <button className="secondary" disabled={(page+1)*100>=report.events.length} onClick={()=>setPages({...pages,[report.id]:page+1})}>下一页</button></p>}

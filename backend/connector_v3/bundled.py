@@ -2,25 +2,10 @@
 from pathlib import Path
 import re
 
-from ..adapters.package import read_json, read_signed_archive
+from ..adapters.package import read_json
 from ..adapters.schema import APP_VERSION, version
 from .errors import ConnectorError
 from .package import inspect_package
-
-
-def retired_method(adapter_id, method):
-    """An old signed archive can still be installed or restored from backup."""
-    from ..legacy_connectors import RETIRED_METHODS
-    return (adapter_id, method) in RETIRED_METHODS
-
-
-def retired_operations(manifest):
-    retired=set()
-    active=set()
-    for key,method in manifest.methods.items():
-        operations=retired if retired_method(manifest.id,key) else active
-        operations.update(method.operations)
-    return retired-active
 
 
 RELEASE_FILE = Path(__file__).resolve().parents[2] / 'packaging' / 'connector-release.json'
@@ -55,22 +40,19 @@ def catalog_ids():
 
 
 def _read_release(ident):
-    from ..adapters.archive_registry import BUNDLED, official_key
-    from ..legacy_connectors import LegacyConnectorRetired
+    from ..adapters.trust import BUNDLED, official_key
 
     path = BUNDLED / (ident + '.folio-adapter')
+    if path.is_symlink():
+        raise ConnectorError('PACKAGE')
     if not path.is_file():
         return None
     raw = path.read_bytes()
-    archive = read_signed_archive(raw)
-    document = read_json(archive['files']['manifest.json'])
-    if document.get('id') != ident:
-        raise ConnectorError('PACKAGE')
-    if document.get('protocol_version') != 3:
-        raise LegacyConnectorRetired()
     package = inspect_package(raw, host_version=APP_VERSION)
     manifest, _ = package.contents()
-    if package.publisher != official_key():
+    row = release_entries(read_json(RELEASE_FILE.read_bytes()))[ident]
+    if (manifest.id != ident or package.publisher != official_key() or package.digest != row['sha256']
+            or manifest.version != row['version'] or package.publisher != row['publisher']):
         raise ConnectorError('PACKAGE')
     return package, manifest
 
@@ -80,14 +62,13 @@ def for_install(ident):
 
 
 def packages():
-    from ..legacy_connectors import LegacyConnectorRetired
-
     result = {}
     for ident in sorted(catalog_ids()):
         try:
             item = _read_release(ident)
-        except LegacyConnectorRetired:
-            continue  # Displayed by the read-only archive catalog.
+        except (ConnectorError, OSError):
+            # Explicit install and release verification still report this failure.
+            continue
         if item:
             result[ident] = item
     return result
@@ -100,11 +81,11 @@ def catalog(service, releases):
 
 
 def updates(service, ident):
-    release = packages().get(ident)
+    release = for_install(ident)
     if not release:
         return {'releases': [], 'message': '请通过导入适配包检查已下载的新版本。'}
     package, manifest = release
-    record = service.vault.get('connector_package', ident) or service.vault.get('adapter', ident)
+    record = service.vault.get('connector_package', ident)
     if not record:
         raise ConnectorError('NOT_FOUND')
     if any(item['version'] == manifest.version and item['digest'] != package.digest for item in record['versions']):

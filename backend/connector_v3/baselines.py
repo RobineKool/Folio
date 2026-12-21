@@ -199,7 +199,7 @@ def current(vault,session):
 
 
 def identity(account,namespace):
-    return account.get('connector_identities',{}).get(namespace) or (account.get('connector_identity') if namespace=='account' else None)
+    return account.get('connector_identities',{}).get(namespace)
 
 
 def history_prefix(connection):return digest(canonical([connection]))+':'

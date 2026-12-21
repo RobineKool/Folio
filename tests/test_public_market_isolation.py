@@ -69,7 +69,7 @@ def test_disabled_public_stock_provider_keeps_last_quote_without_using_old_key(l
         return httpx.Response(200, json={})
 
     client = httpx.Client(transport=httpx.MockTransport(response))
-    provider = Providers(local, MarketSettings(allow_yahoo=False), client)
+    provider = Providers(local, MarketSettings(sources={'us_stock':'off'}), client)
     try:
         assert refresh_instrument(local, provider, {'id': 'us:MSFT', 'market': 'us_stock', 'symbol': 'MSFT'}) is False
         record = local.get('market_data', 'us:MSFT')
@@ -98,7 +98,7 @@ def test_current_source_prices_stay_until_public_quote_approval_without_changing
             calls.append(symbol)
             return quote('125', 'USD', recent().isoformat(), 'Synthetic public quote', 'quote')
 
-        def yahoo(self, symbol):
+        def benchmark(self, symbol):
             return {'closed_history': [], 'history_basis': 'Synthetic history'}
 
         def close(self):
@@ -121,8 +121,7 @@ def test_current_source_prices_stay_until_public_quote_approval_without_changing
     assert local.get('market_data', 'us:MSFT')['quote']['source'] == 'Synthetic public quote'
 
 
-@pytest.mark.parametrize('legacy', [False, True], ids=['connector', 'legacy'])
-def test_source_values_support_offline_risk_and_opt_in_history_without_reimport(local, monkeypatch, legacy):
+def test_source_values_support_offline_risk_and_opt_in_history_without_reimport(local, monkeypatch):
     funds = [
         Holding(symbol=symbol, name='Synthetic fund', market='cn_fund', category=category,
                 currency='CNY', quantity=None, value='120', quote_approved=False)
@@ -133,11 +132,11 @@ def test_source_values_support_offline_risk_and_opt_in_history_without_reimport(
     for platform, positions, kind, partition, method in (
             ('licaitong', funds, 'value', 'web_holdings', 'web'),
             ('usmart', [equity], 'quantity_value', 'desktop_us_equities', 'desktop')):
-        source = platform if legacy else 'custom.org.folio.' + platform
+        source = 'custom.org.folio.' + platform
         snap = Snapshot(source=source, account='Synthetic account', as_of=recent(), holdings=positions,
                         partition_id=partition, connection_id='usmart_desktop' if method == 'desktop' else 'licaitong_web',
-                        method=method if legacy else 'connector', adapter=None if legacy else {'protocol': 3},
-                        summary={} if legacy else {'kind': kind, 'valuation': 'source', 'provider': 'Synthetic'})
+                        method='connector', adapter={'protocol': 3},
+                        summary={'kind': kind, 'valuation': 'source', 'provider': 'Synthetic'})
         save_snapshot(local, snap)
     snapshots = local.all('snapshot')
     rows = {h['symbol']: h for h in dashboard(local)['holdings']}
@@ -160,7 +159,7 @@ def test_source_values_support_offline_risk_and_opt_in_history_without_reimport(
         def equity(self, symbol):
             calls.append(symbol)
             return quote('900', 'USD', recent().isoformat(), 'Synthetic', 'quote')
-        def yahoo(self, symbol):
+        def benchmark(self, symbol):
             return {'closed_history': history, 'history_basis': 'Synthetic closes'}
         def fund(self, symbol):
             calls.append(symbol)

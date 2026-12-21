@@ -108,13 +108,9 @@ API_NETWORK_KEY = 'api_network'
 
 
 def api_settings(vault):
-    from .legacy_settings import LEGACY_NETWORK_KEY
-    saved = vault.get('settings', API_NETWORK_KEY)
-    return saved if saved is not None else vault.get('settings', LEGACY_NETWORK_KEY, {})
+    return vault.get('settings', API_NETWORK_KEY, {})
 
 
 def save_api_settings(vault, settings):
-    from .legacy_settings import LEGACY_NETWORK_KEY
     with vault.transaction():
         vault.put('settings', API_NETWORK_KEY, settings.model_dump())
-        vault.delete('settings', LEGACY_NETWORK_KEY)

@@ -10,12 +10,11 @@ from pydantic import Field
 
 from ..adapters.schema import APP_VERSION
 from ..adapters.package import canonical,digest
-from ..adapters.archive_registry import official_key
+from ..adapters.trust import official_key
 from ..identities import current_key
 from ..models import Schedule,now
 from ..portfolio import latest_snapshots,save_snapshot
 from ..scheduler import next_run
-from .bundled import retired_method,retired_operations
 from .authorization import Authorization
 from .errors import ConnectorError
 from .evidence import verify,validate_method_proofs
@@ -47,36 +46,19 @@ def revision(value):
 
 
 class ConnectorService:
-    def __init__(self,vault,*,enabled=False,legacy_busy=lambda _:False):
+    def __init__(self,vault,*,enabled=False):
         self.vault=vault
         self.enabled=enabled
         self.lock=threading.RLock()
         self.active={}
         self.previews={}
         self.feedback=None
-        self.legacy_busy=legacy_busy
         self.started_at=datetime.now(timezone.utc)
         from .browser_sessions import BrowserSessions
         self.browser_sessions=BrowserSessions(vault)
         if self.enabled:
             for connection in self.vault.all('connector_connection'):
-                if retired_method(connection['adapter_id'],connection['method']):
-                    self._retire_connection(connection)
-                else:
-                    self._pause_desktop_plan(connection)
-
-    def _retire_connection(self,connection):
-        # Keep the connection identity for existing reports and holding history.
-        with self.lock,self.vault.transaction():
-            job=self.vault.get('connector_job',connection['id'],{})
-            if (connection.get('grant') or connection.get('verified') or connection.get('pending_schedule')
-                    or connection['schedule']['mode']!='off'):
-                connection.update(grant=None,verified=False,schedule=Schedule().model_dump(),revision=secrets.token_hex(16))
-                connection.pop('pending_schedule',None)
-                self.vault.put('connector_connection',connection['id'],connection)
-            if job.get('next_run'):
-                job['next_run']=None
-                self.vault.put('connector_job',connection['id'],job)
+                self._pause_desktop_plan(connection)
 
     def _pause_desktop_plan(self,connection):
         """Foreground-only desktop reads are manual, including restored old plans."""
@@ -123,27 +105,21 @@ class ConnectorService:
         blob=self.vault.get('connector_blob',record['active'])
         if not blob:raise ConnectorError('PACKAGE')
         package=inspect_package(base64.b64decode(blob['data']))
-        if package.digest!=record['active'] or package.publisher!=record['publisher']:
+        if package.digest!=record['active'] or package.publisher!=record['publisher'] or package.contents()[0].id!=ident:
             raise ConnectorError('PACKAGE')
         return package
 
-    def inspect(self,data,*,action='install',expected=None,migration_choices=None):
+    def inspect(self,data,*,action='install',expected=None):
         self.available()
         package=inspect_package(data,host_version=APP_VERSION)
         manifest,_=package.contents()
-        from .migration import prepare
-        with self.vault.lock:
-            migration=prepare(self.vault,package,choices=migration_choices)
-            if migration:
-                from .partitions import validate_plan
-                validate_plan(manifest,migration)
         old=self.vault.get('connector_package',manifest.id)
         if expected is not None and (not old or old['revision']!=expected):raise ConnectorError('CONFLICT')
         if old and any(v['version']==manifest.version and v['digest']!=package.digest for v in old['versions']):
             raise ConnectorError('PACKAGE')
         capabilities={'workflow.v1',*HostBroker.capabilities}
         if set(manifest.required_host_capabilities)-capabilities:raise ConnectorError('COMPATIBILITY')
-        validator=HostBroker(self.vault,browser_manifest=manifest)
+        validator=HostBroker(None,browser_manifest=manifest)
         try:
             for operation in manifest.operations.values():validator.validate(operation)
             validate_method_proofs(manifest)
@@ -154,87 +130,36 @@ class ConnectorService:
         trust_changed=bool(old and old['publisher']!=package.publisher)
         public={'manifest':self._ui_manifest(manifest),'digest':package.digest,'publisher':package.publisher,
             'permission_hash':permissions,'permissions':self._permissions(manifest),'trust_changed':trust_changed,
-            'previous_version':old['manifest']['version'] if old else migration['public']['previous_version'] if migration else None,
-            'migration':migration['public'] if migration else None,'protocol_version':3}
+            'previous_version':old['manifest']['version'] if old else None,'protocol_version':3}
         return self._preview('install',{'package':package,'old_revision':old['revision'] if old else None,
-            'action':action,'trust_changed':trust_changed,
-            'migration_revision':migration['revision'] if migration else None,
-            'migration_choices':migration.get('choices',{}) if migration else {},
-            'migration_reset_keys':migration.get('reset_keys',[]) if migration else []},public)
-
-    def resolve_migration(self,token,choices):
-        """Reinspect the cached signed package; no installation or data writes."""
-        self.available()
-        from .migration import prepare
-        with self.lock,self.vault.lock:
-            item=self._take(token,'install');package=item['package']
-            migration=prepare(self.vault,package)
-            if not migration or migration['revision']!=item.get('migration_revision'):raise ConnectorError('CONFLICT')
-            from .migration_review import validate_choices
-            choices=validate_choices(choices)
-            resets=set(item.get('migration_reset_keys',[]))
-            if any(choices.get(key)!=item.get('migration_choices',{}).get(key) for key in resets) and set(choices)-resets:
-                raise ConnectorError('INPUT')
-            result=self.inspect(package.raw,action=item['action'],expected=item.get('old_revision'),migration_choices=choices)
-            del self.previews[token]
-            return result
+            'action':action,'trust_changed':trust_changed},public)
 
     @staticmethod
     def _permissions(manifest):
-        hidden=retired_operations(manifest)
         return [{'data':key,'reader':'parser','purpose':op.purpose,'required':True,'recipient':'仅本机',
                  'retention':'仅处理期间；保存规范化持仓与来源摘要','capability':op.capability,'spec':op.spec}
-                for key,op in manifest.operations.items() if key not in hidden]
+                for key,op in manifest.operations.items()]
 
     @staticmethod
     def _ui_manifest(manifest):
         from .sync_capabilities import method_summary
         value=manifest.model_dump(mode='json')
-        for key in retired_operations(manifest):del value['operations'][key]
         for key,method in manifest.methods.items():
-            if retired_method(manifest.id,key):
-                del value['methods'][key]
-            else:
-                ui = value['methods'][key]
-                ui['sync_data'] = method_summary(manifest,method)
-                if (method.proof or {}).get('kind') == 'http_portfolio':
-                    from .observation import observation_policy
-                    # Display-only, never used to construct or authorize operations.
-                    ui['absence_checks'] = {scope: [name for name, (_, sources) in
-                        observation_policy(method, [scope]).items() if not sources] for scope in method.scopes}
+            ui = value['methods'][key]
+            ui['sync_data'] = method_summary(manifest,method)
+            if (method.proof or {}).get('kind') == 'http_portfolio':
+                from .observation import observation_policy
+                # Display-only, never used to construct or authorize operations.
+                ui['absence_checks'] = {scope: [name for name, (_, sources) in
+                    observation_policy(method, [scope]).items() if not sources] for scope in method.scopes}
         return {**value,'capabilities':list(dict.fromkeys(m.kind for m in manifest.methods.values()))}
 
-    def install(self,token,accepted_digest,permissions,renew_trust=False,migrate_legacy=False):
-        self.available()
-        from .migration import prepare,apply
-        # Checkpoint creation must precede the SQL savepoint: sqlite backup of a
-        # connection holding its own write transaction would wait indefinitely.
-        with self.lock,self.vault.lock:
-            item=self._take(token,'install');package=item['package'];manifest,_=package.contents()
-            if accepted_digest!=package.digest or permissions!=permission_digest(manifest):
-                raise ConnectorError('AUTHORIZATION')
-            migration=prepare(self.vault,package)
-            if (migration['revision'] if migration else None)!=item.get('migration_revision'):
-                raise ConnectorError('CONFLICT')
-            if migration and item.get('migration_choices'):migration=prepare(self.vault,package,choices=item['migration_choices'])
-            if migration:
-                if not migrate_legacy:raise ConnectorError('AUTHORIZATION')
-                if not migration.get('ready',True):raise ConnectorError('MIGRATION')
-                from .partitions import validate_plan
-                validate_plan(manifest,migration)
-                if self.legacy_busy(manifest.id):raise ConnectorError('BUSY')
-                checkpoint='connector3-'+secrets.token_hex(16)
-                self.vault.migration_backup(checkpoint)
-            with self.vault.transaction():
-                if migration:
-                    if self.legacy_busy(manifest.id):raise ConnectorError('BUSY')
-                    apply(self.vault,package,migration,'before-schema-'+checkpoint+'.sqlite3')
-                return self._install(token,accepted_digest,permissions,renew_trust)
-
-    def _install(self,token,accepted_digest,permissions,renew_trust=False):
+    def install(self,token,accepted_digest,permissions,renew_trust=False):
         self.available()
         with self.lock,self.vault.transaction():
-            item=self._take(token,'install');package=item['package'];manifest,_=package.contents()
+            item=self._take(token,'install')
+            package=inspect_package(item['package'].raw,host_version=APP_VERSION)
+            manifest,_=package.contents()
             old=self.vault.get('connector_package',manifest.id)
             if (accepted_digest!=package.digest or permissions!=permission_digest(manifest) or
                     (old['revision'] if old else None)!=item['old_revision'] or (item['trust_changed'] and not renew_trust)):
@@ -255,7 +180,6 @@ class ConnectorService:
                     c['pending_schedule']=c.get('pending_schedule',c['schedule']);c['schedule']=Schedule().model_dump()
                     self.vault.put('connector_connection',c['id'],c)
                     if item['trust_changed']:self.vault.delete('secret','connector:'+c['id'])
-                if retired_method(c['adapter_id'],c['method']):self._retire_connection(c)
             record={'id':manifest.id,'manifest':manifest.model_dump(mode='json'),'active':package.digest,
                 'publisher':package.publisher,'permissions':permissions,'versions':versions,'enabled':True,'installed':True,
                 'revision':secrets.token_hex(16)}
@@ -289,13 +213,9 @@ class ConnectorService:
                 self._invalidate_browser(c['id'])
                 if action=='uninstall':
                     c.update(grant=None,verified=False)
-                    c.pop('migration_credential_ref',None)
                     self.vault.delete('secret','connector:'+c['id'])
                 self.vault.put('connector_connection',c['id'],c)
-                if retired_method(c['adapter_id'],c['method']):self._retire_connection(c)
             if action=='uninstall':
-                from .credentials import prune_migration_secrets
-                prune_migration_secrets(self.vault)
                 record['installed']=False
                 for v in record['versions']:self.vault.delete('connector_blob',v['digest'])
             self.vault.put('connector_package',ident,record)
@@ -332,15 +252,12 @@ class ConnectorService:
         with self.lock,self.vault.transaction():
             package=self.load(body.adapter_id);manifest,_=package.contents()
             account=self.vault.get('account',body.account_id)
-            if (not account or account['platform_id']!=body.adapter_id or account.get('connector_account_alias')
-                    or account.get('connector_migration_targets')):
+            if not account or account['platform_id']!=body.adapter_id:
                 raise ConnectorError('AUTHORIZATION')
             old=self.vault.get('connector_connection',key) if key else None
             if key and not old:raise ConnectorError('NOT_FOUND')
             if old and body.expected_revision!=old['revision']:raise ConnectorError('CONFLICT')
             if old and (old['account_id']!=body.account_id or old['adapter_id']!=body.adapter_id):raise ConnectorError('AUTHORIZATION')
-            if retired_method(body.adapter_id,body.method) or (old and retired_method(old['adapter_id'],old['method'])):
-                raise ConnectorError('RETIRED_METHOD')
             if body.method not in manifest.methods:raise ConnectorError('INPUT')
             for existing in self.vault.all('connector_connection'):
                 if ((not old or old['method']!=body.method or set(old['scopes'])!=set(body.scopes))
@@ -389,31 +306,25 @@ class ConnectorService:
                 self._drop_connection_previews(key)
                 if _connection_binding(old)!=_connection_binding(record):self._invalidate_browser(key)
                 record['pending_schedule']=old.get('pending_schedule',old['schedule'])
-                if old.get('migration_source'):record['migration_source']=old['migration_source']
-                if old.get('migration_credential_ref'):record['migration_credential_ref']=old['migration_credential_ref']
-                if old.get('migration_credential_constraints'):record['migration_credential_constraints']=copy.deepcopy(old['migration_credential_constraints'])
             self.vault.put('connector_connection',key,record)
         return {'id':key,'revision':record['revision']}
 
-    def connection(self,key,*,include_retired=False):
+    def connection(self,key):
         self.available()
         c=self.vault.get('connector_connection',key)
         if not c:raise ConnectorError('NOT_FOUND')
-        if not include_retired and retired_method(c['adapter_id'],c['method']):raise ConnectorError('RETIRED_METHOD')
         return c
 
-    def disconnect(self,key,expected_revision,*,prune_migration=True):
+    def disconnect(self,key,expected_revision):
         """Remove a task and its private credential; retain all portfolio history."""
         with self.lock,self.vault.transaction():
-            c=self.connection(key,include_retired=True)
+            c=self.connection(key)
             if key in self.active:raise ConnectorError('BUSY')
             if c['revision']!=expected_revision:raise ConnectorError('CONFLICT')
             self._invalidate_browser(key)
             self.vault.delete('connector_connection',key)
             self.vault.delete('connector_job',key)
             self.vault.delete('secret','connector:'+key)
-            from .credentials import prune_migration_secrets
-            if prune_migration:prune_migration_secrets(self.vault)
             from .checkpoints import clear
             clear(self.vault,key)
             from .baselines import detach
@@ -430,8 +341,7 @@ class ConnectorService:
             'partition_map':c.get('partition_map') or {s:s for s in c['scopes']},'state':self.vault.get('connector_job',c['id'],{}),
             'running':c['id'] in self.active,'baseline':self._baseline_status(c),'credentials':{
                 'pdf_password':bool(self.vault.get('secret','connector:'+c['id'],{}).get('pdf_password')),
-                'api':self._api_credentials_ready(c),'browser':self._browser_session_ready(c)}} for c in self.vault.all('connector_connection')
-                    if not retired_method(c['adapter_id'],c['method'])]
+                'api':self._api_credentials_ready(c),'browser':self._browser_session_ready(c)}} for c in self.vault.all('connector_connection')]
 
     def progress_status(self,key):
         """Polling must not recheck every package, credential or saved session."""
@@ -472,8 +382,6 @@ class ConnectorService:
             if item['kind']!='import':continue
             old=item['value']['connection'];current=self.vault.get('connector_connection',old['id'])
             if not current or current['revision']!=old['revision']:self._invalidate_browser(old['id'])
-        from .credentials import prune_migration_secrets
-        prune_migration_secrets(self.vault)
 
     def logout_browser(self,key,expected_revision):
         with self.lock,self.vault.transaction():
@@ -586,23 +494,19 @@ class ConnectorService:
                 if c['kind'] not in ('file','mail'):raise ConnectorError('AUTHORIZATION')
                 stored['pdf_password']=password
             if value.get('api') is not None:
-                from .credentials import uses,binding,check_migration
+                from .credentials import uses,binding
                 fields=value['api']
                 if not isinstance(fields,dict) or not fields or set(fields)!=set(uses(manifest,c['method'])):
                     raise ConnectorError('CREDENTIALS')
                 if any(not isinstance(v,str) or not 1<=len(v)<=2000 or not v.isascii() or any(ord(t)<33 or ord(t)>126 for t in v) for v in fields.values()):
                     raise ConnectorError('CREDENTIALS')
-                check_migration(self.vault.get('account',c['account_id'],{}),manifest.methods[c['method']].identity_namespace,fields,c)
                 old_api=stored.get('api',{});purpose=binding(package,manifest,c)
                 epoch=old_api.get('generation') if old_api.get('binding')==purpose and old_api.get('values')==fields else None
                 stored['api']={'binding':purpose,'values':fields,'generation':epoch or secrets.token_hex(32)}
             self.vault.put('secret','connector:'+key,stored)
-            if value.get('api') is not None:c.pop('migration_credential_ref',None)
             c.update(revision=secrets.token_hex(16),verified=False)
             c['pending_schedule']=c.get('pending_schedule',c['schedule']);c['schedule']=Schedule().model_dump()
             self.vault.put('connector_connection',key,c)
-            from .credentials import prune_migration_secrets
-            prune_migration_secrets(self.vault)
         return {'ok':True}
 
     def preview(self,key,*,data=None,password='',broker=None,cancel=None,automatic=False):
@@ -666,10 +570,6 @@ class ConnectorService:
                 if record.revision!=baseline_revision:raise ConnectorError('CONFLICT')
                 if result.identity.kind!='stable' or record.identity and record.identity!=fingerprint:raise ConnectorError('IDENTITY')
             namespace=manifest.methods[connection['method']].identity_namespace
-            if connection.get('migration_credential_constraints',{}).get(namespace) and result.identity.kind!='stable':
-                raise ConnectorError('IDENTITY')
-            from .migration import check_identity
-            check_identity(account,namespace,result.identity.value)
             self._identity(account,fingerprint,result.identity.kind,namespace=namespace,automatic=automatic)
             from .position_quotes import enrich as enrich_position_quotes
             enrich_position_quotes(self.vault,package,manifest,connection,result,output,broker,cancel=cancel)
@@ -685,10 +585,6 @@ class ConnectorService:
                 representation_binding=representation_binding, cost_context=cost_context)
             with self.lock,self.vault.transaction():
                 if cancel.is_set():raise ConnectorError('CANCELLED')
-                from ..identities import holding_aliases
-                for snapshot in snapshots:
-                    aliases=holding_aliases(snapshot.model_dump(mode='json'),account)
-                    if aliases:snapshot.summary['holding_ids']=aliases
                 latest_snapshots(self.vault)
                 cost_report=None
                 if cost_context:
@@ -781,7 +677,7 @@ class ConnectorService:
             if automatic:raise ConnectorError('IDENTITY')
             # A weak label is never used to merge distinct local accounts.
             return
-        def bound(a):return a.get('connector_identities',{}).get(namespace) or (a.get('connector_identity') if namespace=='account' else None)
+        def bound(a):return a.get('connector_identities',{}).get(namespace)
         if bound(account) and bound(account)!=fingerprint:
             raise ConnectorError('IDENTITY')
         if any(a['id']!=account['id'] and a['platform_id']==account['platform_id'] and bound(a)==fingerprint for a in self.vault.all('account')):
@@ -836,9 +732,6 @@ class ConnectorService:
                 account=self.vault.get('account',account['id'])
                 if parsed['identity_kind']=='stable':
                     account.setdefault('connector_identities',{})[parsed['identity_namespace']]=parsed['fingerprint']
-                    if parsed['identity_namespace']=='account':account['connector_identity']=parsed['fingerprint']
-                    connection.get('migration_credential_constraints',{}).pop(parsed['identity_namespace'],None)
-                    if not connection.get('migration_credential_constraints'):connection.pop('migration_credential_constraints',None)
                 self.vault.put('account',account['id'],account)
                 connection.update(verified=True,identity_kind=parsed['identity_kind'],revision=secrets.token_hex(16))
                 self.vault.put('connector_connection',connection['id'],connection)
@@ -860,8 +753,7 @@ class ConnectorService:
                 item=describe(self.vault,report)
                 item['connection_revision']=connection['revision'] if connection else None
                 valid=False;refresh=False
-                item['retired']=retired_method(report.adapter_id,report.method)
-                if connection and not item['retired']:
+                if connection:
                     try:
                         from .cost_pools import session
                         package=self.load(connection['adapter_id']);manifest,_=package.contents()
@@ -962,9 +854,6 @@ class ConnectorService:
         if not self.enabled:return
         with self.lock:
             for c in self.vault.all('connector_connection'):
-                if retired_method(c['adapter_id'],c['method']):
-                    self._retire_connection(c)
-                    continue
                 if c['kind']=='desktop':
                     self._pause_desktop_plan(c)
                     continue
@@ -987,7 +876,7 @@ class ConnectorService:
     def local_data(self,ident):
         from ..adapter_cleanup import cleanup_scope
         with self.vault.transaction():
-            return cleanup_scope(self.vault,ident,self.vault.all('snapshot'))['local_data']
+            return cleanup_scope(self.vault,ident,self.vault.all('snapshot'),inventory_only=True)['local_data']
 
     def close(self):
         with self.lock:

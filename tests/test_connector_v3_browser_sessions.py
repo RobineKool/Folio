@@ -231,7 +231,7 @@ def test_changed_authority_prevents_refresh_and_preserves_holdings(setup, change
     if change in ('account', 'revision', 'config', 'scope', 'grant'):
         vault.put('connector_connection', updated['id'], updated)
     elif change == 'identity':
-        vault.put('account', auth.account_id, {'id': auth.account_id, 'platform_id': auth.adapter_id, 'connector_identity': 'changed'})
+        vault.put('account', auth.account_id, {'id': auth.account_id, 'platform_id': auth.adapter_id, 'connector_identities': {'account': 'changed'}})
     elif change == 'removed': vault.delete('connector_connection', auth.connection_id)
     else:
         p = vault.get('connector_package', auth.adapter_id)

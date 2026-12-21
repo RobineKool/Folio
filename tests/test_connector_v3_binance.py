@@ -95,11 +95,8 @@ def mock_exchange(monkeypatch,manifest):
 @pytest.fixture
 def installed(tmp_path,monkeypatch,fast_wasm):
     key=Ed25519PrivateKey.generate();publisher=digest(key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw))
-    monkeypatch.setattr('backend.connector_v3.package.official_key',lambda:publisher)
-    monkeypatch.setattr('backend.adapters.registry.official_key',lambda:publisher)
-    monkeypatch.setattr('backend.adapters.archive_registry.official_key',lambda:publisher)
-    monkeypatch.setattr('backend.adapters.registry.BUNDLED',tmp_path/'no-old-packages')
-    monkeypatch.setattr('backend.adapters.archive_registry.BUNDLED',tmp_path/'no-old-packages')
+    monkeypatch.setattr('backend.adapters.trust.policy',lambda:{'publisher':publisher})
+    monkeypatch.setattr('backend.adapters.trust.BUNDLED',tmp_path/'no-old-packages')
     vault=Vault(tmp_path/'vault',test_key=b'B'*32);service=ConnectorService(vault,enabled=True)
     files=load_files(ROOT)
     try:yield service,key,files
@@ -131,72 +128,9 @@ def test_generated_declarations_are_reproducible_and_package_has_no_host_imports
         assert (spec.method=='POST')==(spec.path=='/sapi/v1/asset/get-funding-asset')
 
 
-def test_retired_method_stays_read_only_on_upgrade_rollback_and_restore(installed,api,tmp_path):
-    from backend.adapters.package import read_signed_archive
-    from backend.backup import export_backup,restore_backup
-    from backend.connector_v3.authorization import Authorization
-    from backend.connector_v3.cost_pools import REPORT
-    from backend.models import Schedule
-    from tests.pooled_cost_fixture import ARCHIVE
-
-    service,key,new_files=installed
-    old_files=read_signed_archive(ARCHIVE.read_bytes())['files']
-    service,wallet=connect((service,key,old_files),['spot'])
-    service.commit(service.preview(wallet)['preview_id'])
-    v=service.vault;package=service.load(IDENT);record=v.get('connector_package',IDENT)
-    original=v.all('snapshot');cid='legacy-costs';account=service.connection(wallet)['account_id']
-    scopes=['spot','funding','earn']
-    body=ConnectionBody(adapter_id=IDENT,account_id=account,method='costs',scopes=scopes,
-        accepted_digest=package.digest,accepted_permissions=record['permissions'])
-    # A connection, grant and due job committed by an earlier host.
-    grant=Authorization.accept(package,accepted_digest=package.digest,accepted_permissions=record['permissions'],
-        connection_id=cid,account_id=account,method='costs',scopes=scopes).wire()
-    plan=Schedule(mode='interval',minutes=30).model_dump()
-    v.put('connector_connection',cid,{**service.connection(wallet),'id':cid,'method':'costs','scopes':scopes,
-        'partition_map':{s:s for s in scopes},'grant':grant,'verified':True,'schedule':plan,'pending_schedule':plan})
-    v.put('connector_job',cid,{'next_run':'2020-01-01T00:00:00+00:00'})
-    v.put(REPORT,cid,dict(id='a'*32,connection_id=cid,adapter_id=IDENT,account_id=account,publisher=package.publisher,
-        method='costs',namespace='uid',binding='b'*64,identity='c'*64,market='crypto',at=original[0]['as_of'],
-        label='历史报告',provider='历史来源',account='合成账户',scopes=['spot'],quote_asset='USDT',
-        window={'start':0,'end':1},snapshot_ids=[original[0]['id']],rows=[],events=[]))
-    backup=export_backup(v,'synthetic-retirement-password')
-    started=ConnectorService(v,enabled=True)
-    try:
-        for process in (started,service):
-            assert all(c['id']!=cid for c in process.connections())
-            assert not v.get('connector_connection',cid)['grant'] and not v.get('connector_job',cid)['next_run']
-            assert not v.get('connector_connection',cid).get('pending_schedule')
-            assert process.cost_reports()[0]['retired'] and not process.cost_reports()[0]['can_refresh']
-        calls=len(api[1])
-        for operation in (lambda:service.configure(body),lambda:service.preview(cid),lambda:service.confirm_cost(cid,None)):
-            with pytest.raises(ConnectorError,match='RETIRED_METHOD'):operation()
-        service.tick()
-        assert len(api[1])==calls and v.all('snapshot')==original
-        update=service.inspect(build_package(new_files,key))
-        service.install(update['preview_id'],update['digest'],update['permission_hash'])
-        assert service.cost_reports()[0]['stale'] and not v.get('connector_connection',cid).get('pending_schedule')
-        rollback=service.action(IDENT,'rollback',v.get('connector_package',IDENT)['revision'],package.digest)
-        assert 'costs' not in rollback['manifest']['methods']
-        assert 'trades' not in rollback['manifest']['operations']
-        assert 'trades' not in {row['data'] for row in rollback['permissions']}
-        service.install(rollback['preview_id'],rollback['digest'],rollback['permission_hash'])
-        with pytest.raises(ConnectorError,match='RETIRED_METHOD'):service.configure(body)
-    finally:started.close()
-    restored=Vault(tmp_path/'restored',test_key=b'Z'*32)
-    fresh=ConnectorService(restored,enabled=True)
-    try:
-        restore_backup(restored,backup,'synthetic-retirement-password')
-        assert not restored.get('connector_connection',cid).get('pending_schedule')
-        assert fresh.cost_reports()[0]['retired'] and fresh.cost_reports()[0]['stale']
-        assert not fresh.cost_reports()[0]['can_refresh'] and all(c['id']!=cid for c in fresh.connections())
-        assert restored.all('snapshot')==original
-        with pytest.raises(ConnectorError,match='RETIRED_METHOD'):fresh.preview(cid)
-    finally:fresh.close();restored.db.close()
-
-
 def test_all_declared_replays_use_actual_isolated_wasm(monkeypatch):
     key=Ed25519PrivateKey.generate();publisher=digest(key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw))
-    monkeypatch.setattr('backend.connector_v3.package.official_key',lambda:publisher)
+    monkeypatch.setattr('backend.adapters.trust.policy',lambda:{'publisher':publisher})
     result=replay_package(inspect_package(build_package(load_files(ROOT),key)))
     assert len(result)==10 and result['tests/permission-rejected.json']['code']=='INCOMPLETE'
 

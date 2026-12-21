@@ -214,8 +214,7 @@ def _locked_file(vault, connection):
 
 
 def _account_binding(account):
-    return digest(canonical([account.get('fingerprint'), account.get('connector_identity'),
-                             account.get('connector_identities', {})]))
+    return digest(canonical(account.get('connector_identities', {})))
 
 
 def _connection_binding(connection):

@@ -8,7 +8,6 @@ from backend.models import Snapshot, Holding
 from backend.portfolio import save_snapshot, holding_id
 from backend.identities import current_key
 from tests.test_import_management import setup, preview, remove
-from tests.fixtures.legacy_archives import legacy_package, retain_legacy_archive
 
 IDENT = 'org.folio.bybit.accounts'
 
@@ -68,12 +67,9 @@ def test_cleanup_covers_all_accounts_scopes_files_and_credentials_and_preserves_
     vault.put('event', 'synthetic-event', {'source': 'custom.' + IDENT})
     vault.put('asset_exclusion', current_key(original), {'all': True})
     vault.put('quote_approval', 'synthetic-approval', {'account_id': account})
-    vault.put('adapter_document', 'synthetic-doc', {'id': 'synthetic-doc', 'snapshot_id': first})
     vault.put('import_run', 'synthetic-run', {'connection_id': connection, 'adapter': {'id': IDENT}})
-    vault.put('import_gap', 'synthetic-gap', {'connection_id': connection})
     shared = {'auth_code': 'SYNTHETIC-SHARED-MAIL'}
     vault.put('secret', 'mail', shared)
-    policies = vault.all('api_policy')
     before = vault.db.execute('SELECT * FROM records ORDER BY kind,id').fetchall()
     plan = preview(client, adapter_id=IDENT)
     assert plan['count'] == 3 and plan['account_count'] == 2 and plan['connection_count'] == 1
@@ -83,13 +79,12 @@ def test_cleanup_covers_all_accounts_scopes_files_and_credentials_and_preserves_
     assert [s['id'] for s in vault.all('snapshot')] == [other]
     for key in (account, empty):
         assert vault.get('account', key) is None
-    for kind in ('connector_connection', 'connector_job', 'adapter_connection', 'adapter_job',
-                 'adapter_document', 'import_run', 'import_gap', 'quote_approval', 'asset_exclusion',
+    for kind in ('connector_connection', 'connector_job',
+                 'import_run', 'quote_approval', 'asset_exclusion',
                  'override', 'pnl_override', 'pnl_override_history', 'override_history', 'event'):
         assert not vault.all(kind), kind
     assert vault.get('secret', 'mail') == shared
     assert vault.get('secret', 'connector:' + connection) is None
-    assert vault.all('api_policy') == policies
     assert vault.get('platform', IDENT)
     installed = client.get('/api/adapters').json()['installed']
     assert len(installed) == 1 and installed[0]['enabled']
@@ -156,7 +151,7 @@ def test_pending_manual_preview_cannot_recreate_a_cleared_account(platform):
 
 def test_platform_cleanup_rejects_builtin_targets_and_mixed_requests(setup):
     _, _, client = setup
-    for ident in ('manual', 'cash', 'binance', 'usmart', 'licaitong'):
+    for ident in ('manual','cash'):
         assert client.post('/api/imports/removal-preview', json={'adapter_id': ident}).status_code == 400
     assert client.post('/api/imports/removal-preview', json={'adapter_id': IDENT, 'connection_id': 'extra'}).status_code == 422
     assert client.post('/api/imports/removal-preview', json={'adapter_id': 'dev.nonexistent'}).status_code == 404
@@ -197,55 +192,3 @@ def test_fresh_bundled_packages_have_no_local_data_and_no_secret_values(setup):
     catalog = client.get('/api/adapters').json()
     assert len(catalog['bundled']) == 3
     assert all(not row['local_data']['has_data'] for row in catalog['bundled'])
-
-
-@pytest.mark.parametrize('platform_id', ['binance', 'usmart', 'licaitong'])
-def test_native_platform_cleanup_keeps_package_other_platform_and_shared_mail(setup, platform_id):
-    vault, engine, client = setup
-    ident = 'org.folio.' + platform_id
-    retain_legacy_archive(vault, legacy_package(ident))
-    installed = vault.get('adapter', ident)
-    account = 'synthetic-native-' + platform_id
-    vault.put('account', account, {'id': account, 'platform_id': platform_id, 'name': '合成平台账户',
-        'partitions': ['holdings'], 'created_at': '2026-01-01T00:00:00Z'})
-    source = 'binance_spot' if platform_id == 'binance' else platform_id
-    save_snapshot(vault, Snapshot(source=source, platform_id=platform_id, account_id=account, account=account,
-        method='manual', as_of='2026-01-01T00:00:00Z', holdings=[Holding(symbol='SYNTH', name='合成资产', currency='USD', quantity='1', value='3')]))
-    foreign = save_snapshot(vault, Snapshot(source='manual', account='其他平台', as_of='2026-01-01T00:00:00Z',
-        holdings=[Holding(symbol='OTHER', name='其他合成资产', currency='USD', quantity='2', value='6')]))
-    secret_key = {'binance': 'binance', 'usmart': 'usmart_desktop', 'licaitong': 'licaitong_web'}[platform_id]
-    native_job = 'binance_spot' if platform_id == 'binance' else secret_key
-    vault.put('secret', secret_key, {'account_id': account, 'synthetic_credential': 'DO-NOT-EXPOSE'})
-    vault.put('config', native_job, {'schedule': {'mode': 'interval', 'minutes': 30}})
-    vault.put('job', native_job, {'status': 'ok'})
-    shared = {'username': 'synthetic@example.invalid', 'host': 'mail.example.invalid', 'mail_provider': 'imap'}
-    vault.put('config', 'usmart_mail', {**shared, 'sender': 'usmart@example.invalid', 'expected_account': 'SYNTHETIC'})
-    vault.put('secret', 'mail', {'auth_code': 'SHARED', 'pdf_password': 'USMART', 'licaitong_pdf_password': 'LCT'})
-    if platform_id == 'binance':
-        vault.put('baseline', 'stocks', {'account': 'synthetic'})
-        vault.put('cost_report', 'binance', {'synthetic': True})
-    plan = preview(client, adapter_id=ident)
-    assert plan['local_data']['has_data'] and plan['local_data']['credentials'] > 0
-    assert 'DO-NOT-EXPOSE' not in str(plan) and 'SHARED' not in str(client.get('/api/adapters').json())
-    remove(client, adapter_id=ident)
-    assert vault.get('adapter', ident) == installed
-    assert vault.get('platform', platform_id)
-    assert vault.get('secret', secret_key) is None and vault.get('job', native_job) is None
-    assert [s['id'] for s in vault.all('snapshot')] == [foreign['id']]
-    assert vault.get('secret', 'mail')['auth_code'] == 'SHARED'
-    if platform_id == 'usmart':
-        assert vault.get('config', 'usmart_mail') == shared
-        assert vault.get('secret', 'mail').get('pdf_password') is None
-        assert vault.get('secret', 'mail')['licaitong_pdf_password'] == 'LCT'
-    if platform_id == 'licaitong':
-        assert vault.get('secret', 'mail').get('licaitong_pdf_password') is None
-        assert vault.get('secret', 'mail')['pdf_password'] == 'USMART'
-    assert not next(p for p in client.get('/api/adapters').json()['installed'] if p['id'] == ident)['local_data']['has_data']
-
-
-def test_changed_related_history_invalidates_confirmation(platform):
-    vault, _, client, account, _, _ = platform
-    plan = preview(client, adapter_id=IDENT)
-    vault.put('quote_approval', 'late-approval', {'account_id': account})
-    assert client.post('/api/imports/remove', json={'adapter_id': IDENT, 'revision': plan['revision']}).status_code == 409
-    assert vault.get('account', account)

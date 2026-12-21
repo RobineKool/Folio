@@ -4,27 +4,15 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-let server,costSources,CostSourceCards,costWizardStart,startingMethod,defaultScopes,offeredMethods,deferredApiMethod,manifest,LegacyCostReport;
+let server,costSources,CostSourceCards,costWizardStart,startingMethod,defaultScopes,offeredMethods,manifest;
 before(async()=>{
  server=await createServer({server:{middlewareMode:true,watch:null,hmr:false,ws:false},optimizeDeps:{noDiscovery:true,entries:[]},appType:'custom'});
  ({costSources,CostSourceCards,costWizardStart}=await server.ssrLoadModule('/src/ConnectorCostSources.tsx'));
- ({startingMethod,defaultScopes,offeredMethods,deferredApiMethod}=await server.ssrLoadModule('/src/connectorConfig.ts'));
- ({LegacyCostReport}=await server.ssrLoadModule('/src/LegacyCostReport.tsx'));
+ ({startingMethod,defaultScopes,offeredMethods}=await server.ssrLoadModule('/src/connectorConfig.ts'));
  manifest=JSON.parse(await readFile('../backend/connector_v3/packages/binance/manifest.json','utf8'));
 });
 after(async()=>{await server?.close()});
 
-test('legacy cost archive keeps amounts and evidence without execution or confirmation controls',()=>{
- const report={at:1760000000000,start:1750000000000,through:1760000000000,pairs:['AAAUSDT'],flow_count:1,
-  rows:[{asset:'AAA',trades:1,rewards:'0',quantity:'2',reconstructed_quantity:'2',candidate_cost:'80',applied:false,reason:'Synthetic evidence'},
-   {asset:'BBB',trades:1,rewards:'0',quantity:'3',reconstructed_quantity:'3',candidate_cost:'100',applied:true,applied_cost:'90',reason:'Saved basis'}],
-  flows:[{id:'flow',kind:'buy',time:1760000000000,asset:'AAA',quantity:'2',amount:'80',fee:'1',fee_asset:'USDT'}]};
- const original=structuredClone(report),html=renderToStaticMarkup(createElement(LegacyCostReport,{report}));
- assert.match(html,/旧版流水记录（只读）/);assert.match(html,/历史候选（未应用）/);assert.match(html,/历史已确认基线/);
- assert.match(html,/80\.00/);assert.match(html,/90\.00/);assert.match(html,/Synthetic evidence/);assert.match(html,/1\.00000000 USDT/);
- assert.doesNotMatch(html,/<button|<input|核对并应用|补录合并成本|同步并核对币安成本/);
- assert.deepEqual(report,original);
-});
 function provider(){
  const testManifest=structuredClone(manifest);
  testManifest.name='Independent provider';
@@ -53,11 +41,11 @@ test('disabled, missing, uninstalled and legacy packages cannot launch cost exec
  assert.deepEqual(costSources({installed:[]},[],[]),[]);
 });
 
-test('new wizard hides deferred API methods while a retained method remains discoverable',()=>{
+test('new wizard lists all signed tasks and rejects an unknown method',()=>{
  assert.equal(startingMethod(manifest,'costs'),'api');
  assert.deepEqual(defaultScopes(manifest.methods[startingMethod(manifest,'costs')]),['spot','funding','earn','stocks']);
- assert.deepEqual(offeredMethods(manifest).map(([id])=>id),['api']);
- assert.deepEqual(offeredMethods(manifest,'stock_history').map(([id])=>id),['api','stock_history']);
+ assert.deepEqual(offeredMethods(manifest).map(([id])=>id),['api','stock_history']);
+ assert.equal(startingMethod(manifest,'stock_history'),'stock_history');
  assert.equal(startingMethod(manifest),'api');assert.equal(startingMethod(manifest,'removed-method'),'api');
  assert.equal(startingMethod(manifest,'toString'),'api');
 });
@@ -76,9 +64,9 @@ test('source cards expose first-cost consent and running versus unverified accou
   {id:'running',adapter_id:adapter.id,method:'costs',account_id:'c',verified:true,running:true}];
  const sources=costSources({installed:[adapter]},connections,[{id:'a',name:'Account A'},{id:'b',name:'Account B'},{id:'c',name:'Account C'}]);
  const html=renderToStaticMarkup(createElement(CostSourceCards,{sources,onConfigure:()=>{}}));
- assert.match(html,/暂不提供新建入口/);assert.match(html,/首次成本仍需.*单独确认/);
+ assert.match(html,/首次成本仍需.*单独确认/);
  assert.match(html,/Account A · 已核对/);assert.match(html,/Account B · 待核对/);assert.match(html,/Account C · 正在读取/);
- assert.match(html,/继续配置/);assert.match(html,/读取并核对/);assert.match(html,/disabled=""/);assert.doesNotMatch(html,/>配置账户</);
+ assert.match(html,/继续配置/);assert.match(html,/读取并核对/);assert.match(html,/disabled=""/);assert.match(html,/>配置账户</);
  assert.doesNotMatch(html,/同步并核对币安成本|自动开启|\/sync\/binance/);
 });
 
@@ -92,15 +80,10 @@ test('provider and account names are escaped without interpreting them as markup
 });
 
 
-test('advanced API creation is deferred by signed semantics for arbitrary provider IDs',()=>{
+test('an independent package can offer a single API activity task without a prior connection',()=>{
  const adapter=provider();
- assert.deepEqual(costSources({installed:[adapter]},[],[]),[]);
- assert.equal(deferredApiMethod(adapter.manifest.methods.costs),true);
- assert.equal(deferredApiMethod(adapter.manifest.methods.stock_history),true);
- assert.equal(deferredApiMethod(adapter.manifest.methods.api),false);
- const file={...adapter.manifest.methods.costs,kind:'file'};
- assert.equal(deferredApiMethod(file),false);
+ assert.deepEqual(costSources({installed:[adapter]},[],[]).map(s=>s.method),['costs']);
  const only={methods:{history:adapter.manifest.methods.costs}};
- assert.deepEqual(offeredMethods(only),[]);
- assert.deepEqual(offeredMethods(only,'history').map(([id])=>id),['history']);
+ assert.deepEqual(offeredMethods(only).map(([id])=>id),['history']);
+ assert.equal(startingMethod(only),'history');
 });
