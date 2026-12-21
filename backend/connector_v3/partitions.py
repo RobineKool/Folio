@@ -64,10 +64,10 @@ def account_partition(manifest, scope, summary=None):
     spec = scopes.get(scope, {})
     key = summary.get('identity_partition') or spec.get('identity_partition') or scope
     root = scopes.get(key, {})
-    # Existing signed scopes carry the short title and qualifiers together.
-    label = root.get('label') or summary.get('connector_scope_label') or spec.get('label') or key
-    title = label.split(' · ', 1)[0].split('（', 1)[0].strip().removesuffix('钱包')
-    return key, title or label
+    # Display the signed root title verbatim. Never infer a title from punctuation.
+    label = (summary.get('partition_title') or root.get('label') or
+             summary.get('connector_scope_label') or spec.get('label') or key)
+    return key, label
 
 
 def account_partition_names(manifest):

@@ -20,6 +20,11 @@ def historical_market(source):
         return 'crypto'
 
 
+def historical_receipt(source, symbol):
+    # Only retired native ledgers lack a signed instrument namespace.
+    return historical_market(source) == 'crypto' and symbol.startswith(('LD', 'EQ_'))
+
+
 def historical_equity(source, symbol):
     return source == 'binance_funding' and re.fullmatch(r'EQ_[A-Z][A-Z0-9.\-]{0,14}', symbol)
 
@@ -42,6 +47,11 @@ def historical_web(source, method):
     return source == 'licaitong' and method == 'web'
 
 
+def historical_returns_origin(source, method):
+    if historical_web(source, method):
+        return {'source': source, 'provider': '理财通'}
+
+
 def has_source_value(snap):
     return is_desktop(snap) or historical_web(snap['source'], snap['method'])
 
@@ -50,7 +60,8 @@ def apply_valuation(snap, h):
     if historical_web(snap['source'], snap['method']):
         h.update(valuation_kind='web', price_source='理财通网页市值',
                  valuation_note='直接使用网页显示市值；份额、净值日期未知，不使用独立净值重估。时间为读取时间。',
-                 reported_returns=snap.get('summary', {}).get('reported_returns', {}).get(h['symbol']))
+                 reported_returns=snap.get('summary', {}).get('reported_returns', {}).get(h['symbol']),
+                 reported_returns_source=historical_returns_origin(snap['source'], snap['method']))
     if is_desktop(snap):
         h.update(valuation_kind='desktop', price_source='盈立 SG 桌面市值',
                  valuation_note='沿用客户端当前交易时段的市值和盈亏；时间为读取时间，独立行情不重估此快照。',

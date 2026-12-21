@@ -21,7 +21,7 @@ def prepare(stage):
     windows_version = base + '.' + (candidate or '0')
     names = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=root).decode().split('\0')
     # The Microsoft setup screen serves this guide through the local API.
-    sources = ['run.py', 'LICENSE', 'docs/outlook-setup.md'] + [p for p in names if p.startswith('backend/') and p.endswith('.py')]
+    sources = ['run.py', 'LICENSE', 'docs/outlook-setup.md', 'packaging/connector-release.json'] + [p for p in names if p.startswith('backend/') and p.endswith('.py')]
     sources += [p for p in names if p.startswith('backend/adapters/bundled/')]
     def copy(source, relative):
         target = stage / relative

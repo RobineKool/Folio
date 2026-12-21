@@ -62,13 +62,14 @@ test('every catalog entry is local, unchanged and renderable from either interfa
   assert.deepEqual(manifest.missing, {});
 });
 
-test('import prefixes and Berkshire share-class variants resolve without changing input', () => {
-  for (const symbol of ['BRK.B', 'BRK-B', 'BRK/B', ' eq_brk.b ']) {
+test('preserve provider-specific prefixes and resolve ordinary share-class variants', () => {
+  for (const symbol of ['BRK.B', 'BRK-B', 'BRK/B', ' brk.b ']) {
     const asset = stock(symbol, 'unknown');
     assert.equal(assetIconKey(asset), 'brk.b');
     assert.equal(asset.symbol, symbol);
   }
-  assert.equal(assetIconKey(stock('EQ_ORCL')), 'orcl');
+  assert.equal(assetIconKey(stock('EQ_ORCL')), 'eq_orcl');
+  assert.equal(stockLogo(stock(' eq_brk.b ')), undefined);
   assert.equal(stockLogo(stock('BF-B')), stockLogo(stock('BF.B')));
   assert.equal(stockLogo(stock('PBR/A')), stockLogo(stock('PBR.A')));
   assert.equal(stockLogo(stock('GOLD')), undefined, 'reused legacy ticker must not identify Barrick');

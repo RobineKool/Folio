@@ -2,7 +2,7 @@
 
 [返回文档导航](../README.md) · [平台连接全攻略](../guides/platform-connections.md) · [公开源码与签名资源维护](../maintenance/public-release.md)
 
-Folio 持仓簿（v0.5.5）采用 **连接器协议 3（包格式 2 / `protocol_version: 3`）** 作为统一的平台扩展架构。无论是内置随附的盈立 SG、微信理财通、币安，可选分发的 Bybit，还是第三方开发者自建的平台适配包，均运行在同一套 **无系统导入 WebAssembly 状态机 + 宿主受控能力驱动 + 独立金融证明复核** 机制之上。
+Folio 持仓簿（v0.6.0）采用 **连接器协议 3（包格式 2 / `protocol_version: 3`）** 作为统一的平台扩展架构。无论是内置随附的盈立 SG、微信理财通、币安，可选分发的 Bybit，还是第三方开发者自建的平台适配包，均运行在同一套 **无系统导入 WebAssembly 状态机 + 宿主受控能力驱动 + 独立金融证明复核** 机制之上。
 
 > 历史早期协议（包格式 1 / 协议 1、2）已停止运行，当前统一采用连接器协议 3。
 
@@ -46,6 +46,62 @@ flowchart LR
 6. 老版本只读兼容逻辑、签名信任配置及迁移映射应独立维护，不参与新平台的业务分派。不得通过更改已发布签名包、复用旧版本号或放宽授权来实现兼容。
 
 **合入前验收**需覆盖空库安装、停用和卸载、旧连接复用、单选与组合范围、混合响应裁剪、同名跨账户、分区合计、重复凭证、编辑与导出。使用合成数据检查传入 Wasm 的观测及最终入账结果。通用功能应使用不同平台 ID 和不同范围名测试。执行 `python -m pytest tests/test_adapter_boundaries.py` 和前端 `npm test`，并核验当前签名包和离线回放。
+
+### 微内核的扩展约定
+
+六个页面、手工台账、成本与标签、估值、备份和调度由宿主管理。空目录、未安装任何包、全部停用或卸载时，这些能力仍可使用。安装包只登记清单、签名、账户表单和任务模板。只有用户选定账户、任务、范围并授权后，设备才可以访问该来源。首次成功核对前不自动执行。文件与桌面任务保持手动，其他任务还要满足身份和能力约束。
+
+- 每个平台在签名清单里提供 `id`、`name`、`credentials`、`scopes`、`methods`、`operations` 及 `proof`。Wasm 根据授权内的事件选择下一步，由宿主执行请求或本地读取。清单不接收页面、脚本、样式和数据库路径。
+- `identity_partition` 指向逻辑分区的根范围。分区显示根范围完整的 `label`，包括括号、币种、中点和后缀。子范围可单独授权。标题不参与合计和去重，历史表保留提交时的分区名。`storage_partition` 控制快照归属。`covers` 说明一份完整表可以替换哪些资产。不同账户即使同名也永不合并。
+- 平台私有码由包的 `instruments`、`instrument_prefixes` 和凭证声明解释。宿主不根据前缀猜测持仓性质。未验证的凭证保留核对入口，缺价、缺成本或来源未知时保留未知值。手工账与已确认的历史来源分开处理。
+- 目录来自 [connector-release.json](../../packaging/connector-release.json)。`bundled` 表示随附，`optional` 表示单独分发。构建校验签名、发布者、版本、内容与权限摘要、许可文件和源码字节。目录条目不授予系统权限。普通签名文件可直接导入，协议保留命名空间另需官方签名。新增平台不修改页面、调度和账本代码。
+- 协议 3 包的旧签名和原有授权继续绑定原始摘要。替换包必须递增包版本，不能用同版本替换内容。仅查看升级不会修改计划。确认换包时暂停旧计划并保存待恢复配置。重新授权并核验前不可执行，不能借用旧的完整账户权限扩展同步范围。停用中止执行，卸载撤销授权并清理相应凭证和包体，保留历史。旧协议只读兼容、迁移和清理逻辑不参与新平台的分派。
+
+#### 标准资产表与写入边界
+
+客体返回 `Result`，包含 `identity`、每个选中范围唯一的当前 `batches` 和可选的更早 `history`。宿主根据完整回执独立重建，校验范围、分页、币种、精度、账户、空仓和核对金额，再由 [inventory.py](../../backend/connector_v3/inventory.py) 构造待确认的 `Snapshot`。下表定义宿主持久化的第一版标准资产表。
+
+| 信息 | 字段与约束 |
+| --- | --- |
+| 所有者 | `platform_id`、`account_id`、`connection_id`、`partition_id`。`summary` 保留 `identity_namespace`、`identity_kind` 与 `account_fingerprint`。明文凭证不进入表。 |
+| 内容 | `holdings` 的市场、代码、数量、市值、成本和计价币种，另有 `liabilities`。金额保持十进制精度。`summary.kind` 区分数量、市值、数量及市值。 |
+| 范围与时间 | `summary.connector_scope`、`summary.asset_table.coverage`、`as_of`、`summary.timestamp_kind` 与 `summary.acquired_at`。较早的来源快照可以补历史，不会替换较新的有效头。 |
+| 完整性 | `summary.asset_table.version=1`、`mode=full`、`complete=true`。每个提交单位必须完整。`acquisition=inventory` 表示完整清单，`baseline_and_activity` 表示从已确认基线和经核验的增量活动重建完整清单。协议 3 拒绝直接写入增量补丁。 |
+| 证据 | `adapter` 保存包版本及摘要。`source_hash` 绑定核验后的业务内容。`summary.asset_table.method` 和 `evidence` 记录本次读取中用于身份及持仓的操作和回执编号。编号仅用于来源追溯，不构成可离线重建的原始回执。 |
+| 空仓 | 显式空仓必须提供有效的 `empty_evidence` 并通过该读取方式的完整性核验，才会写入 `empty_confirmed=true` 和 `empty_ref`。超时、拒绝、缺页和读取失败不能推导出零余额。 |
+
+提交再次检查包摘要、连接与账户版本、当前持仓与覆盖单元。任一冲突使整次提交回滚。相同内容和时间重复提交不重复入账。不同时间重新核实的余额可以形成多个历史观察点，总览只统计各覆盖单元的有效持仓。便携备份包含快照、账户和计划等信息，不包含可运行的包体或登录凭证。恢复到其他设备后需要重新安装和授权。
+
+#### 独立行情接口
+
+行情是单独的受信任宿主组件。账户包不能注册 Python 代码、替换行情源或指定任意网址。通过 [quote_sources.py](../../backend/quote_sources.py) 的 `Source` 定义市场、显示名、`read(io, symbol)`、可选日线函数和历史口径，在 `SOURCES` 中登记。只有维护者随主程序审核和分发的读取器可进入这个注册表。读取器参数只有公开查询、分源缓存和核准的标的代码。下例中的本地合成价格可以在测试里替代网络读取。
+
+```python
+from backend.quote_sources import Source, quote, now
+
+def read_demo(io, symbol):
+    return {"quote": quote("12.34", "USD", now(), "合成演示", "quote")}
+
+# 在测试的 monkeypatch 上下文中临时注册
+from backend.quote_sources import SOURCES
+monkeypatch.setitem(SOURCES, "demo", Source("crypto", "离线演示", read_demo))
+```
+
+`/api/market` 返回可选源与有效选择，`/api/market/settings` 按市场保存来源 ID 或 `off`。旧版关闭股票报价的设置继续有效。停用某类报价保留已有观测，不自动切换到其他服务。参考汇率由独立的汇率任务维护。
+
+#### 合入验收与可运行示例
+
+在仓库根目录运行以下命令。SDK 示例复用已编译的合成 API 客体，建立新 ID、独立账户表单、分区、任务和一次性签名，不需要重新编译 Folio。示例域名用于测试，安装后连接真实网络不会获得资产。自动化集成用例注入合成响应，实际执行签名检查、隔离 Wasm、宿主核验、预览和提交。
+
+```powershell
+python -m backend.connector_v3.examples.standalone harbor.folio-adapter --id dev.example.harbor
+python -m pytest tests/test_microkernel.py tests/test_adapter_boundaries.py tests/test_binance_wallet_followup.py
+python packaging/connector_release.py
+python -m pytest -s -q tests/check_signed_methods.py
+python -m tests.check_microkernel_ui
+```
+
+最后一项需要已构建的前端、Chrome 与 Playwright。验收覆盖零包和卸载后六页、手动持仓及现金、标签和成本、历史与备份、定时与手动执行、跨平台代码和分区名、缺页及空仓、真实签名包回放、跨账户合计、原分区编辑、新旧界面和 CSV 导出。发布前还要在隔离临时库中运行安装包自检并复核更新签名。
 
 ## 二、五分钟创建并打包一个连接器项目
 

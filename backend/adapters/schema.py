@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 from ..models import Holding, Schedule
 from ..statement_costs import StatementActivity
 
-APP_VERSION = '0.5.5'
+APP_VERSION = '0.6.0'
 
 
 def version(value):

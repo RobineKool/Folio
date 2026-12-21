@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from backend.app import create_app
 from backend.connectors import Binance, SyncError
-from backend.instruments import BINANCE_EARN_RECEIPTS
+from backend.legacy_portfolio import BINANCE_EARN_RECEIPTS
 from backend.models import Holding, Snapshot
 from backend.portfolio import dashboard, save_snapshot
 from backend.vault import Vault

@@ -1,4 +1,4 @@
-import {partitionRows} from '../../../partitionProjection';
+import {partitionCount, partitionRows} from '../../../partitionProjection';
 import type {CSSProperties} from 'react';
 import {CountUp} from '../../motion';
 import {fmt, num, pct, signedPct} from '../../format';
@@ -35,7 +35,7 @@ export function Status({state, base, onImport, onCash}: {state: Dashboard; base:
     <div className="slab slab-count" style={{'--f': 2} as CSSProperties}><i className="flash"/>
       <span className="s-code">03 / HOLDINGS</span>
       <div className="s-value"><strong><CountUp value={counted.length} digits={0} delay={720} duration={700}/></strong><small>项持仓</small></div>
-      <div className="s-foot">{platforms} 个平台 · {state.sources.length} 个账户分区</div>
+      <div className="s-foot">{platforms} 个平台 · {partitionCount(state.sources, state.holdings)} 个账户分区</div>
     </div>
     <Crystal/>
   </section>;

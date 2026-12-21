@@ -69,7 +69,8 @@ def test_platform_difference_is_not_reported_as_an_in_place_version_conflict(pac
 
 def test_capability_and_minimum_version_changes_do_not_claim_available_drivers(packages):
     def edit(m):m['required_host_capabilities'].append('future.capability.v1');m['min_app']='0.6.0';m['version']='0.2.0'
-    result=compare_packages(packages(),packages(edit=edit))
+    # Model a package that requires a newer host, independent of the current build.
+    result=compare_packages(packages(),packages(edit=edit),host_version='0.5.4')
     assert result['capability_changes']==dict(added=1,removed=0) and not result['version_compatible']
     assert result['changed_sections']==['min_app','required_host_capabilities']
     assert 'compatible' not in result

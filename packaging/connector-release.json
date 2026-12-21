@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "host_version": "0.5.5",
+  "host_version": "0.6.0",
   "status": "release",
   "packages": [
     {
@@ -29,10 +29,10 @@
     },
     {
       "id": "org.folio.binance",
-      "version": "4.0.0",
+      "version": "4.0.1",
       "publisher": "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43",
-      "sha256": "905dfb0efd80dcee3dc98c46077ebadfc64c28e90ec6dc218493dfa53ba693d5",
-      "permission_hash": "28ca552eb6eaeed9588b3de7994a2824cab12ab8ddc9b736293aeccd039ffbd5",
+      "sha256": "b49eef927fa4480af5632cd79a3cc766e8c7331107966fcf1e65703b973080a8",
+      "permission_hash": "e4f91ebc3368a7a6a47e75e95b74d58337e5ff91f68cbdb43432b48e873744c3",
       "min_app": "0.5.4",
       "channel": "bundled",
       "path": "backend/adapters/bundled/org.folio.binance.folio-adapter",

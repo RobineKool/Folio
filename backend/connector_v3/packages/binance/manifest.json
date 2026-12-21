@@ -6,7 +6,7 @@
   "author": "持仓簿",
   "description": "按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。",
   "license": "MIT",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "min_app": "0.5.4",
   "entry": "connector.wasm",
   "required_host_capabilities": [
@@ -34,8 +34,8 @@
   ],
   "scopes": {
     "spot": {
-      "label": "现货钱包",
-      "description": "free + locked；保留明确的 LD 凭证原始份额。",
+      "label": "现货",
+      "description": "现货钱包 free + locked。保留明确的 LD 凭证原始份额。",
       "kind": "quantity",
       "covers": [
         "spot"
@@ -68,8 +68,8 @@
       ]
     },
     "funding": {
-      "label": "资金钱包（非股票）",
-      "description": "free + locked + freeze + withdrawing；EQ_ 股票数量单独识别。",
+      "label": "资金",
+      "description": "资金钱包（非股票）余额包括 free + locked + freeze + withdrawing。EQ_ 股票数量单独识别。",
       "kind": "quantity",
       "covers": [
         "funding"
@@ -78,8 +78,8 @@
       "storage_partition": "funding_balance"
     },
     "earn": {
-      "label": "理财 · Simple Earn",
-      "description": "完整分页读取活期与定期本金，分别保存数量分项。",
+      "label": "理财",
+      "description": "Simple Earn 完整分页读取活期与定期本金，分别保存数量分项。",
       "kind": "quantity",
       "covers": [
         "earn"
@@ -2320,5 +2320,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "按理财、资金和现货组织总览。识别 U 和 LDU 活期凭证，凭证份额仅供核对。新建普通连接默认勾选资金钱包美股，仍可单独取消。"
+  "changes": "使用签名分区名称理财、资金、现货。保持原有同步范围及对应关系。"
 }

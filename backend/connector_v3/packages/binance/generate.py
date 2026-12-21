@@ -131,7 +131,7 @@ def build():
     proof['scopes']['stocks']['warnings']=['直接读取资金钱包 EQ_ 股票当前数量，无需持仓基线；未知成本可在持仓中人工核对。',
         '独立报价失败保留数量和未知估值；拆股、转入转出等变化须重新同步持仓。']
     proof=HttpPortfolioProof.model_validate(proof).model_dump(mode='json')
-    manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'4.0.0','min_app':'0.5.4',
+    manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'4.0.1','min_app':'0.5.4',
         'description':'按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。',
         'required_host_capabilities':['workflow.v1','http.v1','http.request','http.structure.v1','auth.hmac_sha256.v1',
             'auth.external_clock.v1','http.numbered_pages.v1','http.quantity_sources.v1','http.instruments.v1','portfolio.representations.v1','http.accrual.v1',
@@ -143,9 +143,9 @@ def build():
             'equities':{'label':'美股持仓','holdings':[{'market':'us_stock'}],'scopes':['stocks']}},
         'credentials':{'api_key':{'label':'API Key','description':'本人账户的只读 HMAC Key，须关闭交易、划转、提现等权限。'},
             'api_secret':{'label':'API Secret','description':'仅由本机宿主在签名声明的只读目标使用，不交给适配包。'}},
-        'scopes':{scope:{'label':{'spot':'现货钱包','funding':'资金钱包（非股票）','earn':'理财 · Simple Earn','stocks':'真实美股（资金钱包）'}[scope],
-            'description':{'spot':'free + locked；保留明确的 LD 凭证原始份额。','funding':'free + locked + freeze + withdrawing；EQ_ 股票数量单独识别。',
-                'earn':'完整分页读取活期与定期本金，分别保存数量分项。','stocks':'普通 API 直接读取 EQ_ 当前余额，无需基线；成交重建方式才需要完整时点基线。'}[scope],
+        'scopes':{scope:{'label':{'spot':'现货','funding':'资金','earn':'理财','stocks':'真实美股（资金钱包）'}[scope],
+            'description':{'spot':'现货钱包 free + locked。保留明确的 LD 凭证原始份额。','funding':'资金钱包（非股票）余额包括 free + locked + freeze + withdrawing。EQ_ 股票数量单独识别。',
+                'earn':'Simple Earn 完整分页读取活期与定期本金，分别保存数量分项。','stocks':'普通 API 直接读取 EQ_ 当前余额，无需基线；成交重建方式才需要完整时点基线。'}[scope],
             'kind':'quantity','covers':['equities'] if scope=='stocks' else [scope],
             'storage_partition':'funding_balance' if scope=='funding' else None,
             'identity_partition':'funding' if scope=='stocks' else scope,
@@ -162,7 +162,7 @@ def build():
                 'operations':list(operations),'proof':history_proof,
                 'progress':{'identity':'核对来源账户','reading':'从已确认的完整基线与后续成交重建持股'}}},
         'operations':operations,'tests':['tests/'+n+'.json' for n in ['spot','funding','earn','stocks','all','all-with-stocks','empty','permission-rejected','identity-changed','accrual']],
-        'changes':'按理财、资金和现货组织总览。识别 U 和 LDU 活期凭证，凭证份额仅供核对。新建普通连接默认勾选资金钱包美股，仍可单独取消。'})
+        'changes':'使用签名分区名称理财、资金、现货。保持原有同步范围及对应关系。'})
     validate_manifest(manifest);validate_method_proofs(manifest)
     return manifest
 
@@ -238,7 +238,7 @@ def main():
     for name,value in files().items():
         p=HERE/name;p.parent.mkdir(parents=True,exist_ok=True)
         p.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\r\n')
-    print('Rebuilt Binance 4.0.0 declarations and ten offline replays.')
+    print('Rebuilt Binance 4.0.1 declarations and ten offline replays.')
 
 
 if __name__=='__main__':main()

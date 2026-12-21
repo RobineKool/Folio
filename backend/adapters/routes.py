@@ -96,13 +96,12 @@ def adapter_router(engine):
 
     @router.post('/api/adapters/official/{ident}')
     async def official(ident: str):
-        from .archive_registry import BUNDLED, OFFICIAL
-        if ident not in OFFICIAL.values():raise AdapterError('未知官方包。')
+        from ..connector_v3.bundled import for_install
         def work():
-            raw=(BUNDLED/(ident+'.folio-adapter')).read_bytes()
-            manifest=read_json(read_signed_archive(raw)['files']['manifest.json'])
-            if manifest.get('id')!=ident:raise AdapterError('随附包身份与文件名不匹配。')
-            return inspect_data(raw)
+            item = for_install(ident)
+            if not item:
+                raise AdapterError('未知官方包。')
+            return inspect_data(item[0].raw)
         return await asyncio.to_thread(work)
 
     @router.post('/api/adapters/install')

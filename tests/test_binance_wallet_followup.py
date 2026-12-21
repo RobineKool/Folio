@@ -93,7 +93,7 @@ def test_new_ldsol_receipt_uses_positive_flexible_product_evidence_not_a_coin_li
         values['flexible']['total']=2
     if target=='locked':values['locked']={'rows':[{'asset':'SOL','positionId':101,'amount':'0.25'}],'total':1}
     service,c=connect(installed,['spot','earn']);service.commit(service.preview(c)['preview_id'])
-    rows=dashboard(service.vault)['holdings'];receipt=next(h for h in rows if h['symbol']=='LDSOL' and h['partition_label']=='现货钱包')
+    rows=dashboard(service.vault)['holdings'];receipt=next(h for h in rows if h['symbol']=='LDSOL' and h['partition_label']=='现货')
     assert receipt['quantity']=='10' and receipt['excluded']==(target=='flexible')
     assert not next(h for h in rows if h['symbol']=='LDO')['excluded']
     if target=='flexible':assert receipt['receipt_match']['flexible_quantity']=='0.25'
@@ -142,6 +142,8 @@ def test_wallet_overview_uses_actual_balances_and_exact_ldu_exception(installed,
     service,c=connect(installed,['spot','funding','earn','stocks'])
     service.commit(service.preview(c)['preview_id'])
     state=dashboard(service.vault)
+    assert len(state['sources'])==4
+    assert len({s['partition_key'] for s in state['sources']})==3
     rows=state['holdings']
     assert {h['symbol'] for h in rows if h.get('hidden_by_default')}=={'LDU','LDUSDC'}
     assert {h['symbol'] for h in rows if h.get('partition_name')=='理财'}=={'U','USDC'}

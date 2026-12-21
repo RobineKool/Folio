@@ -65,8 +65,9 @@ class Snapshot(BaseModel):
     @model_validator(mode='after')
     def unknown_quantity(self):
         source_value = self.method == 'connector' and self.adapter and self.adapter.get('protocol') == 3 and self.summary.get('kind') == 'value'
-        if any(h.quantity is None for h in self.holdings) and not (source_value or (self.source == 'licaitong' and self.method == 'web')):
-            raise ValueError('仅理财通网页市值快照支持未知份额。')
+        from .legacy_portfolio import historical_web
+        if any(h.quantity is None for h in self.holdings) and not (source_value or historical_web(self.source, self.method)):
+            raise ValueError('仅核验过的来源市值快照支持未知份额。')
         return self
 
     @field_validator('as_of')

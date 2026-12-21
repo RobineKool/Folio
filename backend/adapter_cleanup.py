@@ -15,7 +15,7 @@ def rows(vault, kind):
 
 
 def cleanup_scope(vault, ident, records,*,validate_retained=False):
-    from .adapters.archive_registry import OFFICIAL
+    from .adapters.archive_registry import LEGACY_ALIASES as OFFICIAL
     from .connection_removal import BINANCE_SOURCES
     from .mail_documents import CONNECTION_FIELDS
     if ident in PLATFORMS:

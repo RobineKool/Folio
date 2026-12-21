@@ -23,7 +23,7 @@ export type IconAsset = {icon?: string; symbol: string; name: string; issuer?: s
 const localMarks = new Set(['msft', 'orcl', 'amzn', 'usdc', 'usd1', 'tsm', 'brk.a', 'brk.b']);
 const aliases: Record<string, string> = {'brk-a': 'brk.a', 'brk/a': 'brk.a', 'brk-b': 'brk.b', 'brk/b': 'brk.b', 'bf-b': 'bf.b', 'bf/b': 'bf.b', 'pbr-a': 'pbr.a', 'pbr/a': 'pbr.a', tsmc: 'tsm'};
 const normalize = (value: string) => {
-  const key = value.trim().replace(/^EQ_/i, '').toLowerCase();
+  const key = value.trim().toLowerCase();
   return Object.hasOwn(aliases, key) ? aliases[key] : key;
 };
 export function assetIconKey(asset: Pick<IconAsset, 'icon' | 'symbol'> & {category?: string}) {
@@ -44,7 +44,7 @@ export function stockLogoBackground(asset: IconAsset) {
   return Object.hasOwn(stockLogoBackgrounds, key) ? stockLogoBackgrounds[key] : undefined;
 }
 export function assetInitials(asset: IconAsset) {
-  if (asset.category === 'stock') return asset.symbol.trim().replace(/^EQ_/i, '').toUpperCase().slice(0, 5) || '?';
+  if (asset.category === 'stock') return asset.symbol.trim().toUpperCase().slice(0, 5) || '?';
   const issuer = asset.issuer?.trim();
   if (issuer) return [...issuer].slice(0, 1).join('');
   const han = [...asset.name].find(ch => /\p{Script=Han}/u.test(ch));

@@ -39,7 +39,7 @@ def test_new_connection_clear_includes_its_native_history_and_pauses_shared_cove
     targets=connection_targets(v,v.all('snapshot'))
     assert not any(t['target']=={'builtin':'binance'} for t in targets)
     preview=removal_plan(v,RemovalTarget(connection_id=c['id']))[0]
-    assert ('真实美股' if scope=='stocks' else {'spot':'现货钱包','funding':'资金钱包','earn':'Simple Earn'}[scope]) in preview['connection_name']
+    assert ('真实美股' if scope=='stocks' else {'spot':'现货','funding':'资金','earn':'理财'}[scope]) in preview['connection_name']
     assert preview['count']==1 and any('迁移' in note for note in preview['connection_notes'])
     assert any('平台共用的旧成本记录和股票基线保留' in note for note in preview['connection_notes'])
     assert all(other['method']!='costs' for other in service.connections())

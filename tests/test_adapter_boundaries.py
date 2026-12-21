@@ -21,7 +21,9 @@ def test_no_platform_dispatch_or_branded_ui_in_shared_code():
     frontend = ROOT / 'frontend/src'
     paths = [p for p in frontend.rglob('*') if p.suffix in ('.ts', '.tsx', '.css')
              and 'assets' not in p.parts and p.name not in ('legacySources.ts', 'assetBrands.ts')]
-    paths += [ROOT / 'backend' / name for name in ('portfolio.py', 'portfolio_partitions.py')]
+    paths += [ROOT / 'backend' / name for name in (
+        'portfolio.py', 'portfolio_partitions.py', 'instruments.py', 'models.py',
+        'profit.py', 'reported_returns.py', 'market.py')]
     paths += [p for p in (ROOT / 'backend/connector_v3').glob('*.py')
               if not p.name.startswith('migration') and p.name != 'history.py']
     brands = {str(p['id']).split('.')[2] for p in RELEASES}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {partitionChoices,partitionRows,partitionParts} from '../src/partitionProjection.ts';
+import {partitionCount,partitionChoices,partitionRows,partitionParts} from '../src/partitionProjection.ts';
 
 const rows=[
   {id:'spot',partition_key:'现货',quantity:'0.00000001'},
@@ -32,4 +32,19 @@ test('partition names are data, never global switches between providers or accou
  assert.deepEqual(partitionRows(values,'a-other'),[values[0],values[2]]);
  assert.deepEqual(partitionRows(values),values);
  assert.deepEqual(partitionChoices([values[3]]),[]);
+});
+
+
+test('a shared logical partition is counted once across separate physical balances',()=>{
+  const sources = ['one','two','three','four'].map(id=>({id}));
+  assert.equal(partitionCount(sources, [
+    {snapshot_id:'one',partition_key:'a'},
+    {snapshot_id:'two',partition_key:'a'},
+    {snapshot_id:'three',partition_key:'b'}
+  ]),3);
+});
+
+test('empty inventory and populated inventory in one display group count once',()=>{
+  const sources=[{id:'empty',partition_key:'a'},{id:'filled',partition_key:'a'},{id:'cash'}];
+  assert.equal(partitionCount(sources, []),2);
 });

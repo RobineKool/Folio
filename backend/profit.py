@@ -69,7 +69,7 @@ def resolve_profit(holding, manual, convert, base, cost_gain, base_cost):
     platform_gain = number(reported.get('cumulative'))
     if eligible and platform_gain is not None:
         amount, currency, source = platform_gain, h['currency'], 'platform'
-        note = reported.get('provider', '理财通') + '同步的' + reported.get('cumulative_label', '累计盈亏') + '。'
+        note = (reported.get('provider') or (h.get('reported_returns_source') or {}).get('provider') or '来源平台') + '同步的' + reported.get('cumulative_label', '累计盈亏') + '。'
     if eligible and manual and manual.get('currency') == h['currency']:
         review = number(manual.get('quantity')) != number(h['quantity'])
         if manual.get('mode', 'amount') == 'amount':

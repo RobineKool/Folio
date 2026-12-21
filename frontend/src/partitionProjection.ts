@@ -28,3 +28,9 @@ export function partitionRows(rows:Row[], key?:string|null):Row[] {
 }
 
 export const partitionParts=(h:Row)=>h.partition_parts||[h];
+
+// Multiple physical balances can describe a single logical account partition.
+export function partitionCount(sources: {id:string;partition_key?:string}[], rows:Row[]) {
+  const groups = new Map(rows.filter(row=>row.partition_key).map(row=>[row.snapshot_id, row.partition_key]));
+  return new Set(sources.map(source=>source.partition_key ?? groups.get(source.id) ?? source.id)).size;
+}

@@ -305,13 +305,13 @@ def dashboard(vault, base='USD', include_estimates=None):
     for h in holdings:
         h['weight'] = str(D(h['base_value']) / gross * 100) if h['base_value'] is not None and gross else None
     from .portfolio_partitions import annotate
-    annotate(holdings, snapshots, base, manifests)
+    partitions = annotate(holdings, snapshots, base, manifests)
     effective_summary = {'unrealized': str(effective_pnl) if effective_count else None,
         'percent': str(effective_pnl / effective_basis * 100) if effective_basis > 0 and effective_basis_count == effective_count else None,
         'rate_estimated': bool(reference_count),
         'coverage': str(effective_value / noncash_value * 100) if noncash_value else '0',
         'known_value': str(effective_value), 'invested_value': str(noncash_value)}
-    return {'tag_catalog': public_catalog(taxonomy), 'base': base, 'gross': str(gross), 'liabilities': str(debts), 'net': str(gross - debts), 'missing_valuations': missing, 'holdings': holdings, 'sources': [{**{k: s[k] for k in ('id', 'source', 'as_of', 'fetched_at', 'method', 'warnings', 'summary')}, 'account': account_name(vault, s)} for s in snapshots], 'fx_as_of': fx['as_of'], 'reported_returns': summarize_reported_returns(holdings), 'pnl': effective_summary, 'cost_pnl': {'unrealized': str(pnl) if known_cost_count else None, 'coverage': str(known_value / noncash_value * 100) if noncash_value else '0', 'known_value': str(known_value), 'invested_value': str(noncash_value)}, 'valuation': {'include_estimates': include_estimates, 'estimated_value': str(estimated_value), 'estimated_count': estimated_count, 'estimated_weight': str(estimated_value / gross * 100) if gross else '0', 'excluded_count': excluded_count}, 'generated_at': now()}
+    return {'tag_catalog': public_catalog(taxonomy), 'base': base, 'gross': str(gross), 'liabilities': str(debts), 'net': str(gross - debts), 'missing_valuations': missing, 'holdings': holdings, 'sources': [{**partitions.get(s['id'], {}), **{k: s[k] for k in ('id', 'source', 'as_of', 'fetched_at', 'method', 'warnings', 'summary')}, 'account': account_name(vault, s)} for s in snapshots], 'fx_as_of': fx['as_of'], 'reported_returns': summarize_reported_returns(holdings), 'pnl': effective_summary, 'cost_pnl': {'unrealized': str(pnl) if known_cost_count else None, 'coverage': str(known_value / noncash_value * 100) if noncash_value else '0', 'known_value': str(known_value), 'invested_value': str(noncash_value)}, 'valuation': {'include_estimates': include_estimates, 'estimated_value': str(estimated_value), 'estimated_count': estimated_count, 'estimated_weight': str(estimated_value / gross * 100) if gross else '0', 'excluded_count': excluded_count}, 'generated_at': now()}
 
 
 def record_observation(vault, base='USD'):

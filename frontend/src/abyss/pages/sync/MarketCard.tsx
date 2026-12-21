@@ -1,3 +1,4 @@
+import {QuoteSources} from '../../../QuoteSources';
 import {useState} from 'react';
 import {QuoteApprovalDialog} from '../../../QuoteApprovalDialog';
 import {api} from '../../api';
@@ -38,8 +39,7 @@ export function MarketSettingsDialog({onClose, onSaved}: {onClose: () => void; o
   return <Dialog tag="MARKET" title="行情与风险设置" busy={busy} error={error} onClose={onClose} actions={[cancelAction(), {label: '保存设置', kind: 'primary', icon: 'check', onClick: () => void save()}]}>
     <ScheduleFields value={config.schedule} onChange={(schedule) => setConfig({...config, schedule})} minimum={1}/>
     <label className="am-confirm"><input type="checkbox" checked={config.include_estimates} onChange={(e) => setConfig({...config, include_estimates: e.target.checked})}/><i/><span>包含参考估值</span></label>
-    <label className="am-confirm"><input type="checkbox" checked={config.allow_yahoo} onChange={(e) => setConfig({...config, allow_yahoo: e.target.checked})}/><i/><span>启用 Yahoo 免费备用报价和历史行情</span></label>
-    <p className="am-sub">股票公开报价与历史行情使用 Yahoo；基金净值最多每 6 小时重新查询。查询沿用本地代理，仅发送已授权标的代码。</p>
+    <QuoteSources status={state.market} config={config} onChange={setConfig}/>
     <div className="am-grid2"><label className="fld"><span>低／中波动分界（年化 %）</span><span className="inp"><input type="number" min={1} max={50} value={config.low_volatility} onChange={(e) => setConfig({...config, low_volatility: Number(e.target.value)})}/></span></label><label className="fld"><span>中／高波动分界（年化 %）</span><span className="inp"><input type="number" min={2} max={200} value={config.high_volatility} onChange={(e) => setConfig({...config, high_volatility: Number(e.target.value)})}/></span></label></div>
     <p className="am-sub">按历史波动分级需要至少 60 个有效日收益。来源市值持仓中，已识别的股票、ETF、股票基金和商品基金在样本不足时按产品类型暂列中风险。新阈值在下次更新行情后生效。</p>
   </Dialog>;

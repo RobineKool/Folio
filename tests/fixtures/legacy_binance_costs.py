@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from decimal import Decimal,localcontext
 from backend.source_errors import SyncError
 from backend.models import now
-from backend.instruments import BINANCE_EARN_RECEIPTS
+from backend.legacy_portfolio import BINANCE_EARN_RECEIPTS
 from backend.connector_v3.migration_binance_costs import (Basis,CostReport,Flow,ReviewRow,SOURCES,basis_key,applied_costs)
 
 D = Decimal

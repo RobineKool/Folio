@@ -39,7 +39,10 @@ def main():
                 require(guide.status_code == 200 and 'Mail.Read' in guide.text and 'User.Read' in guide.text,
                         'bundled Microsoft setup guide')
                 checks.append('bundled Microsoft setup guide')
-                for adapter in ('org.folio.usmart', 'org.folio.licaitong', 'org.folio.binance'):
+                from .connector_v3.bundled import catalog_ids, RELEASE_FILE
+                require(RELEASE_FILE.is_file(), 'connector catalog')
+                adapters = catalog_ids()
+                for adapter in sorted(adapters):
                     response = client.post('/api/adapters/official/' + adapter, json={}, headers={'X-Folio-Token': token})
                     require(response.status_code == 200, adapter + ' preview')
                     preview = response.json()
@@ -51,8 +54,8 @@ def main():
                     require(response.status_code == 200, adapter + ' install')
                     results = test_package(app.state.engine.connectors.load(adapter))
                     require(bool(results), adapter + ' offline samples')
-                require(len(client.get('/api/dashboard').json()['installed_adapters']) == 3, 'installed adapters')
-                checks.append('three signed protocol 3 adapters and isolated offline Wasm replay')
+                require(set(client.get('/api/dashboard').json()['installed_adapters']) == adapters, 'installed adapters')
+                checks.append(f'{len(adapters)} signed protocol 3 adapters and isolated offline Wasm replay')
             # No website, browser profile or real brokerage client is opened.
             with sync_playwright() as playwright:
                 require(playwright.chromium.name == 'chromium', 'Playwright driver')

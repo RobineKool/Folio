@@ -8,7 +8,8 @@ from ..models import now
 from ..legacy_connectors import LegacyConnectorRetired
 
 BUNDLED = Path(__file__).parent / 'bundled'
-OFFICIAL = {'binance': 'org.folio.binance', 'usmart': 'org.folio.usmart', 'licaitong': 'org.folio.licaitong'}
+# Only the pre-protocol-3 archive uses these native source aliases.
+LEGACY_ALIASES = {'binance': 'org.folio.binance', 'usmart': 'org.folio.usmart', 'licaitong': 'org.folio.licaitong'}
 
 
 def official_key():
@@ -110,7 +111,7 @@ class ArchiveRegistry:
                     self.vault.put('adapter_connection', connection['id'], connection)
                     if action == 'uninstall':
                         self.vault.delete('secret', 'adapter:' + connection['id'])
-            platform = next((k for k, v in OFFICIAL.items() if v == ident), None)
+            platform = next((k for k, v in LEGACY_ALIASES.items() if v == ident), None)
             if platform:
                 for key, _ in self.vault.db.execute("SELECT id,payload FROM records WHERE kind='config'").fetchall():
                     if key.startswith(platform + '_'):
@@ -138,6 +139,6 @@ class ArchiveRegistry:
     def update_channel(self, record):
         if record['manifest'].get('update_url'):
             return 'online'
-        if record['id'] in OFFICIAL.values() and record['publisher'] == official_key():
+        if record['id'] in LEGACY_ALIASES.values() and record['publisher'] == official_key():
             return 'bundled'
         return 'manual'

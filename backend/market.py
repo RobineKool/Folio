@@ -11,7 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone, date
 from decimal import Decimal
 from typing import Literal
-from zoneinfo import ZoneInfo
 import xml.etree.ElementTree as ET
 
 import httpx
@@ -21,6 +20,8 @@ from .models import Schedule, now
 from .network import api_settings, resolve_proxy
 from .risk import measure_risk
 from .scheduler import next_run
+from .quote_sources import (SOURCES, DEFAULTS, PublicIO, catalog, MarketError, positive, quote,
+                            parse_fund, parse_yahoo, parse_crypto_history, stamp)
 
 D = Decimal
 UTC = timezone.utc
@@ -33,7 +34,21 @@ class QuoteSchedule(Schedule):
 class MarketSettings(BaseModel):
     schedule: QuoteSchedule = Field(default_factory=lambda: QuoteSchedule(mode='interval'))
     include_estimates: bool = True
-    allow_yahoo: bool = True
+    allow_yahoo: bool = True  # Legacy opt-out includes benchmark queries.
+    sources: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def source_selection(self):
+        for market, key in self.sources.items():
+            if market not in DEFAULTS or (key != 'off' and (key not in SOURCES or SOURCES[key].market != market)):
+                raise ValueError('请选择已注册且支持该类资产的行情源。')
+        if 'us_stock' in self.sources:
+            self.allow_yahoo = self.sources['us_stock'] == 'yahoo'
+        return self
+
+    def selected(self, market):
+        key = self.sources.get(market, DEFAULTS[market])
+        return 'off' if market not in self.sources and key == 'yahoo' and not self.allow_yahoo else key
     low_volatility: float = Field(default=10, ge=1, le=50, allow_inf_nan=False)
     high_volatility: float = Field(default=25, ge=2, le=200, allow_inf_nan=False)
 
@@ -42,118 +57,6 @@ class MarketSettings(BaseModel):
         if self.high_volatility <= self.low_volatility + 4:
             raise ValueError('高波动阈值须比低波动阈值至少高 4 个百分点。')
         return self
-
-
-class MarketError(ValueError):
-    pass
-
-
-def positive(value):
-    number = D(str(value))
-    if not number.is_finite() or number <= 0 or number > D('1e20'):
-        raise MarketError('行情数值无效。')
-    return number
-
-
-def stamp(value):
-    dt = datetime.fromtimestamp(float(value), UTC)
-    if dt > datetime.now(UTC) + timedelta(minutes=10) or dt.year < 1990:
-        raise MarketError('行情日期无效。')
-    return dt.isoformat()
-
-
-def quote(price, currency, as_of, source, kind, **extras):
-    parsed = datetime.fromisoformat(as_of)
-    if parsed.tzinfo is None or parsed > datetime.now(UTC) + timedelta(minutes=10):
-        raise MarketError('行情时间无效。')
-    if not re.fullmatch('[A-Z]{3,8}', currency):
-        raise MarketError('行情币种无效。')
-    return {'price': str(positive(price)), 'currency': currency, 'as_of': as_of,
-            'fetched_at': now(), 'source': source, 'kind': kind, **extras}
-
-
-def json_variable(text, name):
-    match = re.search(r'\bvar\s+' + re.escape(name) + r'\s*=\s*', text)
-    if not match:
-        raise MarketError('基金数据字段缺失。')
-    try:
-        return json.JSONDecoder().raw_decode(text[match.end():])[0]
-    except (ValueError, TypeError):
-        raise MarketError('基金数据格式变化。') from None
-
-
-def parse_fund(text, code):
-    if str(json_variable(text, 'fS_code')) != code:
-        raise MarketError('返回的基金代码不匹配。')
-    name = json_variable(text, 'fS_name')
-    raw = json_variable(text, 'Data_netWorthTrend')
-    if not isinstance(raw, list) or not raw or not isinstance(raw[-1], dict):
-        raise MarketError('此产品没有可用的单位净值；货币基金请沿用已确认余额。')
-    records, history = [], []
-    chain = D(100)
-    last_day = None
-    for row in raw[-420:]:
-        at = datetime.fromisoformat(stamp(float(row['x']) / 1000)).astimezone(ZoneInfo('Asia/Shanghai'))
-        day = at.date().isoformat()
-        if last_day and day <= last_day:
-            raise MarketError('基金净值日期重复或倒序。')
-        last_day = day
-        nav = positive(row['y'])
-        # EM supplies daily percentage growth alongside NAV, avoiding raw NAV
-        # ex-dividend jumps in the risk series. Explicitly label this source basis.
-        growth = row.get('equityReturn')
-        if growth is not None and str(growth) != '':
-            change = D(str(growth))
-            if not change.is_finite() or change <= -100 or change > 1000:
-                raise MarketError('基金增长率无效。')
-            chain *= 1 + change / 100
-            history.append({'date': day, 'value': str(chain)})
-        records.append({'date': day, 'value': str(nav), 'event': str(row.get('unitMoney', ''))[:200]})
-    last = records[-1]
-    # Date-only NAV: midnight is a storage sentinel, NOT a claimed publication time.
-    observed = last['date'] + 'T00:00:00+08:00'
-    return {'quote': quote(last['value'], 'CNY', observed, '天天基金 · 公布单位净值', 'nav', nav_date=last['date'], date_only=True),
-            'history': history, 'nav_history': records, 'name': str(name)[:150],
-            'history_basis': '天天基金公布日增长率，口径以来源为准'}
-
-
-def parse_yahoo(payload, symbol):
-    result = payload['chart']['result']
-    if not result:
-        raise MarketError('此标的暂时没有行情。')
-    data = result[0]
-    meta = data['meta']
-    if meta['symbol'].upper() != symbol.upper():
-        raise MarketError('返回的行情代码不匹配。')
-    currency = meta.get('currency', '')
-    tz = ZoneInfo(meta.get('exchangeTimezoneName', 'UTC'))
-    ts = data.get('timestamp', [])
-    indicators = data['indicators']
-    closes = indicators['quote'][0]['close']
-    adjusted = (indicators.get('adjclose') or [{}])[0].get('adjclose')
-    history, prices = [], []
-    today = datetime.now(tz).date().isoformat()
-    for i, timestamp in enumerate(ts):
-        day = datetime.fromisoformat(stamp(timestamp)).astimezone(tz).date().isoformat()
-        if i < len(closes) and closes[i] is not None:
-            prices.append({'date': day, 'value': str(positive(closes[i]))})
-        if adjusted is not None and i < len(adjusted) and adjusted[i] is not None:
-            history.append({'date': day, 'value': str(positive(adjusted[i]))})
-    current = quote(meta['regularMarketPrice'], currency, stamp(meta['regularMarketTime']),
-                    'Yahoo Finance · 常规时段报价', 'quote',
-                    note='免费参考行情，实时性以源时间为准；不包含盘前盘后成交。')
-    return {'quote': current, 'history': history, 'closed_history': [p for p in history if p['date'] < today],
-            'prices': prices, 'history_basis': 'Yahoo 复权日线（分红与拆股调整）'}
-
-
-def parse_crypto_history(rows):
-    result = []
-    today = datetime.now(UTC).date().isoformat()
-    for row in rows:
-        day = datetime.fromisoformat(stamp(row[0] / 1000)).date().isoformat()
-        if day < today:
-            result.append({'date': day, 'value': str(positive(row[4]))})
-    return result
 
 
 def proxy_quote(fund, reference, fx_rows, symbol):
@@ -231,18 +134,33 @@ class Providers:
             self.cache[key] = value
             return value
 
+    def _reader(self, market, symbol):
+        key = self.settings.selected(market)
+        if key == 'off':
+            raise MarketError('已关闭这类资产的公开行情。')
+        if market == 'crypto' and not re.fullmatch('[A-Z0-9]{1,20}', symbol):
+            raise MarketError('行情代码无效。')
+        def cache(name, seconds, read):
+            return self.cached('source:' + key + ':' + name, seconds, read)
+        return SOURCES[key], PublicIO(self.get, cache)
+
+    def _read(self, market, symbol):
+        source, io = self._reader(market, symbol)
+        data = source.read(io, symbol)
+        price = data['quote']
+        if price['currency'] != ('CNY' if market == 'cn_fund' else 'USD'):
+            raise MarketError('行情币种不匹配。')
+        quote(price['price'], price['currency'], price['as_of'], price['source'], price['kind'])
+        return data
+
     def fund(self, symbol):
-        return self.cached('fund:' + symbol, 6 * 3600, lambda: parse_fund(
-            self.get(f'https://fund.eastmoney.com/pingzhongdata/{symbol}.js', as_text=True), symbol))
+        return self._read('cn_fund', symbol)
+
+    def benchmark(self, symbol):
+        return self._read('us_stock', symbol)
 
     def yahoo(self, symbol):
-        if not self.settings.allow_yahoo:
-            raise MarketError('Yahoo 备用行情已关闭。')
-        if not re.fullmatch(r'[A-Z0-9.^=\-]{1,24}', symbol):
-            raise MarketError('行情代码无效。')
-        return self.cached('yahoo:' + symbol, 60, lambda: parse_yahoo(self.get(
-            'https://query1.finance.yahoo.com/v8/finance/chart/' + symbol,
-            params={'range': '1y', 'interval': '1d', 'events': 'div,splits'}), symbol))
+        return self.benchmark(symbol)
 
     def fx_history(self):
         def fetch():
@@ -270,32 +188,14 @@ class Providers:
         return self.cached('ecb:90days', 6 * 3600, fetch)
 
     def equity(self, symbol):
-        # Account-bound source quotes are read by the signed connector after
-        # position verification. Public enrichment remains independent of it.
-        return self.yahoo(symbol)['quote']
+        return self.benchmark(symbol)['quote']
 
     def crypto(self, symbol):
-        def usdt_rate():
-            result = self.get('https://api.coinbase.com/v2/prices/USDT-USD/spot')['data']
-            if result['currency'] != 'USD':
-                raise MarketError('稳定币汇率币种无效。')
-            return str(positive(result['amount']))
-        rate = positive(self.cached('usdt:usd', 60, usdt_rate))
-        if symbol == 'USDT':
-            price = rate
-        else:
-            data = self.get('https://api.binance.com/api/v3/ticker/price', {'symbol': symbol + 'USDT'})
-            if data['symbol'] != symbol + 'USDT':
-                raise MarketError('币安交易对不匹配。')
-            price = positive(data['price']) * rate
-        return quote(price, 'USD', now(), '币安现货 × Coinbase USDT/USD', 'quote', timestamp_kind='retrieved',
-                     usdt_usd=str(rate), note='时间为抓取时间；稳定币按查询汇率换算，不固定为 1 美元。')
+        return self._read('crypto', symbol)['quote']
 
     def crypto_history(self, symbol):
-        if symbol == 'USDT':
-            return []
-        return self.cached('kline:' + symbol, 24 * 3600, lambda: parse_crypto_history(self.get(
-            'https://api.binance.com/api/v3/klines', {'symbol': symbol + 'USDT', 'interval': '1d', 'limit': 370})))
+        source, io = self._reader('crypto', symbol)
+        return source.history(io, symbol) if source.history else []
 
 
 def refresh_instrument(vault, providers, meta):
@@ -314,13 +214,13 @@ def refresh_instrument(vault, providers, meta):
             result.pop('estimate', None)
             if meta.get('proxy') and providers.settings.include_estimates:
                 try:
-                    result['estimate'] = proxy_quote(data, providers.yahoo(meta['proxy']), providers.fx_history(), meta['proxy'])
+                    result['estimate'] = proxy_quote(data, providers.benchmark(meta['proxy']), providers.fx_history(), meta['proxy'])
                 except (httpx.HTTPError, ValueError, KeyError, TypeError, ArithmeticError):
                     result['estimate_error'] = '参考估值暂不可用，沿用公布净值。'
         elif market == 'us_stock':
             result['quote'] = providers.equity(meta['symbol'])
             try:
-                history_data = providers.yahoo(meta['symbol'])
+                history_data = providers.benchmark(meta['symbol']) if hasattr(providers, 'benchmark') else providers.yahoo(meta['symbol'])
                 history, basis = history_data['closed_history'], history_data['history_basis']
             except (httpx.HTTPError, ValueError, KeyError, TypeError, ArithmeticError):
                 result['history_error'] = '历史行情暂不可用，保留已有风险结果。'
@@ -328,7 +228,7 @@ def refresh_instrument(vault, providers, meta):
             result['quote'] = providers.crypto(meta['symbol'])
             try:
                 history = providers.crypto_history(meta['symbol'])
-                basis = '币安 USDT 计价日线，不含 USDT/USD 历史变化'
+                basis = SOURCES[providers.settings.selected(market)].basis
             except (httpx.HTTPError, ValueError, KeyError, TypeError, ArithmeticError):
                 result['history_error'] = '历史行情暂不可用，保留产品风险分类。'
         else:
@@ -343,8 +243,8 @@ def refresh_instrument(vault, providers, meta):
     except Exception:
         # Never echo third-party error bodies, HTTP URLs containing parameters, or headers.
         result['error'] = '本次行情未更新，保留最后有效价格；请检查网络或稍后重试。'
-        if market=='us_stock' and not providers.settings.allow_yahoo:
-            result['error']='股票公开报价与历史行情尚未启用；请在“行情与风险设置”启用 Yahoo 后重试。已核对的来源数量与价格保留。'
+        if market in DEFAULTS and providers.settings.selected(market) == 'off':
+            result['error']='已关闭该类公开行情，保留上次有效记录。'
         result.pop('estimate', None)
     vault.put('market_data', key, result)
     return not bool(result['error'])
@@ -361,7 +261,9 @@ class MarketEngine:
         return MarketSettings.model_validate(self.vault.get('settings', 'market', {}))
 
     def status(self):
-        return {'settings': self.settings().model_dump(mode='json'), 'running': self.running,
+        settings = self.settings()
+        return {'settings': settings.model_dump(mode='json'), 'running': self.running,
+                'sources': catalog(), 'selected': {market: settings.selected(market) for market in DEFAULTS},
                 'state': self.vault.get('job', 'market', {}),
                 'next_run': self.next_due.isoformat() if self.next_due else None}
 
@@ -409,7 +311,8 @@ class MarketEngine:
                     meta = identify(snap['source'],approved)
                     if needs_approval(snap, approved):
                         pending.add((snap.get('account_id'),h.get('market',''),h['symbol']))
-                    if meta['market'] != 'none' and meta['category'] != 'money_fund':
+                    if (meta['market'] in DEFAULTS and settings.selected(meta['market']) != 'off'
+                            and meta['category'] != 'money_fund'):
                         instruments[meta['id']] = meta
             provider = Providers(self.vault, settings)
             fx_error = False

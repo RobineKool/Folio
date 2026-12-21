@@ -29,22 +29,15 @@ def verify(root=ROOT):
             or (separator and (not candidate.isascii() or not candidate.isdecimal() or not 1 <= int(candidate) <= 65535))
             or lock['version'] != release_version or lock['packages']['']['version'] != release_version):
         raise ValueError('Host versions disagree')
-    bundled = {'org.folio.usmart', 'org.folio.licaitong', 'org.folio.binance'}
-    optional = {'org.folio.bybit.accounts'}
-    rows = record['packages']
-    if len(rows) != 4 or {item['id'] for item in rows} != bundled | optional:
-        raise ValueError('Expected three bundled connectors and optional Bybit')
+    from backend.connector_v3.bundled import release_entries
+    rows = list(release_entries(record).values())
+    bundled = {item['id'] for item in rows if item['channel'] == 'bundled'}
     trust = read_json((root / 'backend/adapters/bundled/trust.json').read_bytes())['publisher']
     actual_bundles = {path.stem for path in (root / 'backend/adapters/bundled').glob('*.folio-adapter')}
     if actual_bundles != bundled:
         raise ValueError('Bundled connector inventory differs')
     result = []
     for item in rows:
-        expected_channel = 'bundled' if item['id'] in bundled else 'optional'
-        expected_path = ('backend/adapters/bundled/' + item['id'] + '.folio-adapter' if expected_channel == 'bundled'
-            else 'packaging/optional/bybit-accounts-' + item['version'] + '.folio-adapter')
-        if item['channel'] != expected_channel or item['path'] != expected_path:
-            raise ValueError('Connector release channel or path differs')
         path = (root / item['path']).resolve(strict=True)
         source = (root / item['source']).resolve(strict=True)
         if not path.is_relative_to(root) or not source.is_relative_to(root / 'backend/connector_v3/packages'):

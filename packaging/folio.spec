@@ -5,6 +5,7 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metada
 
 root = Path(os.environ['FOLIO_BUILD_STAGE']).resolve()
 datas = [(str(root / name), name) for name in ('frontend/dist', 'backend/adapters/bundled', 'docs', 'licenses')]
+datas.append((str(root / 'packaging/connector-release.json'), 'packaging'))
 binaries, hidden = [], ['pystray._win32', 'backend.desktop_feedback', 'backend.installation_check']
 for package in ('wasmtime', 'uiautomation'):
     d, b, h = collect_all(package)

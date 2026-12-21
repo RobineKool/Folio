@@ -43,19 +43,26 @@ def annotate(holdings, snapshots, base, manifests):
     """Overlay verified additive quantities only. Never combine accounts or source valuations."""
     by_id = {s['id']:s for s in snapshots if s.get('method') == 'connector'
              and s.get('account_id') and s.get('platform_id')}
-    groups = defaultdict(list)
-    for row in holdings:
-        snap = by_id.get(row['snapshot_id'])
-        if not snap or row['excluded'] or row['hidden_by_default']:
-            continue
-        summary = snap['summary']
+    # Count signed display groups even if a physical source has no visible rows.
+    projections = {}
+    for ident, snap in by_id.items():
+        summary = snap.get('summary') or {}
         scope = summary.get('connector_scope')
         if not scope or summary.get('kind') != 'quantity':
             continue
         platform = snap['platform_id']
         part, label = account_partition(manifests.get(platform, {}), scope, summary)
-        row['partition_key'] = stable('display', platform, snap['account_id'], part)
-        row['partition_name'] = label
+        projections[ident] = {'partition_key': stable('display', platform, snap['account_id'], part),
+                              'partition_name': label}
+    groups = defaultdict(list)
+    for row in holdings:
+        ident = row['snapshot_id']
+        if ident not in projections or row['excluded'] or row['hidden_by_default']:
+            continue
+        snap = by_id[ident]
+        platform = snap['platform_id']
+        summary = snap['summary']
+        row.update(projections[ident])
         if (row['quantity'] is None or row.get('icon') in ('receipt', 'adjustment')
                 or summary.get('identity_kind') != 'stable' or not summary.get('identity_namespace')
                 or not summary.get('account_fingerprint')):
@@ -69,3 +76,4 @@ def annotate(holdings, snapshots, base, manifests):
             if len(rows) > 1 and len({h['partition_key'] for h in rows}) == len(rows):
                 rows.sort(key=lambda row: row['partition_key'])
                 rows[0]['partition_total'] = _combined(rows, base)
+    return projections

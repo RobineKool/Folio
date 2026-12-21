@@ -12,7 +12,7 @@ from ..adapters.schema import APP_VERSION
 from ..adapters.package import canonical,digest
 from ..adapters.archive_registry import official_key
 from ..identities import current_key
-from ..models import Holding,Snapshot,Schedule,now
+from ..models import Schedule,now
 from ..portfolio import latest_snapshots,save_snapshot
 from ..scheduler import next_run
 from .bundled import retired_method,retired_operations
@@ -24,7 +24,7 @@ from .mailbox import mailbox_binding,resolved_spec
 from .package import inspect_package,permission_digest
 from .runtime import RunContext,run
 from .schema import Strict,Name,PackageId,configured
-from .coverage import describe as coverage_description,slots
+from .coverage import slots
 from .partitions import validate as validate_partitions
 
 
@@ -673,50 +673,16 @@ class ConnectorService:
             self._identity(account,fingerprint,result.identity.kind,namespace=namespace,automatic=automatic)
             from .position_quotes import enrich as enrich_position_quotes
             enrich_position_quotes(self.vault,package,manifest,connection,result,output,broker,cancel=cancel)
-            snapshots=[]
-            from .cost_carry import describe as cost_carry_description
-            from .representations import CAPABILITY,authority,describe as representation_description
-            from .instrument_evidence import describe as instrument_description
+            from .inventory import standardize
+            from .representations import CAPABILITY,authority
             representation_binding=None
             if connection['kind']=='api' and CAPABILITY in manifest.required_host_capabilities and (any(s.representations or s.representation_prefixes for s in manifest.scopes.values()) or
                     any(b._quantity_groups for b in result.batches)):
                 with self.lock,self.vault.transaction():
                     representation_binding=authority(self.vault,package,manifest,connection,fingerprint,namespace)
-            for batch in sorted([*result.history,*result.batches],key=lambda b:b.as_of):
-                raw=batch.model_dump(mode='json',exclude={'evidence','empty_evidence'})
-                relations=representation_description(manifest,batch,representation_binding) if representation_binding else {}
-                instruments=instrument_description(batch)
-                positions={'position_reconstruction':batch._position_reconstruction} if batch._position_reconstruction else {}
-                if batch._position_quotes:positions['position_quotes']=batch._position_quotes
-                if batch._pooled_activity:
-                    positions['pooled_activity']=batch._pooled_activity
-                if cost_context and batch.scope in cost_context['activity']['scopes']:positions['pooled_authority']=cost_context['binding']
-                raw.update(relations);raw.update(instruments);raw.update(positions)
-                source_hash=digest(canonical(raw))
-                snapshots.append(Snapshot(source='custom.'+manifest.id,platform_id=manifest.id,account_id=account['id'],
-                    account=account['id'],partition_id=connection.get('partition_map',{}).get(batch.scope,batch.scope),
-                    connection_id=key,method='connector',as_of=batch.as_of,
-                    holdings=[Holding(**{**h.model_dump(mode='json',exclude={'reported_returns'}),
-                        **({'cost':batch._position_reconstruction['remaining_costs'][h.market+':'+h.symbol]}
-                            if h.market+':'+h.symbol in batch._position_reconstruction.get('remaining_costs',{}) else {}),
-                        **batch._position_quotes.get('prices',{}).get(h.market+':'+h.symbol,{})},
-                        quote_approved=False) for h in batch.holdings],liabilities=batch.liabilities,
-                    warnings=batch.warnings,
-                    source_hash=source_hash,adapter={'id':manifest.id,'protocol':3,'version':manifest.version,'digest':package.digest},
-                    summary={'kind':batch.kind,'connector_scope':batch.scope,'connector_scope_label':manifest.scopes[batch.scope].label,
-                        'totals':batch.totals,'account_fingerprint':fingerprint,'acquired_at':stamp,
-                        'identity_namespace':namespace,'identity_kind':result.identity.kind,
-                        **coverage_description(manifest,batch),
-                        **({'coverage_account_id':account['id']} if 'connector_holding_ids_by_partition' in account else {}),
-                        **cost_carry_description(manifest,batch,output.receipts),
-                        **relations,
-                        **instruments,
-                        **positions,
-                        'timestamp_kind':batch.timestamp_kind,'valuation':'quantity' if batch.kind=='quantity' else batch.valuation,'provider':manifest.name,
-                        'statement_activity':batch.cost_activity.model_dump(mode='json') if batch.cost_activity else None,
-                        **({'reported_totals':{**batch.reported_totals.model_dump(),'provider':manifest.name}} if batch.reported_totals else {}),
-                        'reported_returns':{h.market+':'+h.symbol:{**h.reported_returns.model_dump(),'provider':manifest.name}
-                            for h in batch.holdings if h.reported_returns}}))
+            snapshots=standardize(package=package, manifest=manifest, connection=connection, account=account,
+                output=output, result=result, fingerprint=fingerprint, namespace=namespace, stamp=stamp,
+                representation_binding=representation_binding, cost_context=cost_context)
             with self.lock,self.vault.transaction():
                 if cancel.is_set():raise ConnectorError('CANCELLED')
                 from ..identities import holding_aliases

@@ -41,7 +41,7 @@ test('cost entry points follow declared methods and reuse only their own connect
  const sources=costSources({installed:[adapter]},connections,[{id:'a',name:'Synthetic account'}]);
  assert.equal(sources.length,1);assert.equal(sources[0].method,'history');
  assert.deepEqual(sources[0].connections.map(c=>c.id),['pool']);assert.equal(sources[0].connections[0].account_name,'Synthetic account');
- assert.deepEqual(sources[0].scopes,['现货钱包','资金钱包（非股票）','理财 · Simple Earn']);
+ assert.deepEqual(sources[0].scopes,['现货','资金','理财']);
 });
 
 test('disabled, missing, uninstalled and legacy packages cannot launch cost execution',()=>{

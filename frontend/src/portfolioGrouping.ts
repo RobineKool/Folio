@@ -107,7 +107,7 @@ export function allocationTooltip(label:string,rows:Row[],base:string,gross:numb
   `<p>占图表范围 ${chartTotal>0?fmt(sum/chartTotal*100,1):'—'}% · ${included.length} 项持仓</p>`+
   `<div class="allocation-tooltip-scroll"><table><thead><tr><th>标的 / 平台</th><th>市值 · ${escape(base)}</th><th>组内占比</th><th>占总资产</th></tr></thead><tbody>`+
   items.map(item=>{
-   const h=item.rows[0],symbol=h.symbol.replace(/^EQ_/,''),name=h.name===symbol?symbol:`${h.name} · ${symbol}`;
+   const h=item.rows[0],symbol=h.symbol,name=h.name===symbol?symbol:`${h.name} · ${symbol}`;
    const known=item.rows.some(valued);
    const share=(total:number)=>known&&total>0?fmt(item.value/total*100,1)+'%':'—';
    return `<tr><td><strong>${escape(name)}</strong><small>${escape([...new Set(item.rows.map(h=>platform(h.source)))].join(' / '))}</small></td>`+

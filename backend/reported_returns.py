@@ -31,10 +31,10 @@ def summarize_reported_returns(holdings):
         if not origin or origin.get('source') != row.get('source'):
             # Compatibility for existing native web history. No generic unknown
             # provider fallback: unrelated legacy summaries must stay separate.
-            from .legacy_portfolio import historical_web
-            if not historical_web(row.get('source'), row.get('method')):
+            from .legacy_portfolio import historical_returns_origin
+            origin = historical_returns_origin(row.get('source'), row.get('method'))
+            if not origin:
                 continue
-            origin = {'source': row['source'], 'provider': '理财通'}
         key = (origin['source'], origin['provider'], row['currency'], reported['daily_label'], reported['cumulative_label'])
         if key not in groups:
             groups[key] = {**origin, 'currency': row['currency'],

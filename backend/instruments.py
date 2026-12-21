@@ -1,4 +1,5 @@
 """Local instrument identities and conservative classification defaults."""
+from .legacy_portfolio import historical_market, historical_equity, historical_receipt
 import re
 from .models import Category, Risk
 
@@ -20,7 +21,6 @@ FUNDS = {
     '040003': ('华安', 'CNY', 'money_fund', None),
 }
 STABLES = {'USDT', 'USDC', 'FDUSD', 'DAI', 'TUSD', 'USDP', 'USD1'}
-from .legacy_portfolio import BINANCE_EARN_RECEIPTS, historical_market, historical_equity
 STOCK_NAMES = {'MSFT': '微软', 'ORCL': '甲骨文', 'TSLA': '特斯拉', 'NVDA': '英伟达',
                'NFLX': '奈飞', 'AMZN': '亚马逊', 'META': 'Meta', 'GOOGL': 'Alphabet',
                'GOOG': 'Alphabet', 'AVGO': '博通', 'MCD': '麦当劳', 'AAPL': '苹果'}
@@ -78,7 +78,7 @@ def _identify(source, holding, category_override=None):
                 'liquidity': 'cash_equivalent' if inferred == 'money_fund' else 'investment',
                 'icon': 'money-fund' if inferred == 'money_fund' else 'gold-fund' if exposure == 'gold' else 'fund'}
     if category in ('crypto', 'stablecoin') or fallback == 'crypto':
-        if symbol.startswith(('LD', 'EQ_')):
+        if historical_receipt(source, symbol):
             return {**meta, 'icon': 'receipt', 'category': 'other', 'note': '特殊记账代码尚未独立估值，避免与对应持仓重复计算。'}
         if re.fullmatch(r'[A-Z0-9]{1,20}', symbol):
             stable = symbol in STABLES or category == 'stablecoin'
