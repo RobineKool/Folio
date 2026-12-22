@@ -81,6 +81,10 @@ flowchart LR
 
 #### 平台准入与数据边界
 
+- 签名归档、SDK 导出的 Schema 与备份恢复都要求清单显式写出 `format_version` 为 2、`protocol_version` 为 3。SDK 构造模板时可以补全版本号，加载归档时缺任一字段均拒绝。官方和第三方都必须满足同一规则。
+- 升级和回退撤销旧授权并暂停计划。任务消失、更名、改变类型或缩小到无法覆盖原选择时，连接列表以 `task_removed` 标记受影响的记录。保留历史和断开入口，禁止自动改绑、访问该任务的凭证、恢复计划或执行任务。用户须按新清单重新配置。其他平台的任务、权限、计划和预览保持独立。
+- 目录只按平台汇总一次，依据记录 ID 统计凭证，不解密凭证或已装包的归档。删除前另行检查完整数据范围和修订号。历史卡片读取入账时保存的任务标签和凭证分区。凭证核对结果的 `matched_quantity` 只表示通过复核的对应份额。
+- 持仓必须有账户和物理分区 ID。连接的 `partition_map` 与选择的范围一一对应，历史观察必须带 `snapshot_ids`。凭证缺少代次时重新填写。结单成本只在同平台、同本地账户、同一持仓范围内连续计算，要求相同身份命名空间和稳定指纹。任一期变化或证据缺失时停止沿用。手动沿用还要核验上期数量、币种和用户确认。
 - 每个发布者和包 ID 对应的最低可用版本保存在[信任配置](../../backend/adapters/bundled/trust.json)的 `minimum_versions` 中。受保护命名空间仍需官方签名。发布清单只决定随附目录，不能提升权限。预检只读取同 ID 的装包记录，禁止访问密码、历史持仓、网络或外部应用。
 - 宿主按签名清单列出全部同步方式，包括需要完整基线和成交核对的方式。新增范围由用户确认。凭证、任务、范围和账户绑定须通过独立核验。通用网络设置保存在 `settings/api_network`，邮箱登录只读取 `config/mail_connection`，授权码绑定当前服务器、账号、端口和加密方式。
 - [账本检查](../../backend/ledger_format.py)在创建调度器前完成。未标记账本只接受当前结构。遇到旧来源、旧配置、迁移记录或不支持的协议时停止加载并保留原账本。便携备份只接受内部格式 3。恢复后的历史不授予执行能力，需要重新安装、配置并核验。
@@ -90,7 +94,7 @@ flowchart LR
 
 公开行情使用[独立扩展目录和受信任的解码器](market-extensions.md)。新增符合已有解码器的数据源，只需放置定义并更新目录摘要。账户包没有注册行情代码、修改用户选择或任意指定查询地址的权限。
 
-`/api/market` 返回当前可选源与有效选择，`/api/market/settings` 按市场保存来源 ID 或 `off`。缺少已选来源时停止该市场的查询并保留已有观测。参考汇率和账户同步各自有独立计划。
+`/api/market` 返回当前可选源与有效选择，`/api/market/settings` 按市场保存来源 ID 及定义摘要，或显式保存 `off`。缺少来源或摘要变化时该市场暂停查询，`paused_sources` 会列出受影响的市场。参考汇率和账户同步各自有独立计划。
 
 账户同步中的可选询价由 `include_source_quotes` 单独控制，默认开启。它仅允许宿主按已核验的持仓代码调用当前任务已经获准的报价操作。关闭后，宿主跳过额外询价，保持核验数量和来源已经提供的数据。公开行情的各市场开关与此设置相互独立。插件不能把可选询价改成自行执行的网络操作。新建示例可参照 [SDK 行为检查](../../tests/test_microkernel.py) 与[范围测试](../../tests/test_adapter_boundaries.py)。
 
@@ -100,7 +104,7 @@ flowchart LR
 
 ```powershell
 python -m backend.connector_v3.examples.standalone harbor.folio-adapter --id dev.example.harbor
-python -m pytest tests/test_protocol3_only.py tests/test_microkernel.py tests/test_adapter_boundaries.py tests/test_binance_wallet_followup.py
+python -m pytest tests/test_extension_isolation.py tests/test_protocol3_only.py tests/test_microkernel.py tests/test_adapter_boundaries.py tests/test_binance_wallet_followup.py
 python packaging/connector_release.py
 python -m pytest -s -q tests/check_signed_methods.py
 python -m tests.check_microkernel_ui
@@ -237,7 +241,26 @@ Set-Location ..\Folio
   - `text_portfolio`：证券日结单全文提取（支持普通股、碎股、现金、负债、最多 `0.01` 舍入差额及 `cost_activity` 成交与显式费用证据）；
   - `paged_portfolio`（需 `file.paged_portfolio.v1`）：多页资产证明逐页页码、同文档编号、连续行号、份额精度与总额严格对平核验，并可配合宿主的 `confirmed_equal_quantity.v1` 在相邻证明份额未变时向用户提供人工确认沿用上期成本的入口。
 
+文本证明可用 `adjustment_symbol` 声明单独的对账差额代码。若覆盖规则给出唯一符合条件的代码前缀，则与币种组合，否则使用通用代码。只有宿主从原文独立重算、绝对值不超过 0.01 的差额才写入 `asset_table.adjustments`。普通标的与手工持仓不会因命名相同获得此身份。
+
 ### 2. HTTP API 能力与高级对账扩展（`http_portfolio`）
+
+数量范围必须使用 `sources` 明确操作、代码字段和数量字段，成交重建使用互斥的 `positions`。已知标的用 `instruments` 或 `instrument_prefixes` 指定市场、代码、类别和币种。未知资产保留原代码，使用独立的 `unknown_market` 与 `unknown_currency`，禁止替换成猜测的可交易代码。旧式单来源字段和非空 `assets` 映射会被拒绝。当前签名归档中无意义的空占位字段不会产生任何读取行为。
+
+[可运行示例](../../backend/connector_v3/examples/standalone.py)复用 [API 示例](../../backend/connector_v3/examples/api/manifest.json) 的合成余额，下面是同一范围的核心声明。启用映射时还需声明 `http.instruments.v1`，同步更新 Wasm 的候选结果和正反样本。
+
+```json
+{
+  "evidence": ["inventory"],
+  "sources": [{"operation": "inventory", "symbol": "symbol", "quantities": ["quantity"]}],
+  "market": "unmapped_synthetic",
+  "category": "crypto",
+  "unknown_market": "unmapped_synthetic",
+  "unknown_currency": "USD"
+}
+```
+
+声明流水时必须指定 `lookback_days`（1 到 89 天）和 `quote_asset`。声明合并成本时必须指定 `costs.reward_group`。宿主验证窗口上限、授权范围和完整性，奖励组名称由包提供。
 
 - **网络与鉴权隔离**：所有请求须指向签名清单声明的精确公网 HTTPS `origin`（拒绝内网/保留地址与任何 HTTP 重定向，DNS 解析校验公网 IP 后固定连接并验证 TLS 证书，单次运行最多 200 次请求且保持最小 100ms 节流间隔）。支持 HMAC 查询签名、Header / Bearer 注入，以及同源公开时间端点的单次时钟偏差校准重试。
 - **两轮双读与扩展能力按需声明**：

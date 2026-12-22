@@ -28,7 +28,7 @@ export function PlatformCard({item:p,highlight,busy,dataText,api,onConfigure,onI
   <article className={'platform-card'+(highlight?' adapter-highlight':'')} tabIndex={-1} data-adapter-id={p.id} data-view={view}>
    <div className="platform-card-track">
     <div className="platform-card-pane platform-overview" inert={view!=='overview'||undefined} aria-hidden={view!=='overview'||undefined}>
-     <div className="platform-card-heading"><span className={'platform-origin '+(p.official?'official':'third-party')}>{p.official?<ShieldCheck size={14}/>:<Package size={14}/ >}{p.official?'官方适配包':'第三方适配包'}</span><span className="platform-install-state">{!p.installed?'未安装':p.missing?'缺少包文件':p.enabled?'已启用':'已停用'}</span></div>
+     <div className="platform-card-heading"><span className={'platform-origin '+(p.official?'official':'third-party')}>{p.official?<ShieldCheck size={14}/>:<Package size={14}/ >}{p.official?'官方适配包':'第三方适配包'}</span><span className="platform-install-state">{!p.installed?'未安装':p.incompatible?'请更换版本':p.missing?'缺少包文件':p.enabled?'已启用':'已停用'}</span></div>
      <div className="platform-overview-content"><h3 title={p.manifest.name}>{p.manifest.name}</h3><p className="platform-version" title={p.manifest.version+' · '+p.manifest.author}>{p.manifest.version} · {p.manifest.author||'Folio Contributors'}</p>
       <div className="platform-data-status"><Database size={16}/><span>{dataText}</span></div>
      </div>
@@ -44,7 +44,7 @@ export function PlatformCard({item:p,highlight,busy,dataText,api,onConfigure,onI
       <button ref={infoButton} className="secondary platform-info-button" disabled={busy} aria-haspopup="dialog" onClick={e=>showDetails(e.currentTarget)}><ShieldCheck size={16}/>查看权限与发布信息<ArrowRight size={15}/></button>
       {updateControl}
       <div className="platform-package-actions">{!p.missing&&<a className="secondary" href={'/api/adapters/'+p.id+'/export'} download><ArrowDownToLine size={14}/>导出包</a>}
-       {!p.enabled&&!p.missing&&<button className="secondary" disabled={busy} onClick={()=>onAction('enable')}>重新启用</button>}
+       {!p.enabled&&!p.incompatible&&!p.missing&&<button className="secondary" disabled={busy} onClick={()=>onAction('enable')}>重新启用</button>}
        {p.enabled&&<button className="text-button" disabled={busy} onClick={()=>onAction('disable')}>停用</button>}
        <button className="text-button" disabled={busy} onClick={onUninstall}>卸载</button>
       </div>

@@ -5,7 +5,7 @@ from ..adapters.package import canonical, digest, read_json, read_signed_archive
 from ..adapters.trust import check_release
 from ..adapters.schema import version
 from .errors import ConnectorError
-from .schema import Manifest
+from .schema import WireManifest
 
 
 @dataclass(frozen=True)
@@ -19,14 +19,15 @@ class Package:
         archive = read_signed_archive(self.raw)
         if archive['digest'] != self.digest or archive['publisher'] != self.publisher:
             raise ConnectorError('PACKAGE')
-        return Manifest.model_validate(read_json(archive['files']['manifest.json'])), archive['files']
+        return WireManifest.model_validate(read_json(archive['files']['manifest.json'])), archive['files']
 
 
 def inspect_package(data, *, host_version=None, host_capabilities=None):
     """Offline inspection may omit host checks; an executor must check capabilities."""
     try:
         archive = read_signed_archive(data)
-        manifest = Manifest.model_validate(read_json(archive['files']['manifest.json']))
+        raw_manifest = read_json(archive['files']['manifest.json'])
+        manifest = WireManifest.model_validate(raw_manifest)
         check_release(manifest.id, manifest.version, archive['publisher'])
         if manifest.entry not in archive['files'] or any(p not in archive['files'] for p in manifest.tests):
             raise ConnectorError('PACKAGE')

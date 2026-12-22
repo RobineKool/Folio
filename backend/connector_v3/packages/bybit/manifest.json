@@ -6,8 +6,8 @@
   "author": "持仓簿",
   "description": "读取 Bybit 国际版资金钱包、受限统一账户现货、活期理财和非 LST 链上质押本金。",
   "license": "MIT",
-  "version": "2.0.4",
-  "min_app": "0.5.2",
+  "version": "2.1.0",
+  "min_app": "0.6.0",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
@@ -16,7 +16,9 @@
     "http.variable_fields.v1",
     "http.conditional_empty.v1",
     "auth.hmac_sha256.v1",
-    "auth.clock.v1"
+    "auth.clock.v1",
+    "http.quantity_sources.v1",
+    "http.instruments.v1"
   ],
   "scopes": {
     "earn_flexible": {
@@ -772,127 +774,205 @@
         },
         "scopes": {
           "earn_flexible": {
-            "operation": "earn_flexible",
             "evidence": [
               "earn_flexible"
             ],
-            "symbol": "coin",
-            "quantity": "quantity",
-            "unique": [
-              "product"
+            "sources": [
+              {
+                "operation": "earn_flexible",
+                "symbol": "coin",
+                "quantities": [
+                  "quantity"
+                ],
+                "catalog": null
+              }
             ],
-            "sources": [],
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "unmapped_bybit",
             "category": "crypto",
-            "assets": {
-              "BTC": "BTC",
-              "ETH": "ETH",
-              "SOL": "SOL",
-              "USDC": "USDC",
-              "USDT": "USDT"
-            },
             "warnings": [
               "活期理财仅计在投本金；待分配收益不计入，已发放收益随接收账户余额同步。"
             ],
-            "catalog": null
+            "instruments": {
+              "BTC": {
+                "market": "crypto",
+                "symbol": "BTC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "ETH": {
+                "market": "crypto",
+                "symbol": "ETH",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "SOL": {
+                "market": "crypto",
+                "symbol": "SOL",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDC": {
+                "market": "crypto",
+                "symbol": "USDC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDT": {
+                "market": "crypto",
+                "symbol": "USDT",
+                "category": "crypto",
+                "currency": "USD"
+              }
+            },
+            "unknown_currency": "USD"
           },
           "earn_onchain": {
-            "operation": "earn_onchain",
             "evidence": [
               "earn_onchain",
               "onchain_products"
             ],
-            "symbol": "coin",
-            "quantity": "quantity",
-            "unique": [
-              "position"
+            "sources": [
+              {
+                "operation": "earn_onchain",
+                "symbol": "coin",
+                "quantities": [
+                  "quantity"
+                ],
+                "catalog": {
+                  "operation": "onchain_products",
+                  "key": "product",
+                  "row_key": "product",
+                  "symbol": "coin",
+                  "checks": [
+                    {
+                      "field": "category",
+                      "kind": "one_of",
+                      "values": [
+                        "OnChain"
+                      ],
+                      "other": "",
+                      "when_operation": null,
+                      "when_field": "",
+                      "when_values": []
+                    },
+                    {
+                      "field": "swap",
+                      "kind": "one_of",
+                      "values": [
+                        ""
+                      ],
+                      "other": "",
+                      "when_operation": null,
+                      "when_field": "",
+                      "when_values": []
+                    },
+                    {
+                      "field": "reward",
+                      "kind": "one_of",
+                      "values": [
+                        "Simple",
+                        "Compound"
+                      ],
+                      "other": "",
+                      "when_operation": null,
+                      "when_field": "",
+                      "when_values": []
+                    }
+                  ]
+                }
+              }
             ],
-            "sources": [],
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "unmapped_bybit",
             "category": "crypto",
-            "assets": {
-              "BTC": "BTC",
-              "ETH": "ETH",
-              "SOL": "SOL",
-              "USDC": "USDC",
-              "USDT": "USDT"
-            },
             "warnings": [
               "链上质押仅计已确认的非 LST 在投本金；不累加 totalPnl，避免重复计入已发放收益。"
             ],
-            "catalog": {
-              "operation": "onchain_products",
-              "key": "product",
-              "row_key": "product",
-              "symbol": "coin",
-              "checks": [
-                {
-                  "field": "category",
-                  "kind": "one_of",
-                  "values": [
-                    "OnChain"
-                  ],
-                  "other": "",
-                  "when_operation": null,
-                  "when_field": "",
-                  "when_values": []
-                },
-                {
-                  "field": "swap",
-                  "kind": "one_of",
-                  "values": [
-                    ""
-                  ],
-                  "other": "",
-                  "when_operation": null,
-                  "when_field": "",
-                  "when_values": []
-                },
-                {
-                  "field": "reward",
-                  "kind": "one_of",
-                  "values": [
-                    "Simple",
-                    "Compound"
-                  ],
-                  "other": "",
-                  "when_operation": null,
-                  "when_field": "",
-                  "when_values": []
-                }
-              ]
-            }
+            "instruments": {
+              "BTC": {
+                "market": "crypto",
+                "symbol": "BTC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "ETH": {
+                "market": "crypto",
+                "symbol": "ETH",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "SOL": {
+                "market": "crypto",
+                "symbol": "SOL",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDC": {
+                "market": "crypto",
+                "symbol": "USDC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDT": {
+                "market": "crypto",
+                "symbol": "USDT",
+                "category": "crypto",
+                "currency": "USD"
+              }
+            },
+            "unknown_currency": "USD"
           },
           "fund": {
-            "operation": "fund",
             "evidence": [
               "fund"
             ],
-            "symbol": "coin",
-            "quantity": "quantity",
-            "unique": [
-              "coin"
+            "sources": [
+              {
+                "operation": "fund",
+                "symbol": "coin",
+                "quantities": [
+                  "quantity"
+                ],
+                "catalog": null
+              }
             ],
-            "sources": [],
             "aggregate": false,
             "market": "crypto",
             "unknown_market": "unmapped_bybit",
             "category": "crypto",
-            "assets": {
-              "BTC": "BTC",
-              "ETH": "ETH",
-              "USDC": "USDC",
-              "USDT": "USDT"
-            },
             "warnings": [],
-            "catalog": null
+            "instruments": {
+              "BTC": {
+                "market": "crypto",
+                "symbol": "BTC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "ETH": {
+                "market": "crypto",
+                "symbol": "ETH",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDC": {
+                "market": "crypto",
+                "symbol": "USDC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDT": {
+                "market": "crypto",
+                "symbol": "USDT",
+                "category": "crypto",
+                "currency": "USD"
+              }
+            },
+            "unknown_currency": "USD"
           },
           "unified": {
-            "operation": "unified",
             "evidence": [
               "account",
               "linear_catalog",
@@ -902,27 +982,56 @@
               "positions_option",
               "unified"
             ],
-            "symbol": "coin",
-            "quantity": "quantity",
-            "unique": [
-              "coin"
+            "sources": [
+              {
+                "operation": "unified",
+                "symbol": "coin",
+                "quantities": [
+                  "quantity"
+                ],
+                "catalog": null
+              }
             ],
-            "sources": [],
             "aggregate": false,
             "market": "crypto",
             "unknown_market": "unmapped_bybit",
             "category": "crypto",
-            "assets": {
-              "BTC": "BTC",
-              "ETH": "ETH",
-              "SOL": "SOL",
-              "USDC": "USDC",
-              "USDT": "USDT"
-            },
             "warnings": [
               "仅已核验的 UTA 2.0 普通全仓 / 逐仓纯现货余额；不支持借贷、合约、期权、组合保证金或现货对冲。"
             ],
-            "catalog": null
+            "instruments": {
+              "BTC": {
+                "market": "crypto",
+                "symbol": "BTC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "ETH": {
+                "market": "crypto",
+                "symbol": "ETH",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "SOL": {
+                "market": "crypto",
+                "symbol": "SOL",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDC": {
+                "market": "crypto",
+                "symbol": "USDC",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "USDT": {
+                "market": "crypto",
+                "symbol": "USDT",
+                "category": "crypto",
+                "currency": "USD"
+              }
+            },
+            "unknown_currency": "USD"
           }
         },
         "repeat_inventory": true
@@ -2112,5 +2221,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "兼容逐仓纯现货钱包中个别币种应计利息返回空字符串的情况。两轮都核验逐币种借款、权益、保证金和全部合约仓位。需要 Folio 0.5.2 RC.4 或支持此项核验的后续版本。"
+  "changes": "四个账户范围均采用显式数量来源和标的映射。未列名的资产保留原代码和独立市场，重新授权后可同步。"
 }

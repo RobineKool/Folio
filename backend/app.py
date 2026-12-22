@@ -35,7 +35,7 @@ from .cost_review import CarryBody, CostConflict, status as cost_status, confirm
 from .tags import TagChange, AssignmentBody, TagError, TagConflict, read_catalog, public_catalog, change_catalog, assign_tags
 from .adapters.routes import adapter_router
 from .adapters.package import AdapterError
-from .identities import stable, current_key
+from .identities import manual_account_id, current_key
 from .asset_visibility import VisibilityChange, inventory, change_visibility, restore_import
 from .uploads import MemoryUploadRoute, RequestBodyLimit
 from .import_management import import_router
@@ -126,22 +126,16 @@ class Engine:
         if source != 'fx':
             raise HTTPException(404, '未知的公共服务。')
 
-    def source_available(self, source):
-        return source == 'fx'
-
     def config(self, source):
         self.require_source(source)
         config = self.vault.get('config', source, {})
         return ReferenceConfigBody.model_validate(config).model_dump(mode='json')
 
-    def configured(self, source):
-        return source == 'fx'
-
     def list(self):
         item = self.reference_job()
         return [{**item, 'name': SOURCES['fx'], 'configured': True, 'running': 'fx' in self.active}]
 
-    def trigger(self, source, *, manual=False, scheduled=False):
+    def trigger(self, source, *, scheduled=False):
         self.require_source(source)
         with self.lock:
             if scheduled and self.config(source)['schedule']['mode'] == 'off':
@@ -149,10 +143,10 @@ class Engine:
             if source in self.active:
                 return False
             self.active.add(source)
-        threading.Thread(target=self.run, args=(source,), kwargs={'manual': manual}, daemon=True).start()
+        threading.Thread(target=self.run, args=(source,), daemon=True).start()
         return True
 
-    def run(self, source, *, manual=False):
+    def run(self, source):
         self.require_source(source)
         state = self.vault.get('job', source, {})
         state.update(last_attempt=now(), message='正在同步…', status='running')
@@ -413,7 +407,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         if len(previews) >= 20:
             previews.pop(next(iter(previews)))
         key = secrets.token_urlsafe(24)
-        account_id = snap.account_id or stable('legacy-account', snap.source, snap.account)
+        account_id = snap.account_id or manual_account_id(snap.source, snap.account)
         current = vault.get('current', current_key({'account_id': account_id, 'partition_id': snap.partition_id}))
         previews[key] = (time.monotonic(), snap, current['id'] if current else None)
         return {'preview_id': key, 'snapshot': snap.model_dump(mode='json')}
@@ -480,7 +474,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         with vault.transaction():
             if snap.account_id and not vault.get('account', snap.account_id):
                 raise HTTPException(409, '账户已清除，请重新创建账户并导入。')
-            account_id = snap.account_id or stable('legacy-account', snap.source, snap.account)
+            account_id = snap.account_id or manual_account_id(snap.source, snap.account)
             current = vault.get('current', current_key({'account_id': account_id, 'partition_id': snap.partition_id}))
             if (current['id'] if current else None) != item[2]:
                 raise HTTPException(400, '账户已更新，请重新预览。')
@@ -558,7 +552,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
         holding = next((h for h in current if h['id'] == key and h['snapshot_id'] == body.snapshot_id), None)
         if holding is None:
             raise HTTPException(409, '持仓已更新，请刷新后再编辑。')
-        if holding.get('exclusion_reason') in ('earn_receipt','representation_receipt'):
+        if holding.get('exclusion_reason') == 'representation_receipt':
             raise HTTPException(409, '该凭证记录仅用于对账，已由对应资产统计；请在对应资产上维护成本。')
         value = body.model_dump(mode='json', exclude_none=True)
         cost = body.cost
@@ -704,7 +698,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
 
     @app.post('/api/sync/{source}')
     def sync(source: str):
-        return {'started': engine.trigger(source, manual=True)}
+        return {'started': engine.trigger(source)}
 
     if (ROOT / 'frontend/dist/assets').exists():
         app.mount('/assets', StaticFiles(directory=ROOT / 'frontend/dist/assets'), name='assets')

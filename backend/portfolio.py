@@ -12,6 +12,8 @@ D = Decimal
 
 def save_snapshot(vault, snap: Snapshot):
     record = snap.model_dump(mode='json')
+    from .row_kinds import check_adjustments
+    check_adjustments(record)
     holding_data = [{k: v for k, v in h.items() if k not in ('market', 'quote_approved')} for h in record['holdings']]
     digest = snap.source_hash or hashlib.sha256((snap.source + snap.account + snap.as_of.isoformat() + str(holding_data)).encode()).hexdigest()
     key = hashlib.sha256((snap.source + snap.account + digest).encode()).hexdigest()
@@ -77,13 +79,11 @@ def select_latest_snapshots(records):
 def holding_id(snap, holding):
     if snap['source'] in ('manual', 'cash') and snap.get('partition_id','holdings') == 'holdings':
         return hashlib.sha256(f"{snap['source']}:{snap['account']}:{holding['symbol']}".encode()).hexdigest()[:24]
-    if snap.get('account_id'):
-        partition = snap.get('partition_id', 'holdings')
-        from .connector_v3.coverage import managed
-        if managed(snap):
-            partition=snap.get('summary',{}).get('identity_partition',partition)
-        return hashlib.sha256(f"{snap['account_id']}:{partition}:{holding.get('market', '')}:{holding['symbol']}".encode()).hexdigest()[:24]
-    return hashlib.sha256(f"{snap['source']}:{snap['account']}:{holding['symbol']}".encode()).hexdigest()[:24]
+    partition = snap['partition_id']
+    from .connector_v3.coverage import managed
+    if managed(snap):
+        partition = snap.get('summary',{}).get('identity_partition', partition)
+    return hashlib.sha256(f"{snap['account_id']}:{partition}:{holding.get('market', '')}:{holding['symbol']}".encode()).hexdigest()[:24]
 
 
 def dashboard(vault, base='USD', include_estimates=None):
@@ -189,7 +189,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             if h['name'] == h['symbol'] and meta.get('display_name'):
                 h['name'] = meta['display_name']
             if snap.get('summary', {}).get('valuation') == 'quantity':
-                h.update(valuation_kind='quantity', price_source='已核验 API 数量',
+                h.update(valuation_kind='quantity', price_source='已核验持仓数量',
                          valuation_note='持仓数量已核验；来源不提供市值，等待已确认标的的独立行情估值。')
                 position_quote=snap.get('summary',{}).get('position_quotes',{}).get('prices',{}).get(source_instrument)
                 if (position_quote and h.get('price_as_of')==position_quote['price_as_of'] and
@@ -272,6 +272,7 @@ def dashboard(vault, base='USD', include_estimates=None):
                 'account': account_name(vault, snap), 'account_id': snap.get('account_id'),
                 'partition_id': snap.get('partition_id', 'holdings'),
                 'partition_label': partition_label(snap, manifests.get(snap.get('platform_id'), {})),
+                'timestamp_kind': snap['summary'].get('timestamp_kind','source'),
                 'as_of': snap['as_of'], 'method': snap['method'], 'base_value': str(value) if value is not None else None})
         for currency, amount in snap.get('liabilities', {}).items():
             debt = convert(amount, currency)

@@ -18,7 +18,7 @@ def display_labels(manifest, account_id, partitions, connections):
         selected=[]
         for connection in connections:
             if connection['account_id']!=account_id:continue
-            mapping=connection.get('partition_map') or {s:s for s in connection['scopes']}
+            mapping=connection['partition_map']
             selected.extend(scope for scope in connection['scopes'] if mapping.get(scope)==partition)
         if not selected:
             selected=[scope for scope,spec in scopes.items() if spec.get('storage_partition')==partition] or [partition]
@@ -28,16 +28,16 @@ def display_labels(manifest, account_id, partitions, connections):
 
 
 def validate(manifest,connection,connections,snapshots,*,code='PARTITION'):
-    mapping=connection.get('partition_map') or {s:s for s in connection['scopes']}
+    mapping=connection['partition_map']
     if set(connection['scopes'])-manifest.scopes.keys():raise ConnectorError('AUTHORIZATION')
     if set(mapping)!=set(connection['scopes']) or len(set(mapping.values()))!=len(mapping):raise ConnectorError(code)
-    assigned={mapping.get(scope,scope):slots(manifest,[scope]) for scope in connection['scopes']}
+    assigned={mapping[scope]:slots(manifest,[scope]) for scope in connection['scopes']}
     for other in connections:
         if (other['id']==connection['id'] or other['account_id']!=connection['account_id']
                 or other['adapter_id']!=connection['adapter_id']):continue
-        previous=other.get('partition_map') or {s:s for s in other['scopes']}
+        previous=other['partition_map']
         for scope in other['scopes']:
-            partition=previous.get(scope,scope)
+            partition=previous[scope]
             covered=slots(manifest,[scope]) if scope in manifest.scopes else {scope}
             if partition in assigned and covered!=assigned[partition]:raise ConnectorError(code)
     for snap in select_latest_snapshots(snapshots):
@@ -87,9 +87,11 @@ def account_scope_status(package, account_id, connections):
             continue
         targets = methods.get(c['method'], set())
         chosen = set(c['scopes'])
-        selected.update(chosen & targets)
+        if not chosen <= targets or not targets or manifest['methods'][c['method']]['kind'] != c['kind']:
+            continue
+        selected.update(chosen)
         grant = c.get('grant') or {}
-        if not (package.get('enabled') and chosen <= targets and
+        if not (package.get('enabled') and
                 grant.get('package_digest') == package['active'] and
                 grant.get('publisher') == package['publisher'] and
                 grant.get('permissions') == package['permissions'] and

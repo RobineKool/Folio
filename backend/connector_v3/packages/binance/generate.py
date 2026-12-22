@@ -28,6 +28,14 @@ PERMISSIONS={'ipRestrict':False,'createTime':1623840271000,'enableReading':True,
 def alias(name):return re.sub(r'(?<!^)(?=[A-Z])','_',name).lower()
 
 
+def wire_proof(raw):
+    # Keep the exact 4.0.1 wire schema when rebuilding this release.
+    proof = HttpPortfolioProof.model_validate(raw).model_dump(mode='json')
+    for scope in proof['scopes'].values():
+        scope.update(operation=None, symbol=None, quantity=None, unique=[], catalog=None, assets={})
+    return proof
+
+
 def build():
     auth={'kind':'hmac_sha256','key':'api_key','secret':'api_secret','key_header':'X-MBX-APIKEY',
           'signature_parameter':'signature','timestamp_parameter':'timestamp','parts':[{'source':'query'}],
@@ -118,7 +126,7 @@ def build():
     proof={'kind':'http_portfolio','identity_operation':'identity','identity_field':'uid',
         'identity_checks':[{'field':'account_type','kind':'one_of','values':['SPOT']}],
         'operations':rules,'scopes':scopes}
-    proof=HttpPortfolioProof.model_validate(proof).model_dump(mode='json')
+    proof=wire_proof(proof)
     history_proof=copy.deepcopy(proof)
     proof['operations'].pop('stock_history')
     proof['scopes']['stocks']=copy.deepcopy(proof['scopes']['funding'])
@@ -130,7 +138,7 @@ def build():
         'bid':'bid_price','ask':'ask_price','market':'us_stock'}
     proof['scopes']['stocks']['warnings']=['直接读取资金钱包 EQ_ 股票当前数量，无需持仓基线；未知成本可在持仓中人工核对。',
         '独立报价失败保留数量和未知估值；拆股、转入转出等变化须重新同步持仓。']
-    proof=HttpPortfolioProof.model_validate(proof).model_dump(mode='json')
+    proof=wire_proof(proof)
     manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'4.0.1','min_app':'0.5.4',
         'description':'按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。',
         'required_host_capabilities':['workflow.v1','http.v1','http.request','http.structure.v1','auth.hmac_sha256.v1',

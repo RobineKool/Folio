@@ -34,6 +34,8 @@ def main():
                 require(response.status_code == 200 and 'assets/index-' in response.text, 'frontend assets')
                 token = client.get('/api/bootstrap').json()['token']
                 require(client.get('/api/dashboard').json()['holdings'] == [], 'empty vault')
+                from .instruments import FUNDS, STABLES, STOCK_NAMES
+                require(bool(FUNDS and STABLES and STOCK_NAMES), 'Public instrument directory missing or invalid')
                 from .quote_sources import ROOT, SOURCES, DEFAULTS
                 index = json.loads((ROOT / 'catalog.json').read_bytes())
                 require(set(index['providers']) == set(SOURCES) and index['defaults'] == DEFAULTS,

@@ -1,10 +1,10 @@
 """Scheduled reference rates use the same selected extension as valuation."""
-from .market import Providers, stored_settings
+from .market import Providers, load_settings
 from .source_errors import SyncError
 
 
 def sync_fx(vault):
-    settings = stored_settings(vault.get('settings', 'market', {}))
+    settings = load_settings(vault)
     if settings.selected('fx') == 'off':
         raise SyncError('参考汇率已关闭，请在行情设置选择来源。')
     provider = Providers(vault, settings)

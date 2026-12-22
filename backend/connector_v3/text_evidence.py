@@ -54,6 +54,7 @@ class TextPortfolioProof(Strict):
     market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
     stock_note: str = Field(default='',max_length=500)
     cash_name: str = Field(min_length=1,max_length=150)
+    adjustment_symbol: str | None = Field(default=None,min_length=1,max_length=80)
     rounding_name: str = Field(min_length=1,max_length=150)
     rounding_note: str = Field(max_length=500)
     warnings: list[str] = Field(default_factory=list,max_length=10)
@@ -160,7 +161,7 @@ def reconstruct(proof,observation,receipt):
                 raise ConnectorError('EVIDENCE')
             warnings=list(spec.warnings)
             if difference:
-                holdings.append({'symbol':'ROUNDING.'+spec.currency,'name':spec.rounding_name,'category':'other','currency':spec.currency,
+                holdings.append({'symbol':spec.adjustment_symbol or 'ADJUSTMENT.'+spec.currency,'name':spec.rounding_name,'category':'other','currency':spec.currency,
                     'quantity':'1','value':format(difference,'f'),'note':spec.rounding_note})
                 warnings.append(spec.rounding_warning)
             cash=format(values['cash'],'f')

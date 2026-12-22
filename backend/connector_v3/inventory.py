@@ -34,7 +34,8 @@ def evidence_summary(manifest, batch, identity, output):
     # Deltas and page fragments have no direct ledger write path.
     return {'version': 1, 'mode': 'full', 'complete': True,
             'acquisition': 'baseline_and_activity' if batch._position_reconstruction else 'inventory',
-            'method': output.method, 'coverage': manifest.scopes[batch.scope].covers or [batch.scope],
+            'method': output.method, 'method_label': manifest.methods[output.method].label,
+            'coverage': manifest.scopes[batch.scope].covers or [batch.scope],
             'empty_confirmed': not batch.holdings,
             'empty_ref': batch.empty_evidence if not batch.holdings else None, 'evidence': evidence}
 
@@ -71,7 +72,7 @@ def standardize(*, package, manifest, connection, account, output, result, finge
         raw.update(relations);raw.update(instruments);raw.update(positions)
         source_hash=digest(canonical(raw))
         snapshots.append(Snapshot(source='custom.'+manifest.id,platform_id=manifest.id,account_id=account['id'],
-            account=account['id'],partition_id=connection.get('partition_map',{}).get(batch.scope,batch.scope),
+            account=account['id'],partition_id=connection['partition_map'][batch.scope],
             connection_id=key,method='connector',as_of=batch.as_of,
             holdings=[Holding(**{**h.model_dump(mode='json',exclude={'reported_returns'}),
                 **({'cost':batch._position_reconstruction['remaining_costs'][h.market+':'+h.symbol]}

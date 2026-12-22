@@ -38,7 +38,7 @@ def mixed(*,group=False,empty=False):
     raw['id']='dev.independent.instruments';raw['name']='Synthetic mixed custodian'
     raw['tests']=['tests/instruments.json'];raw['required_host_capabilities'].append(CAPABILITY)
     rule=raw['methods']['api']['proof']['scopes']['fund']
-    rule.update(assets={},category='other',instruments={'USDC':{'market':'crypto','category':'stablecoin'},
+    rule.update(unknown_market='unmapped_synthetic',category='other',instruments={'USDC':{'market':'crypto','category':'stablecoin'},
         'R-BTC':{'market':'demo_receipt','category':'other'}},instrument_prefixes=[copy.deepcopy(STOCK),copy.deepcopy(CRYPTO),copy.deepcopy(RECEIPT)])
     if group:
         raw['required_host_capabilities'].append('portfolio.representations.v1')

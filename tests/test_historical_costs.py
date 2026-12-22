@@ -20,7 +20,7 @@ def example(quantities=('1', '1', '1'), cost='37.0041', quantity='3'):
         snapshots.append(snapshot)
         members.append(Member(snapshot_id=snapshot['id'], platform_id=snapshot['platform_id'],
             account_id=snapshot['account_id'], partition_id=snapshot['partition_id'], allocation_key=str(index),
-            market='shares' if amount is not None else None, symbol='SHARE',
+            market='shares', symbol='SHARE',
             quantity=Decimal(amount) if amount is not None else None))
     return Pool(reference='historical-review:one', quantity=Decimal(quantity), cost=Decimal(cost), currency='HKD',
         members=tuple(members), cost_source='confirmed_history', note='Synthetic reviewed remaining cost.'), snapshots
@@ -73,7 +73,7 @@ def test_complete_absent_or_zero_member_remains_distinct_from_missing_inventory(
     assert Decimal(values['0', 'shares', 'SHARE']['cost']) == Decimal(cost)
     assert Decimal(values['1', 'shares', 'SHARE']['cost']) == 0
     assert ('2', 'shares', 'SHARE') not in values
-    snapshots[2]['holdings'] = [dict(market='other', symbol='SHARE', quantity='0')]
+    snapshots[2]['holdings'] = [dict(market='shares', symbol='SHARE', quantity='0')]
     assert allocation(pool, snapshots) == {}
 
 
@@ -95,8 +95,8 @@ def test_known_namespace_does_not_confuse_same_symbol_in_a_different_market():
     values = allocation(qualified, snapshots)
     assert len(values) == 2 and {key[1] for key in values} == {'shares'}
     assert sum(Fraction(row['cost']) for row in values.values()) == 80
-    # Legacy evidence without a market-qualified absence cannot make this claim.
-    assert allocation(pool, snapshots) == {}
+    invalid = replace(pool, members=tuple(replace(m, market='') for m in pool.members))
+    assert allocation(invalid, snapshots) == {}
 
 
 @pytest.mark.parametrize('change', ['same-snapshot', 'same-key', 'different-symbol', 'no-members', 'duplicate-input'])

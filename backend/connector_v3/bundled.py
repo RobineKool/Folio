@@ -74,10 +74,10 @@ def packages():
     return result
 
 
-def catalog(service, releases):
+def catalog(service, releases, counts):
     return [{'id': ident, 'manifest': service._ui_manifest(manifest), 'official': True,
         'publisher': package.publisher, 'digest': package.digest, 'update_channel': 'bundled',
-        'local_data': service.local_data(ident)} for ident, (package, manifest) in releases.items()]
+        'local_data': counts[ident]} for ident, (package, manifest) in releases.items()]
 
 
 def updates(service, ident):

@@ -40,10 +40,17 @@ class MarketSettings(BaseModel):
         for market, key in self.sources.items():
             if market not in DEFAULTS or (key != 'off' and (key not in SOURCES or SOURCES[key].market != market)):
                 raise ValueError('请选择已注册且支持该类资产的行情源。')
+        self.sources = {**DEFAULTS, **self.sources}
         return self
 
     def selected(self, market):
-        return self.sources.get(market, DEFAULTS[market])
+        return self.sources.get(market, 'off')
+
+    def pinned(self):
+        data = self.model_dump(mode='json')
+        data['source_revisions'] = {market: SOURCES[key].revision
+                                    for market, key in self.sources.items() if key != 'off'}
+        return data
 
     low_volatility: float = Field(default=10, ge=1, le=50, allow_inf_nan=False)
     high_volatility: float = Field(default=25, ge=2, le=200, allow_inf_nan=False)
@@ -56,10 +63,24 @@ class MarketSettings(BaseModel):
 
 
 def stored_settings(value):
-    # A missing extension cannot silently opt the user into a different endpoint.
-    selected = {market: key if key in SOURCES and SOURCES[key].market == market else 'off'
-                for market,key in value.get('sources',{}).items() if market in DEFAULTS}
+    """Never substitute a provider or a changed definition for a pinned selection."""
+    selected = {}
+    revisions = value.get('source_revisions', {})
+    for market in DEFAULTS:
+        key = value.get('sources', {}).get(market, 'off')
+        source = SOURCES.get(key)
+        selected[market] = (key if source and source.market == market and
+                            revisions.get(market) == source.revision else 'off')
     return MarketSettings.model_validate({**value, 'sources':selected})
+
+
+def load_settings(vault):
+    with vault.transaction():
+        saved = vault.get('settings', 'market')
+        if saved is None:
+            saved = MarketSettings().pinned()
+            vault.put('settings', 'market', saved)
+        return stored_settings(saved)
 
 
 def proxy_quote(fund, reference, fx_rows, symbol):
@@ -253,18 +274,20 @@ class MarketEngine:
         self.stop = False
 
     def settings(self):
-        return stored_settings(self.vault.get('settings', 'market', {}))
+        return load_settings(self.vault)
 
     def status(self):
         settings = self.settings()
-        return {'settings': settings.model_dump(mode='json'), 'running': self.running,
+        previous = self.vault.get('settings', 'market', {}).get('sources', {})
+        paused = [m for m in DEFAULTS if previous.get(m, 'off') != 'off' and settings.selected(m) == 'off']
+        return {'settings': settings.model_dump(mode='json'), 'running': self.running, 'paused_sources': paused,
                 'sources': catalog(), 'selected': {market: settings.selected(market) for market in DEFAULTS},
                 'state': self.vault.get('job', 'market', {}),
                 'next_run': self.next_due.isoformat() if self.next_due else None}
 
     def configure(self, settings):
         with self.lock:
-            self.vault.put('settings', 'market', settings.model_dump(mode='json'))
+            self.vault.put('settings', 'market', settings.pinned())
             self.next_due = next_run(settings.schedule, datetime.now(UTC))
             state = self.vault.get('job', 'market', {})
             state['next_run'] = self.next_due.isoformat() if self.next_due else None

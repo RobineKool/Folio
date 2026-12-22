@@ -2,11 +2,11 @@
 from ..adapters.package import canonical, digest
 from .errors import ConnectorError
 from .http import HttpSpec
-import secrets
 
 
 def uses(manifest, method):
     result = {}
+    if method not in manifest.methods:raise ConnectorError('AUTHORIZATION')
     for name in manifest.methods[method].operations:
         operation = manifest.operations[name]
         if operation.capability != 'http.request':
@@ -32,7 +32,7 @@ def load(vault, package, manifest, connection):
     if not required:
         return {}
     envelope = vault.get('secret', 'connector:'+connection['id'], {}).get('api', {})
-    if (envelope.get('binding') != binding(package, manifest, connection) or
+    if (not envelope.get('generation') or envelope.get('binding') != binding(package, manifest, connection) or
             set(envelope.get('values', {})) != set(required)):
         raise ConnectorError('CREDENTIALS')
     return dict(envelope['values'])
@@ -42,11 +42,7 @@ def generation(vault,package,manifest,connection):
     if not load(vault,package,manifest,connection):raise ConnectorError('CREDENTIALS')
     stored=vault.get('secret','connector:'+connection['id'],{})
     envelope=stored.get('api',{})
-    if not envelope.get('generation'):
-        # Upgrade existing encrypted envelopes lazily. This random identity has
-        # no derivation from credentials and is excluded from portable backup.
-        envelope['generation']=secrets.token_hex(32);stored['api']=envelope
-        vault.put('secret','connector:'+connection['id'],stored)
+    if not envelope.get('generation'):raise ConnectorError('CREDENTIALS')
     return envelope['generation']
 
 

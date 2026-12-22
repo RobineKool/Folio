@@ -1,5 +1,7 @@
 """Local instrument identities and conservative classification defaults."""
 import re
+from pathlib import Path
+from typing import get_args
 from .models import Category, Risk
 
 EXPOSURES = {'USD': '美元相关', 'CNY': '人民币相关', 'HKD': '港元相关', 'SGD': '新元相关',
@@ -7,22 +9,36 @@ EXPOSURES = {'USD': '美元相关', 'CNY': '人民币相关', 'HKD': '港元相�
              'mixed': '混合敞口', 'other': '其他', 'unknown': '待确认'}
 LIQUIDITY = {'cash': '现金', 'cash_equivalent': '现金等价物', 'investment': '投资资产', 'unknown': '待确认'}
 MARKET_RISK_FLOOR_CATEGORIES = {'stock', 'etf', 'equity_fund', 'commodity_fund'}
-# Exact share-class codes from the imported certificate, not fuzzy fund-name matches.
-FUNDS = {
-    '000216': ('华安', 'gold', 'commodity_fund', None),
-    '007466': ('华泰柏瑞', 'CNY', 'equity_fund', None),
-    '011319': ('国泰', 'CNY', 'equity_fund', None),
-    '013308': ('易方达', 'HKD', 'equity_fund', None),
-    '016452': ('南方', 'USD', 'equity_fund', 'QQQ'),
-    '017171': ('长城', 'CNY', 'money_fund', None),
-    '017641': ('摩根', 'USD', 'equity_fund', 'SPY'),
-    '018064': ('华夏', 'USD', 'equity_fund', 'SPY'),
-    '040003': ('华安', 'CNY', 'money_fund', None),
-}
-STABLES = {'USDT', 'USDC', 'FDUSD', 'DAI', 'TUSD', 'USDP', 'USD1'}
-STOCK_NAMES = {'MSFT': '微软', 'ORCL': '甲骨文', 'TSLA': '特斯拉', 'NVDA': '英伟达',
-               'NFLX': '奈飞', 'AMZN': '亚马逊', 'META': 'Meta', 'GOOGL': 'Alphabet',
-               'GOOG': 'Alphabet', 'AVGO': '博通', 'MCD': '麦当劳', 'AAPL': '苹果'}
+def load_reference(path):
+    """Optional local display and classification data. It grants no authority."""
+    from .adapters.package import read_json
+    try:
+        if path.is_symlink() or path.stat().st_size > 2_000_000:
+            raise ValueError()
+        data = read_json(path.read_bytes())
+        if not isinstance(data, dict) or data['version'] != 1:
+            raise ValueError()
+        funds = {}
+        for code, item in data['funds'].items():
+            issuer, exposure, category, proxy = (item[k] for k in ('issuer','exposure','category','proxy'))
+            if (not re.fullmatch(r'[0-9]{6}', code) or not isinstance(issuer, str) or len(issuer)>100
+                    or exposure not in EXPOSURES or category not in get_args(Category) or not category.endswith('_fund')
+                    or (proxy is not None and not re.fullmatch(r'[A-Z][A-Z0-9.-]{0,14}', proxy))):
+                raise ValueError()
+            funds[code] = issuer, exposure, category, proxy
+        coins, names = data['stablecoins'], data['stock_names']
+        if (not isinstance(coins, list) or not isinstance(names, dict)
+                or not all(re.fullmatch(r'[A-Z0-9]{1,20}', s) for s in coins)
+                or not all(re.fullmatch(r'[A-Z][A-Z0-9.-]{0,14}', s) and isinstance(n,str)
+                           and 1 <= len(n) <= 150 for s,n in names.items())):
+            raise ValueError()
+        return funds, frozenset(coins), names
+    except (OSError, AttributeError, TypeError, ValueError, KeyError, RecursionError):
+        return {}, frozenset(), {}
+
+
+REFERENCE = Path(__file__).resolve().parents[1] / 'market_extensions' / 'reference' / 'instruments.json'
+FUNDS, STABLES, STOCK_NAMES = load_reference(REFERENCE)
 
 
 def apply_quote_approval(vault, snapshot, holding):
@@ -76,7 +92,7 @@ def _identify(source, holding, category_override=None):
                 'icon': 'money-fund' if inferred == 'money_fund' else 'gold-fund' if exposure == 'gold' else 'fund'}
     if category in ('crypto', 'stablecoin'):
         if re.fullmatch(r'[A-Z0-9]{1,20}', symbol):
-            stable = symbol in STABLES or category == 'stablecoin'
+            stable = category == 'stablecoin' or (category_override is None and symbol in STABLES)
             return {**meta, 'id': 'crypto:' + symbol, 'market': 'crypto', 'quote_currency': 'USD',
                     'category': 'stablecoin' if stable else 'crypto', 'exposure': 'usd_linked' if stable else 'crypto',
                     'icon': symbol.lower()}

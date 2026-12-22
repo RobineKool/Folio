@@ -63,72 +63,8 @@ english.DirMoveConfirm=A previous installation was found at:%n%1%n%nChanging the
 Name: "desktopicon"; Description: "创建桌面快捷方式 / Create a desktop shortcut"; Flags: unchecked
 
 [InstallDelete]
-; Retired, content-hashed files from earlier Windows builds.
-Type: files; Name: "{app}\_internal\frontend\dist\assets\APTV-BVfe3t1H.svg"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-CK5k1g4z.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-Cs6-bKUe.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-CsyarjIH.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-FNY6O3sK.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-yr_JcQCk.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-qMRMIIOf.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\CDNS-CRolOLL8.webp"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\CHD-CBEYToBK.webp"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\CRH-CGzmuQhO.svg"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\DLTR-B_2to5P-.svg"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\DOC-BkHtAa7V.svg"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\DVN-hELJdHxz.webp"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\FE-DM1V4XyG.webp"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\NTES-BX4miCxx.webp"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\SLF-B9lZfPDL.svg"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\VYLR-CzVB7qKR.svg"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\WMB-B9XlpkGL.webp"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-D4u3c3H1.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-DX-Vo5Ks.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-DqOVrpx7.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-c3kfrazH.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-B7anhg-4.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-BBzORdIJ.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-Be3twxGc.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-CO1y2AOP.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-CdM75Xz3.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-ChpVhYvv.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-DP78Ru63.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-BbL9Seuk.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-BQ37itQo.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-BJm2_THt.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-BW2ltCSS.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-CSaxjk6Q.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-D9V17X36.js"
-
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-eTpvbTP5.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-BDQErtco.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-ClQqcfgT.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-Ct7lUX-L.js"
-
-; Superseded 0.5.2 RC.8 files.
-Type: files; Name: "{app}\_internal\frontend\dist\assets\HoldingTideCanvas-C1SipQWI.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\WaveTransition-x0saDsgU.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-27viKwL4.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-DWNF7Odd.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-c9MNgTru.js"
-
-; Superseded 0.5.3 files.
-Type: files; Name: "{app}\_internal\frontend\dist\assets\HoldingTideCanvas-BU521aI_.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\WaveTransition-Bq3F0Hef.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-DGyEazkg.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-0OvkPSah.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-DJSHry6z.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-FJD6cTX6.js"
-
-; Superseded files from the earlier 0.5.4 build.
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-CYhrCnpb.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\BinanceNetwork-D8Yyg3Za.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\HoldingTideCanvas-BUa-sDJj.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\index-a2ZwoIHT.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-B57i_EPe.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-dc3gw1Bu.js"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\main-DWl3IY4Q.css"
-Type: files; Name: "{app}\_internal\frontend\dist\assets\WaveTransition-D6A3YWd1.js"
+; Only owned, hashed filenames that are absent from the current bundle.
+#include RetiredAssets
 
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -43,9 +43,9 @@ flowchart LR
 - **② 查阅权限与兼容声明**：随时点击 **权限与发布信息 ›** 查看版本许可证、发布者指纹、外部客户端兼容说明及详细接口/字段读取清单。
 - **③ 导入可选或第三方适配包**：点击右上角（或列表末尾卡片）的 **导入适配包**，可导入本地 `.folio-adapter` 文件或公共 HTTPS 下载地址。[查看原图](../screenshots/v0.5.4/platforms.jpg)
 
-### 导入本地 `.folio-adapter` 适配包（以 Bybit 2.0.4 为例）
+### 导入本地 `.folio-adapter` 适配包（以 Bybit 2.1.0 为例）
 
-项目仓库在 [`packaging/optional/bybit-accounts-2.0.4.folio-adapter`](../../packaging/optional/bybit-accounts-2.0.4.folio-adapter) 提供了官方签名的 Bybit 国际版可选包：
+项目仓库在 [`packaging/optional/bybit-accounts-2.1.0.folio-adapter`](../../packaging/optional/bybit-accounts-2.1.0.folio-adapter) 提供了官方签名的 Bybit 国际版可选包：
 
 ![导入适配包：选择本地签名包或 HTTPS 地址](../screenshots/v0.5.4/annotated/adapter-import.svg)
 
@@ -55,7 +55,11 @@ flowchart LR
 
 - **①** 核对包作者、发布者公钥指纹（官方包指纹以 `5005ee03...` 开头）及所有声明的网络请求或本机读取权限；**②** 勾选底部同意复选框；**③** 点击 **确认安装此版本**。[查看原图](../screenshots/v0.5.4/adapter-install.jpg)
 
+Bybit 2.1.0 使用新的标的映射，要求 Folio v0.6.0。安装后重新核对账户、授权范围和计划。旧版使用的资产映射已经停用。未识别的资产保留原代码和数量，等待获得可核验的映射。
+
 ### 管理已安装的适配包与平台数据
+
+换包后如果看到「任务已变更」，请为该账户重新选择同步方式、核对范围并完成一次预览。旧任务会暂停，断开连接仍保留已入账记录。其他平台可以继续使用。
 
 点击已安装平台卡片左下角的 **管理 ›**：
 
@@ -107,7 +111,7 @@ flowchart LR
 - **LD 理财凭证自动去重说明**：现货钱包中有时会出现代表活期理财份额的 `LD*` 凭证（如 `LDSOL`）。当同一账户、同一连接同时勾选并新鲜读取了 `Simple Earn` 对应币种正余额时，Folio 会自动将已对账的 `LD` 凭证标为重复记录排除估值，避免双倍计算，同时保留原始份额供你在总览底部查阅；若未勾选 `Simple Earn` 或存在歧义，则保留待核对提示，不会擅自删除资产。
 - 若需按成交重建股票持仓，在账户向导单独选择「股票成交重建（高级）」。首次使用须核对并保存完整期初持仓基线，随后按预览核对成交与剩余数量。
 
-### 2. Bybit 国际版（可选包 · 2.0.4）
+### 2. Bybit 国际版（可选包 · 2.1.0）
 
 在 [Bybit API 管理页](https://www.bybit.com/app/user/api-management) 创建 **System-generated（HMAC）** 且权限为 **Read-Only** 的 API Key（接入域名固定为国际版主网 `https://api.bybit.com`）：
 

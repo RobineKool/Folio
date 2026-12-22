@@ -96,7 +96,7 @@ def test_new_ldsol_receipt_uses_positive_flexible_product_evidence_not_a_coin_li
     rows=dashboard(service.vault)['holdings'];receipt=next(h for h in rows if h['symbol']=='LDSOL' and h['partition_label']=='现货')
     assert receipt['quantity']=='10' and receipt['excluded']==(target=='flexible')
     assert not next(h for h in rows if h['symbol']=='LDO')['excluded']
-    if target=='flexible':assert receipt['receipt_match']['flexible_quantity']=='0.25'
+    if target=='flexible':assert receipt['receipt_match']['matched_quantity']=='0.25'
 
 
 def test_public_consent_then_prices_and_measured_risk_without_reimport_or_api_credentials(tmp_path,monkeypatch):
@@ -155,7 +155,7 @@ def test_wallet_overview_uses_actual_balances_and_exact_ldu_exception(installed,
     assert Decimal(state['gross'])==Decimal('30.3')
     assert len(totals[0]['partition_members'])==3
     assert next(h for h in rows if h['symbol']=='U')['category']=='stablecoin'
-    assert next(h for h in rows if h['symbol']=='LDU')['receipt_match']['flexible_quantity']=='10.5'
+    assert next(h for h in rows if h['symbol']=='LDU')['receipt_match']['matched_quantity']=='10.5'
     assert not any('partition_total' in h for s in service.vault.all('snapshot') for h in s['holdings'])
 
 

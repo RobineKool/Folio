@@ -38,7 +38,7 @@ def sample(empty=False):
     history.update(unique=['id','updated'],windows={'start_argument':'start','end_argument':'end','seconds':604800})
     rule=proof['scopes']['fund']
     for key in ('operation','symbol','quantity','unique','sources','catalog'):rule.pop(key,None)
-    rule.update(market='us_stock',unknown_market='unmapped_stock',category='stock',assets={},aggregate=False,
+    rule.update(market='us_stock',unknown_market='unmapped_stock',category='stock',aggregate=False,
         positions={'operation':'fund','baseline_operation':'opening','id':'id','symbol':'symbol','side':'side',
             'quantity':'quantity','executed_at':'executed','updated_at':'updated','buy':'BUY','sell':'SELL','currency':'USD'})
     manifest=Manifest.model_validate(raw)
@@ -327,7 +327,8 @@ def test_position_scope_and_wallet_can_share_api_without_widening_wallet_authori
     raw['operations']['wallet']['spec']['path']='/v1/wallet'
     proof=method['proof'];proof['operations']['wallet']=copy.deepcopy(wallet_manifest.methods['api'].proof['operations']['fund'])
     proof['scopes']['wallet']=copy.deepcopy(wallet_manifest.methods['api'].proof['scopes']['fund'])
-    proof['scopes']['wallet'].update(operation='wallet',evidence=['wallet'])
+    proof['scopes']['wallet']['sources'][0]['operation']='wallet'
+    proof['scopes']['wallet']['evidence']=['wallet']
     manifest=Manifest.model_validate(raw);validate_method_proofs(manifest)
     original=list(output.receipts.items());history=original[2:-1];half=len(history)//2
     wallet=copy.deepcopy(wallet_output.receipts['r2']);wallet.update(operation='wallet',at=AT)

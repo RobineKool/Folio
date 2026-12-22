@@ -14,7 +14,68 @@ def rows(vault, kind):
             vault.db.execute('SELECT id,payload FROM records WHERE kind=?', (kind,)).fetchall()}
 
 
-def cleanup_scope(vault, ident, records, *, inventory_only=False):
+HISTORY_KINDS = ('quote_approval', 'import_run', 'override_history',
+                 'pnl_override_history', 'event', 'override', 'pnl_override', 'asset_exclusion', 'cost_statement',
+                 'connector_baseline','connector_baseline_history','connector_cost_basis','connector_cost_basis_history',
+                 'connector_cost_report','connector_cost_report_history')
+
+
+def catalog_inventory(vault, ids):
+    """One read-only pass. Never load secret values, package bytes or cleanup revisions."""
+    counts = {i: dict(accounts=0, connections=0, credentials=0, imports=0, holdings=0, history=0) for i in ids}
+    if not counts:
+        return counts
+    owners, jobs, snapshots, positions, partitions = {}, {}, {}, {}, {}
+    with vault.transaction():
+        for account in vault.all('account'):
+            ident = account['platform_id']
+            if ident not in counts:
+                continue
+            counts[ident]['accounts'] += 1
+            owners[account['id']] = ident
+            for part in account['partitions']:
+                partitions[current_key(dict(account_id=account['id'], partition_id=part))] = ident
+        for task in vault.all('connector_connection'):
+            ident = task['adapter_id']
+            if ident in counts:
+                counts[ident]['connections'] += 1
+                jobs[task['id']] = ident
+        for snap in vault.all('snapshot'):
+            ident = snap.get('platform_id')
+            if ident not in counts:
+                continue
+            counts[ident]['imports'] += 1
+            counts[ident]['holdings'] += len(snap['holdings'])
+            snapshots[snap['id']] = ident
+            partitions[current_key(snap)] = ident
+            if connection_owner(snap):
+                jobs[connection_owner(snap)] = ident
+            for holding in snap['holdings']:
+                positions[holding_id(snap, holding)] = ident
+        for kind in HISTORY_KINDS:
+            for key, row in rows(vault, kind).items():
+                ident = (row.get('adapter_id') or (row.get('adapter') or {}).get('id')
+                         or owners.get(row.get('account_id')) or snapshots.get(row.get('snapshot_id'))
+                         or jobs.get(row.get('connection_id')) or positions.get(row.get('holding'))
+                         or (row.get('source') or '').removeprefix('custom.'))
+                if kind in ('override','pnl_override'):
+                    ident = positions.get(key, ident)
+                if kind == 'asset_exclusion':
+                    ident = partitions.get(key, ident)
+                if ident in counts:
+                    counts[ident]['history'] += 1
+                    if kind == 'import_run' and row.get('connection_id'):
+                        jobs[row['connection_id']] = ident
+        for key, in vault.db.execute("SELECT id FROM records WHERE kind='secret'"):
+            prefix, _, job = key.partition(':')
+            if prefix in ('connector','connector-browser') and job in jobs:
+                counts[jobs[job]]['credentials'] += 1
+    for status in counts.values():
+        status['has_data'] = any(status.values())
+    return counts
+
+
+def cleanup_scope(vault, ident, records):
     if ident in PLATFORMS:
         raise HTTPException(400, '请选择平台适配包；手动录入和场外现金请在对应账户中管理。')
     connector = vault.get('connector_package',ident)
@@ -31,7 +92,7 @@ def cleanup_scope(vault, ident, records, *, inventory_only=False):
     selected = [s for s in records if s.get('account_id') in accounts or s.get('platform_id') == platform_id
                 or s['source'] in sources or (s.get('adapter') or {}).get('id') == ident
                 or s.get('connection_id') in jobs]
-    if not inventory_only and not adapter and not platform and not selected and not connections:
+    if not adapter and not platform and not selected and not connections:
         raise HTTPException(404, '此平台的本地数据已不存在，请刷新后重试。')
     if any(s.get('account_id') in all_accounts and all_accounts[s['account_id']]['platform_id'] != platform_id for s in selected):
         raise HTTPException(409, '平台记录与其他平台的账户冲突，请先核对导入来源。')
@@ -51,10 +112,7 @@ def cleanup_scope(vault, ident, records, *, inventory_only=False):
     for account in owned_accounts:
         scopes.update(current_key({'account_id': account['id'], 'partition_id': part}) for part in account['partitions'])
     metadata = {}
-    for kind in ('quote_approval', 'import_run', 'override_history',
-                 'pnl_override_history', 'event', 'override', 'pnl_override', 'asset_exclusion', 'cost_statement',
-                 'connector_baseline','connector_baseline_history','connector_cost_basis','connector_cost_basis_history',
-                 'connector_cost_report','connector_cost_report_history'):
+    for kind in HISTORY_KINDS:
         metadata[kind] = {key: row for key, row in rows(vault, kind).items() if
             row.get('account_id') in accounts or row.get('adapter_id') == ident
             or (row.get('adapter') or {}).get('id') == ident or row.get('holding') in owned_rows

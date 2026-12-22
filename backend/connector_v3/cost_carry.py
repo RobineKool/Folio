@@ -3,11 +3,13 @@
 POLICY='confirmed_equal_quantity.v1'
 
 
-def same_identity(vault,current,previous):
-    summary=current.get('summary',{});prior=previous.get('summary',{})
-    fingerprint=summary.get('account_fingerprint')
-    if not fingerprint:return False
-    return prior.get('account_fingerprint') == fingerprint
+def same_identity(current, previous):
+    """An identical remote label is meaningful only in the same identity namespace."""
+    left, right = current.get('summary', {}), previous.get('summary', {})
+    return (all(current.get(k) and current[k] == previous.get(k) for k in ('platform_id', 'account_id'))
+            and left.get('identity_kind') == right.get('identity_kind') == 'stable'
+            and all(left.get(k) and left[k] == right.get(k)
+                    for k in ('identity_namespace', 'account_fingerprint')))
 
 
 def describe(manifest,batch,receipts):

@@ -2,7 +2,7 @@
 import secrets
 from pydantic import Field
 from ..models import Schedule
-from .schema import Strict,Manifest,PackageId,Digest,Name
+from .schema import Strict,WireManifest,PackageId,Digest,Name
 
 
 class Version(Strict):
@@ -13,7 +13,7 @@ class Version(Strict):
 
 class PackageRecord(Strict):
     id: PackageId
-    manifest: Manifest
+    manifest: WireManifest
     active: Digest
     publisher: Digest
     versions: list[Version] = Field(min_length=1,max_length=200)
@@ -26,7 +26,7 @@ class ConnectionRecord(Strict):
     method: Name
     kind: str = Field(pattern='^(file|mail|api|browser|desktop)$')
     scopes: list[Name] = Field(min_length=1,max_length=10)
-    partition_map: dict[Name,Name] = Field(default_factory=dict,max_length=10)
+    partition_map: dict[Name,Name] = Field(min_length=1,max_length=10)
     config: dict = Field(max_length=20)
     schedule: Schedule
     pending_schedule: Schedule | None = None
@@ -41,6 +41,10 @@ def portable_record(kind,ident,value):
         return portable(kind,ident,value)
     model=PackageRecord if kind=='connector_package' else ConnectionRecord
     clean=model.model_validate({k:v for k,v in value.items() if k in model.model_fields}).model_dump(mode='json')
+    if kind=='connector_connection' and (len(set(clean['scopes']))!=len(clean['scopes']) or
+            set(clean['scopes'])!=set(clean['partition_map']) or
+            len(set(clean['partition_map'].values()))!=len(clean['scopes'])):
+        raise ValueError('Invalid partition map')
     if ident!=clean['id']:raise ValueError('Invalid connector ID')
     if kind=='connector_package':
         if clean['manifest']['id']!=ident or not any(v['digest']==clean['active'] and v['publisher']==clean['publisher'] for v in clean['versions']):

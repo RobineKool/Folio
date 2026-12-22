@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "funds": {
+    "000216": {
+      "issuer": "华安",
+      "exposure": "gold",
+      "category": "commodity_fund",
+      "proxy": null
+    },
+    "007466": {
+      "issuer": "华泰柏瑞",
+      "exposure": "CNY",
+      "category": "equity_fund",
+      "proxy": null
+    },
+    "011319": {
+      "issuer": "国泰",
+      "exposure": "CNY",
+      "category": "equity_fund",
+      "proxy": null
+    },
+    "013308": {
+      "issuer": "易方达",
+      "exposure": "HKD",
+      "category": "equity_fund",
+      "proxy": null
+    },
+    "016452": {
+      "issuer": "南方",
+      "exposure": "USD",
+      "category": "equity_fund",
+      "proxy": "QQQ"
+    },
+    "017171": {
+      "issuer": "长城",
+      "exposure": "CNY",
+      "category": "money_fund",
+      "proxy": null
+    },
+    "017641": {
+      "issuer": "摩根",
+      "exposure": "USD",
+      "category": "equity_fund",
+      "proxy": "SPY"
+    },
+    "018064": {
+      "issuer": "华夏",
+      "exposure": "USD",
+      "category": "equity_fund",
+      "proxy": "SPY"
+    },
+    "040003": {
+      "issuer": "华安",
+      "exposure": "CNY",
+      "category": "money_fund",
+      "proxy": null
+    }
+  },
+  "stablecoins": [
+    "DAI",
+    "FDUSD",
+    "TUSD",
+    "USD1",
+    "USDC",
+    "USDP",
+    "USDT"
+  ],
+  "stock_names": {
+    "MSFT": "微软",
+    "ORCL": "甲骨文",
+    "TSLA": "特斯拉",
+    "NVDA": "英伟达",
+    "NFLX": "奈飞",
+    "AMZN": "亚马逊",
+    "META": "Meta",
+    "GOOGL": "Alphabet",
+    "GOOG": "Alphabet",
+    "AVGO": "博通",
+    "MCD": "麦当劳",
+    "AAPL": "苹果"
+  }
+}

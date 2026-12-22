@@ -50,7 +50,7 @@ def method_summary(manifest, method):
             if scope not in summaries:
                 continue
             if file_kind == 'paged_portfolio':
-                candidate = ('none', 'none', '资产证明提供份额与市值，不提供成本或盈亏。')
+                candidate = ('none', 'none', '分页记录提供份额与市值，不提供成本或盈亏。')
             elif file_kind == 'text_portfolio':
                 candidate = ('activity' if spec.get('activity') else 'none', 'none',
                     '结单不直接提供持仓成本或盈亏；已声明的交易活动可用于后续成本核对。' if spec.get('activity') else '结单提供数量与市值，不提供持仓成本或盈亏。')

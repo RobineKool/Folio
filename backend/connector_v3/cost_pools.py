@@ -149,7 +149,8 @@ def owner(session,fingerprint):
 
 
 def session(vault,package,manifest,connection):
-    activity=(manifest.methods[connection['method']].proof or {}).get('activity')
+    from .authorization import require_task
+    activity=(require_task(manifest,connection).proof or {}).get('activity')
     if not activity or not activity.get('costs'):return None
     from .credentials import generation
     from .package import permission_digest

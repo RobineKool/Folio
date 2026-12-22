@@ -7,7 +7,7 @@ from .broker import Simulator
 from .errors import ConnectorError
 from .package import permission_digest
 from .runtime import RunContext, run
-from .schema import Manifest, Result
+from .schema import WireManifest, Result
 from .sdk_errors import SdkError
 from ..adapters.package import read_json
 
@@ -17,7 +17,7 @@ def load_files(directory):
     manifest_path = root / 'manifest.json'
     if manifest_path.is_symlink():
         raise ConnectorError('PACKAGE')
-    manifest = Manifest.model_validate(read_json(manifest_path.read_bytes()))
+    manifest = WireManifest.model_validate(read_json(manifest_path.read_bytes()))
     files = {}
     notices=[name for name in ('LICENSE','THIRD_PARTY_LICENSES.txt') if (root/name).exists()]
     for name in ['manifest.json', manifest.entry, *manifest.tests, *notices]:

@@ -67,7 +67,7 @@ export function valuationLabel(h: Row) {
   const when = !h.price_as_of ? '' : h.valuation_kind === 'nav' ? day(h.price_as_of) : stamp(h.price_as_of);
   return (priceKinds[h.valuation_kind] || '参考估值') + (when ? ' · ' + when : '') + (h.price_stale ? ' · 较旧' : '');
 }
-export const asOfParts = (h: Row): [string, string] => [h.method === 'web' ? '网页读取于' : h.method === 'desktop' ? '桌面读取于' : '持仓截至', day(h.as_of)];
+export const asOfParts = (h: Row): [string, string] => [h.timestamp_kind === 'retrieved' ? '读取于' : '持仓截至', day(h.as_of)];
 export const asOfLabel = (h: Row) => asOfParts(h).join(' ');
 export const isStale = (h: Row) => ageDays(h.as_of) > 3;
 export const costAction = (h: Row) => (isCash(h) ? '修改余额' : h.pnl_needs_review ? '核对成本' : h.cost == null ? '补充成本' : '修改成本');

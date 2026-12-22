@@ -95,7 +95,7 @@ def test_independent_groups_are_private_and_units_need_not_equal(group,expected)
     source,target=snapshots(manifest,result)[::-1]
     left=source.model_dump(mode='json');right=target.model_dump(mode='json');left['id']='left';right['id']='right'
     matched=match(left,left['holdings'][0],[left,right])
-    assert matched and matched['flexible_quantity']==expected and matched['total_quantity']=='1'
+    assert matched and matched['matched_quantity']==expected and matched['total_quantity']=='1'
     assert left['holdings'][0]['quantity']=='2' and matched['provider']=='Synthetic custodian'
     forged=copy.deepcopy(value.result);forged['batches'][0]['_quantity_groups']={'flexible':{'crypto:BTC':'999'}}
     with pytest.raises(ConnectorError):verify(manifest,replace(value,result=forged))
@@ -221,5 +221,5 @@ def test_portable_backup_retains_raw_reconciliation_but_excludes_credential_epoc
     try:
         restore_backup(restored,archive,'synthetic-backup-password')
         assert not restored.all('secret') and restored.all('snapshot')==pair.all('snapshot')
-        assert receipt(restored)['receipt_match']['flexible_quantity']=='0.3'
+        assert receipt(restored)['receipt_match']['matched_quantity']=='0.3'
     finally:restored.db.close()

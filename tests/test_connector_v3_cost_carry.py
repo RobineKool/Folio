@@ -14,7 +14,7 @@ def snapshot(key,day,quantity='2',**patch):
         'account_id':'account-1','account':'account-1','partition_id':'holdings','connection_id':'file-connection',
         'method':'connector','as_of':f'2026-09-{day:02}T10:00:00+08:00','fetched_at':f'2026-09-{day:02}T11:00:00+08:00',
         'adapter':{'protocol':3},'summary':{'provider':'合成证明','cost_carry':POLICY,'identity_partition':'holdings',
-            'account_fingerprint':'synthetic-binding','coverage_units':{'funds':{'holdings':[0],'liabilities':[]}}},
+            'identity_namespace':'statement','identity_kind':'stable','account_fingerprint':'synthetic-binding','coverage_units':{'funds':{'holdings':[0],'liabilities':[]}}},
         'holdings':[{'symbol':'000001','market':'cn_fund','name':'合成基金','currency':'CNY','quantity':quantity,'value':'100','cost':None}]}
     value.update(patch);return value
 
@@ -37,7 +37,7 @@ def test_manual_proposal_uses_bound_account_and_stable_holding_identity(state):
     assert candidate['cost']=='80' and candidate['account']=='renamed local account' and row['cost'] is None
 
 
-@pytest.mark.parametrize('change',['quantity','unknown','empty','removed','fingerprint','same_time','same_time_revision'])
+@pytest.mark.parametrize('change',['quantity','unknown','empty','removed','fingerprint','namespace','weak','same_time','same_time_revision'])
 def test_intervening_snapshot_is_never_skipped_to_reach_an_older_convenient_baseline(state,change):
     vault,_,current,row=state;middle=snapshot('middle',2)
     if change=='quantity':middle['holdings'][0]['quantity']='3'
@@ -45,6 +45,8 @@ def test_intervening_snapshot_is_never_skipped_to_reach_an_older_convenient_base
     elif change in ('empty','removed'):
         if change=='empty':middle['holdings']=[];middle['summary']['coverage_units']['funds']['holdings']=[]
         else:middle['holdings'][0]['symbol']='000002'
+    elif change=='namespace':middle['summary']['identity_namespace']='other'
+    elif change=='weak':middle['summary']['identity_kind']='weak'
     elif change=='fingerprint':middle['summary']['account_fingerprint']='DIFFERENT'
     elif change in ('same_time','same_time_revision'):
         middle['as_of']=current['as_of'];middle['fetched_at']=current['fetched_at'] if change=='same_time' else '2026-09-03T10:30:00+08:00'

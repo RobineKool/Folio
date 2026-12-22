@@ -143,58 +143,59 @@ class ApiQuantitySource(Strict):
 
 
 class ApiScope(Strict):
-    operation: Name | None = None
     evidence: list[Name] = Field(min_length=1,max_length=30)
-    symbol: Name | None = None
-    quantity: Name | None = None
-    unique: list[Name] = Field(default_factory=list,max_length=10)
     sources: list[ApiQuantitySource] = Field(default_factory=list,max_length=10)
     aggregate: bool = False
     market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
     unknown_market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
+    unknown_currency: str = Field(default='USD',pattern=r'^[A-Z]{3,8}$')
     category: Category
-    assets: dict[str,str] = Field(default_factory=dict,max_length=300)
     instruments: dict[Code,Instrument] = Field(default_factory=dict,max_length=300)
     instrument_prefixes: list[InstrumentPrefix] = Field(default_factory=list,max_length=20)
     warnings: list[str] = Field(default_factory=list,max_length=12)
-    catalog: ApiCatalog | None = None
     positions: PositionReconstruction | None = None
     include_markets: list[str] = Field(default_factory=list,max_length=20)
     exclude_markets: list[str] = Field(default_factory=list,max_length=20)
     quote: QuantityQuote | None = None
 
+    @model_validator(mode='before')
+    @classmethod
+    def strip_empty_fields(cls, raw):
+        # Current signed wire documents include empty placeholders. A populated
+        # selector must be expressed by a source or a reconstruction, never both.
+        if not isinstance(raw, dict):
+            return raw
+        empty = {'operation':None, 'symbol':None, 'quantity':None, 'unique':[], 'catalog':None, 'assets':{}}
+        return {k:v for k,v in raw.items() if k not in empty or v != empty[k]}
+
     @model_validator(mode='after')
     def valid(self):
         if self.positions:
-            if (self.sources or self.unique or self.aggregate or self.assets or instrument_mapping(self) or self.quote or self.include_markets or self.exclude_markets or
-                    any(v is not None for v in (self.operation,self.symbol,self.quantity,self.catalog))):
+            if (self.sources or self.aggregate or instrument_mapping(self) or self.quote
+                    or self.include_markets or self.exclude_markets):
                 raise ValueError('Position reconstruction replaces quantity sources')
             return self
+        if not self.sources:
+            raise ValueError('Missing quantity source')
         if self.include_markets or self.exclude_markets:
             if (not instrument_mapping(self) or bool(self.include_markets)==bool(self.exclude_markets) or
                     len(set(self.include_markets))!=len(self.include_markets) or len(set(self.exclude_markets))!=len(self.exclude_markets) or
                     any(not re.fullmatch(r'[a-z][a-z0-9_]{0,29}',m) for m in [*self.include_markets,*self.exclude_markets])):
                 raise ValueError('Filters require mapped inventories and one distinct market selector')
         if instrument_mapping(self):
-            if self.assets or not self.sources:raise ValueError('Instrument rules require explicit sources and replace legacy assets')
             selectors=[canonical(p.selector()) for p in self.instrument_prefixes]
             if len(set(selectors))!=len(selectors):raise ValueError('Duplicate instrument selector')
-        if self.sources:
-            if any(v is not None for v in (self.operation,self.symbol,self.quantity,self.catalog)) or self.unique:
-                raise ValueError('Mixed quantity source modes')
-            if len({s.operation for s in self.sources})!=len(self.sources):raise ValueError('Repeated quantity source')
-        elif self.operation is None or self.symbol is None or self.quantity is None or not self.unique:
-            raise ValueError('Missing quantity source')
+        if len({s.operation for s in self.sources})!=len(self.sources):
+            raise ValueError('Repeated quantity source')
         return self
 
     def inventory_sources(self):
-        if self.positions:return []
-        return self.sources or [ApiQuantitySource(operation=self.operation,symbol=self.symbol,
-            quantities=[self.quantity],catalog=self.catalog)]
+        return self.sources
 
     @model_serializer(mode='wrap')
     def compatible(self,handler):
         value=handler(self)
+        if 'unknown_currency' not in self.model_fields_set:value.pop('unknown_currency',None)
         if not self.instruments:value.pop('instruments',None)
         if not self.instrument_prefixes:value.pop('instrument_prefixes',None)
         if self.positions is None:value.pop('positions',None)
@@ -369,7 +370,6 @@ def validate(proof,manifest,method):
             if source_rule.rows is None:raise ValueError('Missing inventory')
             catalog=source.catalog
             if catalog and catalog.operation not in rule.evidence:raise ValueError('Missing catalog')
-            if not rule.sources:continue
             if source.operation==value.identity_operation or catalog and catalog.operation==value.identity_operation:
                 raise ValueError('Identity framing cannot replace an inventory or catalog operation')
             spec=HttpSpec.model_validate(manifest.operations[source.operation].spec)
@@ -641,7 +641,7 @@ def reconstruct(proof,manifest,output,*,cancel=None):
         with localcontext() as context:
             # Wire amounts have at most 72 characters. Even opposite endpoint
             # scales plus 10 sources * 10,000 rows * 10 components fit 160 digits.
-            context.prec=160 if rule.sources else 80
+            context.prec=160
             for source in rule.inventory_sources():
                 seen=set();catalog={};catalog_rule=source.catalog
                 if catalog_rule:
@@ -649,10 +649,10 @@ def reconstruct(proof,manifest,output,*,cancel=None):
                         budget();key=row[catalog_rule.key]
                         if not isinstance(key,str) or not key or key in catalog:raise ConnectorError('EVIDENCE')
                         catalog[key]=row
-                keys=value.operations[source.operation].unique if rule.sources else rule.unique
+                keys=value.operations[source.operation].unique
                 for row in runs[1][source.operation]['rows']:
                     budget();identifiers=[row[n] for n in keys]
-                    if rule.sources and any(type(k) not in (str,int) or k=='' for k in identifiers):raise ConnectorError('INCOMPLETE')
+                    if any(type(k) not in (str,int) or k=='' for k in identifiers):raise ConnectorError('INCOMPLETE')
                     key=canonical(identifiers)
                     if key in seen:raise ConnectorError('INCOMPLETE')
                     seen.add(key)
@@ -669,7 +669,7 @@ def reconstruct(proof,manifest,output,*,cancel=None):
                         values[symbol]=values.get(symbol,Decimal(0))+amount
         def quantity_text(amount):
             text=format(amount,'f')
-            return text.rstrip('0').rstrip('.') if rule.sources and '.' in text else text
+            return text.rstrip('0').rstrip('.') if '.' in text else text
         holdings=[];normalized={};sources={}
         for symbol,amount in sorted(quantities.items()):
             budget()

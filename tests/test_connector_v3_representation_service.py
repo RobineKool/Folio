@@ -74,7 +74,7 @@ def test_signed_guest_receipt_metadata_is_host_derived_and_failure_preserves_his
         authority=preview['snapshots'][0]['summary']['representations']['authority']
         service.commit(preview['preview_id']);before=copy.deepcopy(vault.all('snapshot'))
         row=next(h for h in dashboard(vault)['holdings'] if h['symbol']=='R-BTC')
-        assert row['excluded'] and row['receipt_match']['flexible_quantity']=='0.3' and row['quantity']=='2'
+        assert row['excluded'] and row['receipt_match']['matched_quantity']=='0.3' and row['quantity']=='2'
         service.credentials(connection,{'api':fields})
         assert vault.get('secret','connector:'+connection)['api']['generation']==epoch
         service.commit(service.preview(connection)['preview_id']);assert vault.all('snapshot')==before
@@ -98,7 +98,7 @@ def test_signed_guest_receipt_metadata_is_host_derived_and_failure_preserves_his
             service.commit(stage['preview_id'])
             assert len(vault.all('snapshot'))==(3 if scenario=='groups_change' else 4)
             row=next(h for h in dashboard(vault)['holdings'] if h['symbol']=='R-BTC')
-            assert row['receipt_match']['flexible_quantity']==('0.4' if scenario=='groups_change' else '0.3')
+            assert row['receipt_match']['matched_quantity']==('0.4' if scenario=='groups_change' else '0.3')
             assert all(s in vault.all('snapshot') for s in before)
         public=canonical([service.catalog(),service.connections(),vault.all('snapshot')])
         assert epoch.encode() not in public and b'SYNTHETIC-KEY' not in public and b'SYNTHETIC-ROTATED' not in public

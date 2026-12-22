@@ -1,6 +1,6 @@
 # Bybit 协议 3 可选包
 
-当前可选版本为 **2.0.4**，官方包 ID 为 `org.folio.bybit.accounts`。此包需要 Folio 0.5.2 RC.4 或具备 `http.conditional_empty.v1` 的后续版本。
+当前可选版本为 **2.1.0**，官方包 ID 为 `org.folio.bybit.accounts`。此包需要 Folio 0.6.0，四个范围均声明数量来源和标的映射，保留 `http.conditional_empty.v1` 核验。换包后需重新授权。
 
 首次配置默认只选 FUND。UNIFIED 需核查合约、期权和借款，确认余额可作为纯现货统计。活期理财和链上质押分别授权，钱包内的流动性质押凭证按凭证份额保留。不得再按相同凭证折算一份本金。验收时分别覆盖只选 FUND、组合范围、空仓与拒绝入账的样本。
 
@@ -12,7 +12,7 @@
 
 `manifest.json` 声明固定 HTTPS 操作、响应裁剪、HMAC 配方及独立证据规则；`proof.json` 的相同规则编入 Wasm。`connector.rs` 编排身份预检、所选范围的两轮分页读取、末次身份核对及数量候选。仅 FUND 默认勾选；额外范围由用户选择，宿主只授权对应证据操作。
 
-`generate.py` 是构建时工具，从已冻结的旧包声明和合成输入产生静态文件，不被宿主或 Wasm 在运行时调用。修改本包后执行生成、`build.ps1`、自动回归及签名打包。已签出的 2.0.0 归档保持原摘要，不能用更新后的源码重签同版本。
+`generate.py` 是构建时工具，校验 manifest.json 并从中生成与宿主一致的 proof.json，不被宿主或 Wasm 在运行时调用。修改本包后执行生成、`build.ps1`、自动回归及签名打包。已签出的 2.0.0 归档保持原摘要，不能用更新后的源码重签同版本。
 
 ```powershell
 ./.venv/Scripts/python.exe backend/connector_v3/packages/bybit/generate.py

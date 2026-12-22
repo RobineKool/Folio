@@ -11,7 +11,17 @@ def check_account(row):
         raise ValueError('账户身份记录无效。')
 
 
+def check_observation(row):
+    ids = row.get('snapshot_ids')
+    if not isinstance(ids, list) or not all(isinstance(key, str) and key for key in ids):
+        raise ValueError('历史观察缺少快照依据。')
+
+
 def check_snapshot(row):
+    if not row.get('account_id') or not row.get('partition_id'):
+        raise ValueError('不支持缺少账户或分区的持仓。')
+    from .row_kinds import check_adjustments
+    check_adjustments(row)
     source = row.get('source')
     if source in ('manual', 'cash') and not row.get('adapter'):
         return
@@ -39,11 +49,16 @@ def require_current(vault):
             raise ValueError('此账本包含旧版连接或迁移记录。请保留原账本，使用独立数据目录启动。')
         for item in vault.all('connector_package'):
             manifest = item['manifest']
-            if manifest.get('protocol_version') != 3:
+            if manifest.get('format_version') != 2 or manifest.get('protocol_version') != 3:
                 raise ValueError('仅支持协议 3 适配包。')
             check_release(item['id'], manifest['version'], item['publisher'])
+        from .connector_v3.backup import portable_record
+        for item in vault.all('connector_connection'):
+            portable_record('connector_connection', item['id'], item)
         for account in vault.all('account'):
             check_account(account)
+        for row in vault.all('observation'):
+            check_observation(row)
         for row in vault.all('snapshot'):
             check_snapshot(row)
         vault.put('meta', 'platform_protocol', 3)

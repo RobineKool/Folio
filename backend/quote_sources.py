@@ -80,16 +80,24 @@ SOURCES, DEFAULTS = load_sources(ROOT)
 def convert_cost(holding, snapshot, selected, convert, cached):
     """Match a retained settlement cost to its rate at valuation, with no network access."""
     currency, amount = holding['cost_currency'], holding['cost']
-    if currency != 'USDT' or amount is None:
-        return convert(amount, currency)
-    rate = snapshot.get('summary', {}).get('usdt_usd')
-    quote = cached('crypto:USDT')
-    if (quote and quote.get('currency') == 'USD' and
-            datetime.fromisoformat(quote['as_of']) >= datetime.fromisoformat(snapshot['as_of'])):
-        rate = quote['price']
-    if selected and selected.get('usdt_usd') and holding['price_as_of'] == selected['as_of']:
-        rate = selected['usdt_usd']
-    return convert(D(amount) * D(rate), 'USD') if rate is not None else None
+    if amount is None:
+        return None
+    direct = convert(amount, currency)
+    if direct is not None:
+        return direct
+    # A quote can carry the exact settlement pair used for this valuation.
+    # Only an independently dated quote of that settlement asset may substitute.
+    pair = (selected or {}).get('conversion') or {}
+    if (selected and pair.get('base') == currency and pair.get('quote') == selected.get('currency')
+            and holding.get('price_as_of') == selected.get('as_of') and selected.get('as_of')
+            and datetime.fromisoformat(selected['as_of']) >= datetime.fromisoformat(snapshot['as_of'])):
+        return convert(D(amount) * positive(pair['rate']), pair['quote'])
+    if currency == holding.get('currency'):
+        return None
+    price = cached('crypto:' + currency)
+    if (price and datetime.fromisoformat(price['as_of']) >= datetime.fromisoformat(snapshot['as_of'])):
+        return convert(D(amount) * positive(price['price']), price['currency'])
+    return None
 
 
 def catalog():

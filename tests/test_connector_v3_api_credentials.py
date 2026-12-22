@@ -117,12 +117,15 @@ def test_opaque_credential_generation_changes_only_when_values_or_purpose_change
     assert first.encode() not in canonical(service.connections())
 
 
-def test_legacy_envelope_gets_a_private_stable_generation_without_changing_credentials(setup):
+def test_credentials_missing_generation_need_explicit_reentry(setup):
     from backend.connector_v3.credentials import generation
     service,c,_,_=setup;values={'api_key':'SYNTHETIC-KEY','api_secret':'SYNTHETIC-SECRET'}
     service.credentials(c,{'api':values});stored=service.vault.get('secret','connector:'+c)
     stored['api'].pop('generation');service.vault.put('secret','connector:'+c,stored)
     package=service.load('dev.independent.api');manifest,_=package.contents();connection=service.connection(c)
-    epoch=generation(service.vault,package,manifest,connection)
-    assert generation(service.vault,package,manifest,connection)==epoch and len(epoch)==64
+    with pytest.raises(ConnectorError, match='CREDENTIALS'):
+        generation(service.vault,package,manifest,connection)
+    assert service.vault.get('secret','connector:'+c)==stored
+    service.credentials(c,{'api':values})
+    assert len(generation(service.vault,package,manifest,connection))==64
     assert load(service.vault,package,manifest,connection)==values

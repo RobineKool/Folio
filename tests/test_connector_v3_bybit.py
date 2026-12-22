@@ -1,6 +1,7 @@
 """Compiled package + generic HTTP/verification/service, against frozen legacy inputs."""
 import base64
 import copy
+from decimal import Decimal
 import itertools
 import threading
 import time
@@ -118,6 +119,22 @@ def test_all_scope_combinations_match_frozen_legacy_baseline(installed,api,selec
     assert all(h['quote_approved'] for s in latest_snapshots(service.vault) for h in s['holdings'])
 
 
+def test_explicit_fund_mapping_keeps_unknown_assets_and_exact_precisions(installed, api):
+    service, _, _, raw = installed
+    install(service, raw)
+    key = configure(service, ['fund'])
+    api[0]['fund']['result']['balance'] = [
+        {'coin': 'BTC', 'walletBalance': '0.00000001'},
+        {'coin': 'XTEST', 'walletBalance': '7.123456789123456789'}]
+    preview = service.preview(key)
+    rows = {h['symbol']: h for h in preview['snapshots'][0]['holdings']}
+    assert rows['BTC']['market'] == 'crypto' and Decimal(rows['BTC']['quantity']) == Decimal('0.00000001')
+    assert rows['XTEST']['market'] == 'unmapped_bybit' and rows['XTEST']['currency'] == 'USD'
+    assert rows['XTEST']['quantity'] == '7.123456789123456789'
+    service.commit(preview['preview_id'])
+    assert all(not h['quote_approved'] for h in latest_snapshots(service.vault)[0]['holdings'])
+
+
 def test_third_party_id_and_key_can_preview_and_commit_without_policy(installed,api):
     service,_,files,_=installed;key=Ed25519PrivateKey.generate()
     m=read_json(files['manifest.json']);m['id']='dev.independent.quantity';files['manifest.json']=canonical(m)
@@ -161,26 +178,23 @@ def test_cross_and_isolated_account_modes_are_preserved(installed,api,isolated):
     assert service.preview(c)['snapshots'][0]['holdings'][0]['quantity']=='0.2'
 
 
-def test_upgrade_recovers_isolated_spot_wallet_and_preserves_holdings_on_failure(installed,api):
+def test_retired_map_is_rejected_and_current_isolated_wallet_keeps_holdings_on_failure(installed,api):
     from backend.adapters.package import read_signed_archive
     from backend.connector_v3.host import HostBroker
     from backend.connector_v3.package import inspect_package
     service,key,_,raw=installed
-    old=ROOT.parents[3]/'packaging/optional/bybit-accounts-2.0.3.folio-adapter'
-    install(service,build_package(read_signed_archive(old.read_bytes())['files'],key))
+    for version in ('2.0.3','2.0.4'):
+        old=ROOT.parents[3]/f'packaging/optional/bybit-accounts-{version}.folio-adapter'
+        with pytest.raises(ConnectorError, match='EVIDENCE'):
+            install(service,build_package(read_signed_archive(old.read_bytes())['files'],key))
+    assert not service.vault.all('connector_package')
     api[0].update(synthetic_responses(isolated=True))
-    conn=configure(service,['unified'])
-    account=service.connection(conn)['account_id']
-    service.commit(service.preview(conn)['preview_id'])
-    previous=copy.deepcopy(service.vault.all('snapshot'))
     coin=api[0]['unified']['result']['list'][0]['coin'][0]
     coin['accruedInterest']=''
-    with pytest.raises(ConnectorError,match='INCOMPLETE'):service.preview(conn)
-    assert service.vault.all('snapshot')==previous
     with pytest.raises(ConnectorError,match='COMPATIBILITY'):
         inspect_package(raw,host_capabilities={'workflow.v1',*(HostBroker.capabilities-{'http.conditional_empty.v1'})})
     install(service,raw)
-    configure(service,['unified'],account,conn)
+    conn=configure(service,['unified'])
     preview=service.preview(conn)
     assert [(h['symbol'],h['quantity']) for h in preview['snapshots'][0]['holdings']]==[('BTC','0.2')]
     service.commit(preview['preview_id'])

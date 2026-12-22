@@ -18,7 +18,11 @@ PROOF=Path(__file__).parents[1]/'backend/connector_v3/packages/usmart/statement-
 
 
 @pytest.fixture
-def proof():return read_json(PROOF.read_bytes())
+def proof():
+    from backend.connector_v3.schema import Manifest
+    from backend.connector_v3.evidence import statement_proof
+    manifest = Manifest.model_validate_json((PROOF.parent / 'manifest.json').read_bytes())
+    return statement_proof(manifest, read_json(PROOF.read_bytes()))
 
 
 @pytest.mark.parametrize('replacement',['50.00','50.01'])
@@ -47,6 +51,19 @@ def test_original_row_amounts_settlement_cash_debt_and_rounding_match_baseline(p
  ])
 def test_missing_or_inconsistent_source_is_rejected(proof,old,new):
     with pytest.raises(ConnectorError):reconstruct(proof,{'text':statement_text().replace(old,new)},'r1')
+
+
+def test_adjustment_uses_declared_symbol_and_requires_verified_role(proof):
+    from backend.row_kinds import check_adjustments
+    proof['adjustment_symbol'] = 'DEMO.DIFF'
+    _, batch = reconstruct(proof, {'text': statement_text()}, 'r1')
+    line, = [row for row in batch.holdings if row.category == 'other']
+    assert line.symbol == 'DEMO.DIFF'
+    negative = {**line.model_dump(mode='json'), 'value': '-0.01'}
+    with pytest.raises(ValueError):
+        check_adjustments({'method': 'manual', 'holdings': [negative]})
+    check_adjustments({'method': 'connector', 'adapter': {'protocol': 3}, 'holdings': [negative],
+                       'summary': {'asset_table': {'adjustments': ['DEMO.DIFF']}}})
 
 
 def test_valid_empty_stock_inventory_is_proven_by_cash_and_independent_totals(proof):

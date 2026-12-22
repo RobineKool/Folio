@@ -35,7 +35,7 @@
 | 盈立 SG | `org.folio.usmart` | `2.0.11` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.usmart.folio-adapter` |
 | 微信理财通 | `org.folio.licaitong` | `2.0.2` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.licaitong.folio-adapter` |
 | 币安 | `org.folio.binance` | `4.0.1` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.binance.folio-adapter` |
-| Bybit 国际版 · 可选账户 | `org.folio.bybit.accounts` | `2.0.4` | 可选附件（`optional`） | `packaging/optional/bybit-accounts-2.0.4.folio-adapter` |
+| Bybit 国际版 · 可选账户 | `org.folio.bybit.accounts` | `2.1.0` | 可选附件（`optional`） | `packaging/optional/bybit-accounts-2.1.0.folio-adapter` |
 
 `backend/adapters/bundled/trust.json` 保存官方 Ed25519 公钥、指纹和按发布者与包 ID 约束的最低版本。签名私钥独立保存在仓库外。已发布适配包的内容不可变，规则、清单或样本变更都须递增包版本并重新签发。早期协议包只作为拒绝接入的测试样本。构建时核对[行情扩展目录](../development/market-extensions.md)中每项定义的摘要。
 

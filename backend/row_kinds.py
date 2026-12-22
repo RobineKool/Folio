@@ -2,6 +2,13 @@
 from decimal import Decimal, InvalidOperation
 
 
+def check_adjustments(snapshot):
+    # Even a small negative value must be a separately verified difference.
+    for row in snapshot['holdings']:
+        if (row.get('value') is not None and Decimal(row['value']) < 0
+                and not is_adjustment(snapshot, row)):
+            raise ValueError('缺少负数调整行的核验依据。')
+
 
 def is_adjustment(snapshot, holding):
     if (holding.get('market') or holding.get('category') != 'other'

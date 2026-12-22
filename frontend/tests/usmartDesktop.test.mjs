@@ -13,7 +13,7 @@ before(async()=>{
 });
 after(async()=>{await server?.close()});
 const r={provider:'盈立 SG',unit_cost:'110.000',cumulative:'-4.000',cumulative_label:'持仓盈亏',percent:'-9.09',daily:'0.10',daily_label:'今日盈亏'};
-const row={symbol:'SYNTH',name:'合成股票',currency:'USD',quantity:'0.4',value:'40',original_value:'40',cost:'44',cost_source:'imported',reported_returns:r,method:'desktop',valuation_kind:'desktop',price_source:'盈立 SG 桌面市值',as_of:'2026-01-01T00:00:00Z',unrealized:'-4',unrealized_percent:'-9.09',pnl_amount:'-4',pnl_source:'platform',pnl_currency:'USD',pnl_rate_estimated:false};
+const row={symbol:'SYNTH',name:'合成股票',currency:'USD',quantity:'0.4',value:'40',original_value:'40',cost:'44',cost_source:'imported',reported_returns:r,method:'connector',timestamp_kind:'retrieved',valuation_kind:'source',price_source:'盈立 SG 桌面市值',as_of:'2026-01-01T00:00:00Z',unrealized:'-4',unrealized_percent:'-9.09',pnl_amount:'-4',pnl_source:'platform',pnl_currency:'USD',pnl_rate_estimated:false};
 test('desktop preview shows shares, actual unit cost, P&L amount and platform percentage',()=>{
  const preview={identity_hint:'合成账户',has_statement:true,snapshot:{holdings:[row],as_of:row.as_of,summary:{total:'40',reported_returns:{SYNTH:r}}}};
  const html=renderToStaticMarkup(createElement(DesktopPreview,{preview,account:'合成账户'}));
@@ -39,7 +39,7 @@ test('cash preview separates USD cash from stocks and explains replacement inclu
 });
 test('valuation details retain USD and read time for desktop returns',()=>{
  const html=renderToStaticMarkup(createElement(ValuationModal,{row,onClose:()=>{}}));
- assert.match(html,/桌面读取时间/);assert.match(html,/平台原始金额/);
+ assert.match(html,/读取时间/);assert.match(html,/平台原始金额/);
  assert.doesNotMatch(html,/ CNY/);
 });
 test('cash-only task preview has no stock table or instruction to confirm stock coverage',()=>{

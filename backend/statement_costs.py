@@ -25,25 +25,29 @@ def consecutive(previous, current):
 
 def statement_costs(vault):
     from .portfolio import holding_id
+    from .connector_v3.cost_carry import same_identity
     result, accounts = {}, defaultdict(list)
     snapshots = vault.all('snapshot')
     superseded = {s.get('supersedes') for s in snapshots if s.get('supersedes')}
     for snap in snapshots:
         normalized=(snap.get('adapter') or {}).get('protocol')==3 and snap.get('summary',{}).get('statement_activity') is not None
         if normalized and snap['id'] not in superseded:
-            accounts[(snap.get('account_id') or snap['account'], snap.get('partition_id', 'holdings'))].append(snap)
+            accounts[(snap.get('platform_id'), snap.get('account_id'), snap.get('partition_id', 'holdings'))].append(snap)
     overrides = {}
     for entry in sorted(vault.all('override_history'), key=lambda e: e.get('at', '')):
         for change in (entry.get('previous'), entry.get('next')):
             if change and change.get('snapshot_id') and entry.get('holding'):
                 overrides[entry['holding'], change['snapshot_id']] = change
     for snap_list in accounts.values():
-        previous_day, previous = None, {}
+        previous_day, previous, prior_snapshot = None, {}, None
         # One authoritative statement per day; revisions do not count as another trade day.
         by_day = {}
         for snap in sorted(snap_list, key=lambda s: s['fetched_at']):
             by_day[datetime.fromisoformat(snap['as_of']).date()] = snap
         for day, snap in sorted(by_day.items()):
+            if prior_snapshot is None or not same_identity(snap, prior_snapshot):
+                previous = {}
+            prior_snapshot = snap
             evidence = vault.get('cost_statement', snap['id'], {}).get('activity') or snap.get('summary', {}).get('statement_activity')
             from .connector_v3.schema import CostActivity
             activity = CostActivity.model_validate(evidence) if evidence else None

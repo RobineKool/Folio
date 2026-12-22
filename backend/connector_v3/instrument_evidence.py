@@ -75,14 +75,14 @@ def normalize(rule,source):
         if matches:
             prefix,symbol=matches[0]
             return {'market':prefix.market,'symbol':symbol,'name':symbol,'category':prefix.category,'currency':prefix.currency},True
-    return {'market':rule.market if source in rule.assets else rule.unknown_market,'symbol':rule.assets.get(source,source),
-        'name':source,'category':rule.category,'currency':'USD'},False
+    return {'market':rule.unknown_market,'symbol':source,
+        'name':source,'category':rule.category,'currency':rule.unknown_currency},False
 
 
 def policy(rule):
     return digest(canonical({'instruments':{key:value.model_dump(mode='json') for key,value in rule.instruments.items()},
         'prefixes':[value.model_dump(mode='json') for value in rule.instrument_prefixes],
-        'unknown_market':rule.unknown_market,'category':rule.category}))
+        'unknown_market':rule.unknown_market,'unknown_currency':rule.unknown_currency,'category':rule.category}))
 
 
 def describe(batch):

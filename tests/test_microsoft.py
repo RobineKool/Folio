@@ -133,7 +133,7 @@ def test_refresh_rotates_and_revoked_grant_stops_scheduling(vault, monkeypatch):
     transport(monkeypatch, lambda req: httpx.Response(400, json={'error': 'invalid_grant', 'error_description': 'PRIVATE'}))
     with pytest.raises(SyncError, match='授权已失效'):
         auth.access_token(CONFIG, force=True)
-    assert not Engine(vault).configured('usmart_mail')
+    assert [job['id'] for job in Engine(vault).list()] == ['fx']
     assert auth.status()['needs_auth']
     assert vault.get('secret', 'microsoft')['refresh_token'] == ''
 
@@ -158,7 +158,7 @@ def test_settings_cancel_pending_login_disconnect_and_sync_lock(vault, monkeypat
             vault.delete('connector_connection', 'current-mail')
         assert client.delete('/api/credentials/mail', headers=headers).status_code == 200
         assert not app.state.engine.microsoft.status()['connected']
-        assert not app.state.engine.configured('usmart_mail')
+        assert [job['id'] for job in app.state.engine.list()] == ['fx']
         assert vault.get('config', 'mail_connection') == CONFIG
 
 

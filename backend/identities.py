@@ -1,5 +1,4 @@
 """Stable account and physical partition identities."""
-import hashlib
 import uuid
 from .models import now
 
@@ -11,10 +10,15 @@ def stable(*parts):
     return uuid.uuid5(uuid.NAMESPACE_URL, 'folio:' + ':'.join(parts)).hex
 
 
+def manual_account_id(source, label):
+    # This namespace is part of the deterministic ID of a manual ledger entry.
+    return stable('legacy-account', source, label)
+
+
 def bind_snapshot(vault, record):
     source, label = record['source'], record['account']
     platform = record.get('platform_id') or source
-    account = record.get('account_id') or stable('legacy-account', source, label)
+    account = record.get('account_id') or manual_account_id(source, label)
     partition = record.get('partition_id') or 'holdings'
     existing = vault.get('account', account)
     if existing and existing['platform_id'] != platform:
@@ -32,9 +36,7 @@ def bind_snapshot(vault, record):
 
 
 def current_key(record):
-    if record.get('account_id'):
-        return stable('current', record['account_id'], record.get('partition_id', 'holdings'))
-    return hashlib.sha256((record['source'] + ':' + record['account']).encode()).hexdigest()
+    return stable('current', record['account_id'], record['partition_id'])
 
 
 def account_name(vault, snap):

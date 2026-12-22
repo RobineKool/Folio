@@ -34,15 +34,16 @@ AT='2026-01-01T00:00:00+00:00'
 
 def sample(total=5,size=2,first=1,echo=True,strings=False):
     original,value=output('fund');raw=original.model_dump(mode='json')
-    raw.update(id='dev.independent.numbered',name='合成页码账户',description='页码证明测试；没有真实平台连接。')
+    raw.update(id='dev.independent.numbered',version='1.0.0',name='合成页码账户',description='页码证明测试；没有真实平台连接。')
     raw['tests']=['tests/pages.json']
-    raw['required_host_capabilities']=['workflow.v1','http.v1','http.request','auth.header.v1',CAPABILITY]
+    raw['required_host_capabilities']=['workflow.v1','http.v1','http.request','auth.header.v1','http.quantity_sources.v1',CAPABILITY]
     raw['credentials']={'api_key':{'label':'合成只读密钥'}}
     raw['scopes']={'fund':raw['scopes']['fund']};raw['scopes']['fund']['label']='合成资产'
     method=raw['methods']['api'];method['scopes']=method['default_scopes']=['fund']
     method['operations']=['identity','fund']
     proof=method['proof'];proof['operations']={'fund':proof['operations']['fund']}
     proof['scopes']={'fund':proof['scopes']['fund']};proof['scopes']['fund']['unknown_market']='unmapped_synthetic'
+    proof['scopes']['fund'].pop('instruments',None)
     rule=proof['operations']['fund'];rule['max_pages']=4
     rule['numbered_pages']={'argument':'page','total_field':'total','size_parameter':'size','first':first,
         **({'page_field':'page'} if echo else {})}
@@ -220,8 +221,9 @@ def test_large_numbered_inventory_reconciles_every_product_and_exact_total():
     rule=manifest.methods['api'].proof['operations']['fund'];rule.update(max_pages=10,unique=['product'])
     operation=manifest.operations['fund'];operation.parameters['page'].maximum=10
     operation.spec['rows']['items']['fields']['product']={'path':'product'}
-    manifest.methods['api'].proof['scopes']['fund'].update(aggregate=True,unique=['product'])
-    manifest.methods['api'].proof['scopes']['fund']['assets']={'TEST':'TEST'}
+    manifest.required_host_capabilities.append('http.instruments.v1')
+    manifest.methods['api'].proof['scopes']['fund'].update(aggregate=True,
+        instruments={'TEST':dict(category='crypto',market='crypto')})
     original=copy.deepcopy(value.receipts['r2']);identity=copy.deepcopy(value.receipts['r1'])
     receipts=[identity]
     for _ in range(2):

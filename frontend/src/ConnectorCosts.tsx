@@ -53,7 +53,7 @@ export function ConnectorCosts({api,revision,onChange,onSourceAvailability}:{api
   {reports.map(report=>{const page=pages[report.id]||0;return <section key={report.connection_id}>
    <div className="cost-report-head"><h3>{report.provider} · {report.account} · {report.label}</h3><button className="secondary" disabled={busy||!report.connection_revision||report.can_refresh===false} onClick={()=>void work(()=>read(report))}>重新读取并预览</button></div>
    <p className="help">{when(report.window.start)} 至 {when(report.window.end)} · {report.events.length} 条活动。成本币种：{report.quote_asset}。合并池按数量精确分摊；收益不增加现金支出，这不是税务成本。</p>
-   <p className="help">来源仅覆盖已声明业务；首次流水候选需要核对零期初、范围及其他交易对、P2P、合约、空投等未覆盖变化。人工录入的金额必须是当前合并池的实际剩余总成本。</p>
+   <p className="help">来源仅覆盖已声明业务；首次核对流水时，请确认期初余额为零，并检查是否遗漏交易、转账或收益。人工录入的金额必须是当前合并池的实际剩余总成本。</p>
    <p className="help">流水截止点取自本次余额观察。两次观察之间发生买卖、划转或其他无法核对的变化时，本次读取停止；待账户活动稳定后重试。</p>
    {report.stale&&<p className="notice warning">报告对应的持仓或授权已变化，旧报告仅供查看。请重新读取并确认完整持仓。</p>}
    <div className="table-wrap"><table><thead><tr><th>资产</th><th>合并数量</th><th>流水解释数量</th><th>剩余成本 · {report.quote_asset}</th><th>核对状态</th><th>操作</th></tr></thead><tbody><PoolCostRows report={report} busy={busy} onChoose={choose}/></tbody></table></div>

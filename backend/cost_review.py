@@ -36,7 +36,7 @@ def _carry_predecessor(vault,current,row,snapshots):
         # Do not skip an intervening value-only, empty, revised or changed-
         # quantity source in order to find an older, convenient baseline.
         if datetime.fromisoformat(candidate['as_of'])==datetime.fromisoformat(current['as_of']):return None
-        if not same_identity(vault,current,candidate):return None
+        if not same_identity(current,candidate):return None
         return candidate
     return None
 
@@ -53,9 +53,9 @@ class CarryBody(BaseModel):
     confirmed_no_activity: Literal[True]
 
 
-def carry_candidates(vault, current_rows):
+def carry_candidates(vault, current_rows, *, snapshots=None):
     candidates = []
-    snapshots = sorted(vault.all('snapshot'), key=lambda s: (datetime.fromisoformat(s['as_of']), datetime.fromisoformat(s['fetched_at'])), reverse=True)
+    snapshots = sorted(vault.all('snapshot') if snapshots is None else snapshots, key=lambda s: (datetime.fromisoformat(s['as_of']), datetime.fromisoformat(s['fetched_at'])), reverse=True)
     by_id={s['id']:s for s in snapshots}
     overrides = {}
     for entry in sorted(vault.all('override_history'), key=lambda e: e.get('at', '')):
@@ -106,7 +106,11 @@ def status(vault):
                 continue
             if manifest['name'] not in providers[feature]:
                 providers[feature].append(manifest['name'])
-    return {'carry': carry_candidates(vault, rows), 'providers': providers,
+    snapshots = vault.all('snapshot')
+    evidence = [s.get('summary', {}) for s in snapshots if (s.get('adapter') or {}).get('protocol') == 3]
+    history = {'statement': any(s.get('statement_activity') is not None for s in evidence),
+               'carry': any(s.get('cost_carry') for s in evidence)}
+    return {'carry': carry_candidates(vault, rows, snapshots=snapshots), 'providers': providers, 'history': history,
         'statement_known': sum(h['cost_source'] == 'statement_trades' for h in rows)}
 
 

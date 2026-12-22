@@ -18,8 +18,7 @@ class Member:
     partition_id: str
     allocation_key: str
     symbol: str
-    # A missing namespace is allowed only for an unqualified legacy absence.
-    market: str | None
+    market: str
     # None denotes known absence, never a holding with an unknown quantity.
     quantity: Decimal | None
 
@@ -65,13 +64,15 @@ def allocation(pool, snapshots):
                 (snapshot.get('platform_id'), snapshot.get('account_id'), snapshot.get('partition_id', 'holdings')) != location or
                 heads.get(location) != {member.snapshot_id}):
             return {}
+        if not member.market:
+            return {}
         rows = [holding for holding in snapshot['holdings'] if holding['symbol'] == member.symbol
-            and (member.market is None or holding.get('market', '') == member.market)]
+            and holding.get('market') == member.market]
         if member.quantity is None:
             if rows:
                 return {}
             continue
-        if member.market is None or len(rows) != 1 or rows[0].get('quantity') is None:
+        if len(rows) != 1 or rows[0].get('quantity') is None:
             return {}
         try:
             actual = Decimal(rows[0]['quantity'])

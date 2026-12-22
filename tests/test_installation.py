@@ -84,3 +84,19 @@ def test_installer_script_enables_custom_install_directory():
         'procedure CurUninstallStepChanged(',
     ):
         assert marker in script
+
+
+def test_installer_cleanup_is_confined_to_retired_content_hashes(tmp_path):
+    import runpy
+    root = Path(__file__).resolve().parents[1] / 'packaging'
+    generate = runpy.run_path(str(root / 'prepare.py'))['retired_assets']
+    names = (root / 'retired-assets.txt').read_text(encoding='ascii').splitlines()
+    assert names and len(names) == len(set(names))
+    (tmp_path / names[0]).touch()
+    directives = generate(names, tmp_path).splitlines()
+    assert len(directives) == len(names) - 1
+    assert all(line.startswith(r'Type: files; Name: "{app}\_internal\frontend\dist\assets' + chr(92))
+               and names[0] not in line for line in directives)
+    for bad in ('*', '../main-12345678.js', 'main.js', 'other-12345678.exe'):
+        with pytest.raises(ValueError):
+            generate([bad], tmp_path)

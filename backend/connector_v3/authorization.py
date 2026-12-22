@@ -9,6 +9,19 @@ DESKTOP_ACTIONS = frozenset({'desktop.invoke', 'desktop.scroll', 'desktop.naviga
 BROWSER_ACTIONS = frozenset({'browser.invoke', 'browser.scroll'})
 
 
+def task_available(manifest, connection):
+    """A connection survives package replacement, but cannot select a different task."""
+    task = manifest.methods.get(connection['method'])
+    return bool(task and task.kind == connection['kind'] and connection['scopes']
+                and set(connection['scopes']) <= set(task.scopes))
+
+
+def require_task(manifest, connection):
+    if not task_available(manifest, connection):
+        raise ConnectorError('AUTHORIZATION')
+    return manifest.methods[connection['method']]
+
+
 def method_operations(manifest,method,scopes):
     selected=manifest.methods[method]
     proof=selected.proof or {}

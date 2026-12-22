@@ -39,6 +39,19 @@ def select(value,path):
     return current
 
 
+def statement_proof(manifest, proof):
+    if proof.get('kind') != 'text_portfolio' or proof.get('adjustment_symbol'):
+        return proof
+    # A single signed coverage selector may name the standalone difference.
+    scope = manifest.scopes[proof['scope']]
+    prefixes = {rule.symbol_prefix for unit in scope.covers for rule in manifest.coverage[unit].holdings
+                if rule.symbol_prefix and rule.category in (None, 'other') and not rule.market
+                and rule.currency in (None, proof['currency'])}
+    if len(prefixes) == 1:
+        return {**proof, 'adjustment_symbol': prefixes.pop() + proof['currency']}
+    return proof
+
+
 def statement(proof,observation,receipt,*,deadline=None,cancel=None):
     try:
         if proof.get('kind') in ('text_portfolio','paged_portfolio'):
@@ -167,7 +180,7 @@ def verify(manifest,output,*,cancel=None):
         operation=manifest.operations[receipt['operation']]
         if operation.capability!='file.read_text' or not operation.spec.get('proof'):
             raise ConnectorError('EVIDENCE')
-        identity,expected=statement(operation.spec['proof'],receipt['data'],ref,deadline=deadline,cancel=cancel)
+        identity,expected=statement(statement_proof(manifest,operation.spec['proof']),receipt['data'],ref,deadline=deadline,cancel=cancel)
         if not same_batch(batch,expected) or result.identity.value!=identity.value or result.identity.kind!=identity.kind or ref not in result.identity.evidence:
             raise ConnectorError('EVIDENCE')
         # The host text verifier builds exactly one optional non-security,

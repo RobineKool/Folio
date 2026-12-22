@@ -27,8 +27,18 @@
 若服务返回 `{"data":{"symbol":"DEMO","unit":"USD","last":"123.45"}}`，该定义能为 DEMO 提供 123.45 USD 的报价。可选的 `timestamp` 字段路径应指向 Unix 秒。缺少它时会将时间标为获取时间。价格和币种须通过校验，标的代码必须与请求完全相同。单价源不会生成虚构的收益序列。
 
 1. 在仓库根目录执行 `(Get-FileHash -Algorithm SHA256 -LiteralPath market_extensions/providers/demo-prices.json).Hash.ToLowerInvariant()`。
-2. 在 `catalog.json` 的 `providers` 中添加键 `demo-prices`，值为上述 64 位小写摘要。目录格式为 1。保留 `defaults` 可让现有用户自行选择。按原始字节计算摘要，避免换行转换。
+2. 在 `catalog.json` 的 `providers` 中添加键 `demo-prices`，值为上述 64 位小写摘要。目录格式为 1。`defaults` 只为新账本提供初始选择。按原始字节计算摘要，避免换行转换。
 3. 重启后查看 `GET /api/market` 返回的来源列表。通过界面切换来源，使用模拟响应验证报价，检查请求只带获准的标的和公开参数。更新来源定义后重新校验摘要。无须重新编译程序或安装证券账户包。
+
+## 实际来源与变更确认
+
+首次读取行情设置时，宿主将每个市场当前选择的来源 ID 和定义摘要写入本地账本。其后修改目录默认值不会替换已有选择。显式关闭的市场保持关闭。定时估值和独立的参考汇率计划都遵守这份设置。
+
+定义缺失、内容改变或缺少已确认的摘要时，只暂停受影响市场。两套界面在行情设置中提示重新选择。用户重新保存前，保留旧观测并停止相应的公开查询。备份恢复也会核对当前目录，恢复后计划默认关闭。
+
+交叉报价通过 `conversion` 提供 `base`、`quote`、`rate`。宿主优先用账本汇率换算成本。若需交叉换算，报价须与估值时间一致、币对匹配且不早于持仓快照。也可使用满足时间要求的独立结算资产报价。缺少依据时保留成本原币，换算结果为未知。读取持仓不会发起网络请求。
+
+[公共标的目录](../../market_extensions/reference/instruments.json)独立保存基金资料、参考标的、稳定币列表和股票名称。目录只提供通用分类参考，手动指定的分类优先。损坏或缺失时使用原记录。平台私有代码映射与凭证关系属于签名适配包。
 
 ## 接口与约束
 
@@ -47,4 +57,4 @@ SHA-256 摘要用于校对部署内容。目录与解码器本身依赖受信任
 
 ## 离线验收
 
-在根目录执行 `python -m pytest -q tests/test_protocol3_only.py tests/test_public_market_isolation.py tests/test_microkernel.py`。检查零平台包下的自定义行情源、代码不匹配、关停与切换、定义损坏、独立授权和无历史价格。构建自检还会核对所有目录条目及默认来源。
+在根目录执行 `python -m pytest -q tests/test_extension_isolation.py tests/test_protocol3_only.py tests/test_public_market_isolation.py tests/test_microkernel.py`。检查零平台包下的自定义行情源、代码不匹配、关停与切换、定义损坏、独立授权和无历史价格。构建自检还会核对所有目录条目及默认来源。

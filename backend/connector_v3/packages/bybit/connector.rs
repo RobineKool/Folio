@@ -87,22 +87,27 @@ fn result(input:&Value,rules:&Value,state:&Value)->R<Value>{
     for (scope,rule) in rules["scopes"].as_object().ok_or("INCOMPLETE")? {
         if !array(&input["context"]["scopes"])?.contains(&json!(scope)){continue}
         let mut seen=BTreeSet::new();let mut quantities:BTreeMap<String,D>=BTreeMap::new();
-        let source=&runs[1][text(&rule["operation"])?];
+        let definition=&rule["sources"][0];
+        let operation=text(&definition["operation"])?;
+        let source=&runs[1][operation];
         for row in array(&source["rows"])? {
-            let key=array(&rule["unique"])?.iter().map(|k|Ok(row[text(k)?].clone())).collect::<R<Vec<_>>>()?;
+            let key=array(&rules["operations"][operation]["unique"])?.iter().map(|k|Ok(row[text(k)?].clone())).collect::<R<Vec<_>>>()?;
             if !seen.insert(json!(key).to_string()){return Err("INCOMPLETE")}
-            let symbol=text(&row[text(&rule["symbol"])?])?.to_string();
-            let quantity=number(&row[text(&rule["quantity"])?])?;
+            let symbol=text(&row[text(&definition["symbol"])?])?.to_string();
+            let quantity=number(&row[text(&definition["quantities"][0])?])?;
             if quantities.contains_key(&symbol) && rule["aggregate"]!=true {return Err("INCOMPLETE")}
             *quantities.entry(symbol).or_insert_with(D::zero)+=quantity;
         }
         let mut holdings=vec![];
         for (symbol,quantity) in quantities {
             if quantity.is_zero(){continue}
-            let mapped=rule["assets"][&symbol].as_str();
-            holdings.push(json!({"market":if mapped.is_some(){&rule["market"]}else{&rule["unknown_market"]},
-                "symbol":mapped.unwrap_or(&symbol),"name":symbol,"category":rule["category"],
-                "currency":"USD","quantity":quantity.to_plain_string()}));
+            let mapped=&rule["instruments"][&symbol];
+            let known=mapped.is_object();
+            let code=mapped["symbol"].as_str().unwrap_or(&symbol);
+            holdings.push(json!({"market":if known{&mapped["market"]}else{&rule["unknown_market"]},
+                "symbol":code,"name":code,"category":if known{&mapped["category"]}else{&rule["category"]},
+                "currency":if known{&mapped["currency"]}else{&rule["unknown_currency"]},
+                "quantity":quantity.normalized().to_plain_string()}));
         }
         let mut refs=vec![];
         for name in array(&rule["evidence"])?{refs.extend(array(&runs[1][text(name)?]["refs"])?.clone());}

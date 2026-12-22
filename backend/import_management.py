@@ -33,6 +33,7 @@ class RemovalBody(RemovalTarget):
 
 def describe(vault, snap):
     return {**{k: snap.get(k) for k in ('id', 'source', 'method', 'as_of', 'fetched_at', 'account_id', 'partition_id')},
+        'method_label': (snap.get('summary', {}).get('asset_table') or {}).get('method_label') if snap.get('method')=='connector' else None,
         'protocol': (snap.get('adapter') or {}).get('protocol'),
         'platform_id': snap.get('platform_id'),
         'partition_label': snap.get('summary', {}).get('connector_scope_label'),
@@ -68,15 +69,7 @@ def affected_observations(vault, selected):
     result = []
     for ident, payload in vault.db.execute("SELECT id,payload FROM records WHERE kind='observation'").fetchall():
         row = vault._decode('observation', ident, payload)
-        if 'snapshot_ids' in row:
-            affected = bool(ids.intersection(row['snapshot_ids']))
-        else:
-            # Older versions did not retain snapshot provenance. Only invalidate
-            # records that could contain this import; never invent historical FX.
-            affected = any(any([s['source'], name] in row.get('accounts', []) for name in (s['account'], account_name(vault, s)))
-                and datetime.fromisoformat(row['at']) >= datetime.fromisoformat(s['fetched_at'])
-                for s in selected) if row.get('at') else False
-        if affected:
+        if ids.intersection(row['snapshot_ids']):
             result.append(ident)
     return result
 
@@ -87,7 +80,7 @@ def related_jobs(vault, selected):
     for snap in selected:
         partition = snap.get('partition_id', 'holdings')
         for connection in connections:
-            partitions = set(connection.get('partition_map', {}).values()) or set(connection.get('scopes',[])) or {connection.get('partition_id', 'holdings')}
+            partitions = connection['partition_map'].values()
             if connection.get('account_id') == snap.get('account_id') and partition in partitions:
                 jobs.add(connection['id'])
         jobs.update(overlapping_connections(vault,snap))

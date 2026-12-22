@@ -1,6 +1,6 @@
 type Choice = {id: string, name: string};
 type Settings = {sources?: Record<string, string>, include_source_quotes?: boolean};
-type Catalog = {sources?: Record<string, Choice[]>, selected?: Record<string, string>};
+type Catalog = {paused_sources?: string[], sources?: Record<string, Choice[]>, selected?: Record<string, string>};
 
 const labels: Record<string, string> = {us_stock:'美股行情', cn_fund:'基金净值', crypto:'加密资产行情', fx:'参考汇率'};
 
@@ -12,6 +12,9 @@ export function QuoteSources<T extends Settings>({status, config, onChange, clas
     onChange({...config, sources});
   }
   return <>
+    {!!status.paused_sources?.length && <p role="status" className={classic ? 'help' : 'am-sub quote-source-note'}>
+      {status.paused_sources.map(m => labels[m] || m).join('、')}的来源已变更或不可用，公开查询已暂停。请重新选择来源并保存。
+    </p>}
     <div className={classic ? 'form-grid' : 'am-grid2'}>
       {Object.entries(status.sources ?? {}).map(([market, choices]) => {
         const label = labels[market] || market;

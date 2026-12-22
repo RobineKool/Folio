@@ -20,6 +20,9 @@ def build(ident='dev.harbor.reserve'):
     manifest = read_json(files['manifest.json'])
     manifest.update(id=ident, name='海港模拟账户', author='Folio SDK 示例',
                     description='仅用于离线验证，合成地址不连接任何实际交易平台。')
+    # Never relabel unknown source codes as tradeable instruments.
+    inventory = manifest['methods']['api']['proof']['scopes']['holdings']
+    inventory['unknown_currency'] = 'USD'
     manifest['scopes']['holdings']['label'] = '储备账户（美元）'
     manifest['methods']['api']['label'] = '核对储备余额'
     files['manifest.json'] = canonical(manifest)

@@ -29,8 +29,8 @@ def test_no_platform_dispatch_or_branded_ui_in_shared_code():
         code = path.read_text('utf8')
         for obsolete in ('/connections/adapters', '/adapters/policies', '/imports/preview', '.folio-policy'):
             assert obsolete not in code, path
-    assert not [p.name for p in paths if 'ROUNDING' in p.read_text('utf8')
-                and p.name not in {'text_evidence.py', 'models.py', 'row_kinds.py'}]
+        for obsolete in ('ROUNDING.', 'usdt_usd', 'earn_receipt', 'flexible_quantity'):
+            assert obsolete not in code, path
 
 
 @pytest.mark.parametrize('record', RELEASES, ids=[r['id'] for r in RELEASES])
@@ -152,11 +152,10 @@ def test_cost_conversion_uses_selected_quote_or_an_eligible_cached_rate():
     row={'cost':'13','cost_currency':'USDT','price_as_of':'2026-04-09'}
     snap={'as_of':'2026-04-01'}
     def as_usd(amount,currency):
-        assert currency=='USD'
-        return Decimal(amount)
+        return Decimal(amount) if currency=='USD' else None
     def rate(when):
         return lambda _: {'price':'1.01','currency':'USD','as_of':when}
     assert convert_cost(row,snap,None,as_usd,rate('2026-03-30')) is None
     assert convert_cost(row,snap,None,as_usd,rate('2026-04-01'))==Decimal('13.13')
-    selected={'usdt_usd':'0.98','as_of':row['price_as_of']}
+    selected={'conversion':{'base':row['cost_currency'],'quote':'USD','rate':'0.98'},'currency':'USD','as_of':row['price_as_of']}
     assert convert_cost(row,snap,selected,as_usd,rate('2026-04-03'))==Decimal('12.74')

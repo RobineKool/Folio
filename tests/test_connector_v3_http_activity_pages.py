@@ -19,7 +19,8 @@ def sample(count=3,*,kind='id',derived=True,windowed=False,catalog=None,empty=Fa
     raw.update(id='dev.independent.activity_scan',name='合成完整流水扫描')
     raw['required_host_capabilities'] += [CAPABILITY,'http.structure.v1']
     method=raw['methods']['api'];proof=method['proof'];scope=proof['scopes']['fund']
-    scope['assets']={'T00':'TEST'}
+    raw['required_host_capabilities'].append('http.instruments.v1')
+    scope['instruments']={'T00':dict(market='crypto',category='crypto',symbol='TEST')}
     rule=proof['operations']['ledger'];rule.pop('numbered_pages')
     rule['scan_pages']={'argument':'cursor','size_parameter':'limit','kind':kind,**({'id_field':'id'} if kind=='id' else {})}
     operation=raw['operations']['ledger'];operation['parameters'].pop('page')
@@ -69,7 +70,7 @@ def sample(count=3,*,kind='id',derived=True,windowed=False,catalog=None,empty=Fa
     receipts.append(copy.deepcopy(original[-1]));result=copy.deepcopy(value.result)
     result['identity']['evidence']=['r1','r'+str(len(receipts))]
     batch=result['batches'][0];batch['evidence']=final_refs
-    batch['holdings']=[{**holding,'symbol':'TEST','market':'crypto'} for holding in batch['holdings']] if not empty else []
+    batch['holdings']=[{**holding,'symbol':'TEST','name':'TEST','market':'crypto'} for holding in batch['holdings']] if not empty else []
     batch['empty_evidence']=final_refs[-1] if empty else None
     return manifest,replace(value,result=result,receipts={'r'+str(i+1):r for i,r in enumerate(receipts)})
 

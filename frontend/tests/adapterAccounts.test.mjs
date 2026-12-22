@@ -20,6 +20,9 @@ test('only current protocol connections of active packages become tasks; legacy 
  const current={...adapter,manifest:{...adapter.manifest,protocol_version:3,methods:{read:{label:'API'}},scopes:{fund:{label:'资金账户'}}}};
  const link={...c,protocol_version:3,method:'read',scopes:['fund']};
  const catalog={installed:[current,{id:'org.folio.usmart',enabled:true,manifest:{name:'盈立 SG'}}]};
+ const retired={...link,task_removed:true};
+ assert.deepEqual(adapterTasks([retired],catalog,[account]),[]);
+ assert.match(connectionDisplayName(retired,current.manifest,account),/请重新配置/);
  const tasks=adapterTasks([link,{...link,id:'pending',verified:false,state:{}},c,{...c,id:'other',adapter_id:'org.folio.usmart'}],catalog,[account],[]);
  assert.deepEqual(tasks.map(j=>j.platformId),['org.folio.bybit.accounts']);
  assert.equal(tasks[0].platformName,'Bybit');

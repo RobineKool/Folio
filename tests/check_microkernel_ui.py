@@ -52,9 +52,24 @@ def export(page):
 
 
 def check_settings(page, vault):
+    page.locator('.menu .mi').filter(has_text='ANALYSIS').click()
+    costs = page.locator('#analysis-costs')
+    expect(costs).to_contain_text('手动填写成本')
+    expect(costs.locator('.cost-card')).to_have_count(0)
+    costs.scroll_into_view_if_needed()
+    page.screenshot(path=OUT/'manual-costs.png')
+    # Simulate a changed extension on disk. Opening either UI cannot accept it.
+    from backend.market import SOURCES
+    settings = vault.get('settings','market')
+    settings['source_revisions']['crypto'] = '0'*64
+    vault.put('settings','market',settings)
+    page.reload()
     page.locator('.menu .mi').filter(has_text='SETTINGS').click()
     page.get_by_role('button',name='管理设置 ›',exact=True).click()
     dialog=page.get_by_role('dialog')
+    expect(dialog).to_contain_text('公开查询已暂停')
+    expect(dialog.get_by_label('加密资产行情',exact=True)).to_have_value('off')
+    page.screenshot(path=OUT/'market-paused.png')
     dialog.get_by_label('加密资产行情',exact=True).select_option('coinbase')
     source=dialog.get_by_label('同步时获取来源报价',exact=True)
     expect(source).to_have_value('on')
@@ -63,6 +78,7 @@ def check_settings(page, vault):
     dialog.get_by_role('button',name='保存设置',exact=True).click()
     expect(dialog).to_have_count(0)
     assert vault.get('settings','market')['sources']['crypto']=='coinbase'
+    assert vault.get('settings','market')['source_revisions']['crypto']==SOURCES['coinbase'].revision
     page.goto(URL+'/?ui=classic#overview')
     page.reload()
     expect(page.locator('#holdings-detail')).to_contain_text('模拟持仓')

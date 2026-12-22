@@ -45,7 +45,7 @@ $bundle = Join-Path $WorkDir 'dist\Folio'
 if ($LASTEXITCODE -ne 0) { throw 'The bundled application failed its offline self-test.' }
 $version = (Get-Content -Raw -LiteralPath (Join-Path $repository 'frontend\package.json') | ConvertFrom-Json).version
 $fileVersion = (Get-Item -LiteralPath (Join-Path $bundle 'Folio.exe')).VersionInfo.FileVersion
-& $Iscc "/DAppVersion=$version" "/DFileVersion=$fileVersion" "/DBundleDir=$bundle" "/DReleaseDir=$OutputDir" (Join-Path $PSScriptRoot 'installer.iss')
+& $Iscc "/DAppVersion=$version" "/DFileVersion=$fileVersion" "/DBundleDir=$bundle" "/DRetiredAssets=$stage\retired-assets.iss" "/DReleaseDir=$OutputDir" (Join-Path $PSScriptRoot 'installer.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $installer = Join-Path $OutputDir "Folio-$version-windows-x64-setup.exe"
 $digest = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()

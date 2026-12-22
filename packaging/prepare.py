@@ -3,10 +3,22 @@ import argparse
 import hashlib
 import importlib.metadata as metadata
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+
+
+def retired_assets(names, current):
+    """Constrain the installer cleanup list to exact, previously shipped asset names."""
+    lines = []
+    for name in names:
+        if not re.fullmatch(r'[A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.(js|css|webp|svg)', name):
+            raise ValueError('Invalid retired asset filename')
+        if not (current / name).exists():
+            lines.append(r'Type: files; Name: "{app}\_internal\frontend\dist\assets\%s"' % name)
+    return '\n'.join(lines) + '\n'
 
 
 def prepare(stage):
@@ -22,7 +34,7 @@ def prepare(stage):
     names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
     # The Microsoft setup screen serves this guide through the local API.
     sources = ['run.py', 'LICENSE', 'docs/outlook-setup.md', 'packaging/connector-release.json'] + [p for p in names if p.startswith(('backend/', 'market_extensions/')) and p.endswith('.py')]
-    sources += [p for p in names if p.startswith(('backend/adapters/bundled/', 'market_extensions/providers/'))]
+    sources += [p for p in names if p.startswith(('backend/adapters/bundled/', 'market_extensions/providers/', 'market_extensions/reference/'))]
     def copy(source, relative):
         target = stage / relative
         assert target.resolve().is_relative_to(stage.resolve())
@@ -37,6 +49,8 @@ def prepare(stage):
         target.write_bytes(content)
     assets = root / 'frontend/dist'
     assert (assets / 'index.html').is_file(), 'Build the frontend first.'
+    retired = (root / 'packaging/retired-assets.txt').read_text(encoding='ascii').splitlines()
+    (stage / 'retired-assets.iss').write_text(retired_assets(retired, assets / 'assets'), encoding='ascii')
     for file in assets.rglob('*'):
         if file.is_file():
             assert file.suffix in {'.html', '.js', '.css', '.svg', '.webp', '.ttf', '.woff', '.woff2', '.ico'}

@@ -41,13 +41,13 @@
     },
     {
       "id": "org.folio.bybit.accounts",
-      "version": "2.0.4",
+      "version": "2.1.0",
       "publisher": "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43",
-      "sha256": "c310cd816818b7e951d63d7943004faf349aa78adcfb9a663ea7514d37b348c4",
-      "permission_hash": "0a1c6a9745f1aea271672c0902f73acd8925d46e62ecfd2c9e62fd3a2734e575",
-      "min_app": "0.5.2",
+      "sha256": "b6105054c6f42e722736a26d15aff44686c050fb1df50da6ae541673478eace1",
+      "permission_hash": "be0854a9226447b7fe0f6da062d3dd60913b60afbffe462450b5437ab4ea395f",
+      "min_app": "0.6.0",
       "channel": "optional",
-      "path": "packaging/optional/bybit-accounts-2.0.4.folio-adapter",
+      "path": "packaging/optional/bybit-accounts-2.1.0.folio-adapter",
       "source": "backend/connector_v3/packages/bybit",
       "samples": 5
     }

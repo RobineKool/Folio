@@ -35,7 +35,7 @@ class Holding(BaseModel):
         if self.value is None and self.price is not None:
             self.value = self.quantity * self.price
         if self.value is not None and self.value < 0:
-            if not (self.symbol == 'ROUNDING.' + self.currency and self.category == 'other'
+            if not (not self.market and self.category == 'other' and self.settled is None
                     and self.quantity == 1 and self.price is None and self.cost is None
                     and self.value >= Decimal('-.01')):
                 raise ValueError('持仓市值不能为负；仅允许单列不超过 0.01 的结单舍入差额。')

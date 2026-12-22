@@ -136,7 +136,7 @@ def match(snap,holding,snapshots):
         if not total.is_finite() or not component.is_finite() or not 0<component<=total:return None
         from ..portfolio import holding_id
         return {'symbol':row['symbol'],'holding_id':holding_id(target,row),'snapshot_id':target['id'],
-            'account':target['account'],'as_of':target['as_of'],'flexible_quantity':str(component),
+            'account':target['account'],'as_of':target['as_of'],'matched_quantity':str(component),
             'total_quantity':str(total),'provider':summary['provider'],'label':rule['label'],
             'source_label':source['representations']['source_label'],'max_age_seconds':rule['max_age_seconds']}
     except (KeyError,TypeError,ValueError,ArithmeticError,AttributeError):return None

@@ -123,7 +123,8 @@ def cross_price(io, symbol, spec):
             raise MarketError('交易对不匹配。')
         price = positive(data['price']) * rate
     return {'quote': quote(price, 'USD', now(), spec['name'], 'quote', timestamp_kind='retrieved',
-                 usdt_usd=str(rate), note='时间为抓取时间，稳定币按查询汇率换算。')}
+                 conversion={'base': spec['settlement'], 'quote': 'USD', 'rate': str(rate)},
+                 note='时间为抓取时间，按同期交叉汇率换算。')}
 
 
 def candles(io, symbol, spec):
@@ -190,7 +191,7 @@ def resolve(spec):
         if market != 'cn_fund':
             raise MarketError('净值行情类型无效。')
     elif key == 'cross-candles.v1':
-        if market != 'crypto' or not {'history', 'exchange'} <= spec.keys() or spec['settlement'] != 'USDT':
+        if market != 'crypto' or not {'history', 'exchange'} <= spec.keys() or not re.fullmatch('[A-Z]{3,8}', spec['settlement']) or spec['settlement']=='USD':
             raise MarketError('交叉报价配置无效。')
     elif key == 'fx-table.v1':
         if market != 'fx' or 'history' not in spec:

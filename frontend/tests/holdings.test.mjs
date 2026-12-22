@@ -20,17 +20,17 @@ const row={id:'test',symbol:'BTC',name:'Bitcoin',icon:'btc',source:'manual',cate
 const render=(changes={})=>renderToStaticMarkup(createElement(HoldingsSection,{rows:[{...row,...changes}],base:'USD',caption:'Test',names:{manual:'测试账户'},categories:{crypto:'加密资产',cash:'现金'},risks:{high:'高风险'},onProfit:()=>{},onEdit:()=>{},onValue:()=>{},onExport:()=>{}}));
 
 test('web values preserve unknown quantity and identify the date as retrieval time',()=>{
- const html=render({method:'web',valuation_kind:'web',quantity:null,cost:null,unrealized:null,unrealized_percent:null});
+ const html=render({method:'connector',timestamp_kind:'retrieved',valuation_kind:'source',quantity:null,cost:null,unrealized:null,unrealized_percent:null});
  assert.match(html,/持有数量<\/span><strong>未知/);
- assert.match(html,/网页读取于/);
- assert.match(html,/网页市值/);
+ assert.match(html,/读取于/);
+ assert.match(html,/已核对来源金额/);
  assert.doesNotMatch(html,/NaN|持仓截至/);
 });
 
 test('receipt audit starts collapsed, preserves both units, and has no cost editor',()=>{
  const receipt={...row,symbol:'LDBTC',account:'Test account',quantity:'0.00321098',excluded:true,
-  exclusion_reason:'earn_receipt',hidden_by_default:true,
-  receipt_match:{symbol:'BTC',flexible_quantity:'0.00325678',as_of:row.as_of}};
+  exclusion_reason:'representation_receipt',hidden_by_default:true,
+  receipt_match:{symbol:'BTC',matched_quantity:'0.00325678',as_of:row.as_of}};
  const html=renderToStaticMarkup(createElement(ReceiptReconciliation,{rows:[receipt,{...row,symbol:'LDUNKNOWN'}]}));
  assert.match(html,/<details class="panel receipt-ledger">/);
  assert.doesNotMatch(html,/<details[^>]+open|LDUNKNOWN|补充成本|<button|<input/);
@@ -42,7 +42,7 @@ test('receipt audit starts collapsed, preserves both units, and has no cost edit
 
 test('third party receipt labels and source-specific time rules have no fixed platform wording',()=>{
  const receipt={...row,symbol:'R-BTC',account:'Synthetic',quantity:'2',excluded:true,exclusion_reason:'representation_receipt',
-  receipt_match:{symbol:'BTC',flexible_quantity:'0.3',total_quantity:'1',provider:'Independent custodian',label:'Flexible pool',source_label:'Receipt ledger',max_age_seconds:3600,as_of:row.as_of}};
+  receipt_match:{symbol:'BTC',matched_quantity:'0.3',total_quantity:'1',provider:'Independent custodian',label:'Flexible pool',source_label:'Receipt ledger',max_age_seconds:3600,as_of:row.as_of}};
  const html=renderToStaticMarkup(createElement(ReceiptReconciliation,{rows:[receipt]}));
  assert.match(html,/Independent custodian · Flexible pool/);assert.match(html,/Receipt ledger：/);
  assert.match(html,/允许相差 1 小时/);assert.match(html,/0\.3 BTC/);assert.match(html,/不能直接相加/);

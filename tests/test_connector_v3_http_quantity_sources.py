@@ -31,10 +31,10 @@ COMBINED={'BTC':'1','ETH':'2','USDT':'2'}
 def composed(*,sources=2,root=False,catalog=False,empty=False,zero=False):
     original,value=sample(total=1);template=copy.deepcopy(value.result['batches'][0]['holdings'][0])
     raw=original.model_dump(mode='json');raw['id']='dev.independent.composed';raw['name']='合成多来源账户'
-    raw['tests']=['tests/sources.json'];raw['required_host_capabilities'].append(CAPABILITY)
+    raw['tests']=['tests/sources.json']
     proof=raw['methods']['api']['proof'];scope=proof['scopes']['fund']
     for key in ('operation','symbol','quantity','unique','catalog'):scope.pop(key,None)
-    scope.update(aggregate=sources==2,sources=[{'operation':'fund','symbol':'coin','quantities':['available','locked']}])
+    scope.update(unknown_market='crypto',aggregate=sources==2,sources=[{'operation':'fund','symbol':'coin','quantities':['available','locked']}])
     scope['evidence']=['fund']
     fund_spec=raw['operations']['fund']['spec']
     fund_spec['rows']['items']['fields']={n:{'path':n} for n in ('coin','available','locked')}

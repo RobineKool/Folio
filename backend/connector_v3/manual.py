@@ -20,7 +20,7 @@ def bind(service, snapshot):
     for connection in service.vault.all('connector_connection'):
         if connection['account_id'] != snapshot.account_id or connection['adapter_id'] != manifest.id:
             continue
-        mapping = connection.get('partition_map') or {scope: scope for scope in connection['scopes']}
+        mapping = connection['partition_map']
         candidates.extend(scope for scope, partition in mapping.items() if partition == snapshot.partition_id)
     if not candidates and snapshot.partition_id in manifest.scopes:
         candidates = [snapshot.partition_id]

@@ -15,14 +15,14 @@ from ..identities import current_key
 from ..models import Schedule,now
 from ..portfolio import latest_snapshots,save_snapshot
 from ..scheduler import next_run
-from .authorization import Authorization
+from .authorization import Authorization, require_task, task_available
 from .errors import ConnectorError
 from .evidence import verify,validate_method_proofs
 from .host import HostBroker
 from .mailbox import mailbox_binding,resolved_spec
 from .package import inspect_package,permission_digest
 from .runtime import RunContext,run
-from .schema import Strict,Name,PackageId,configured
+from .schema import Strict,Name,PackageId,WireManifest,configured
 from .coverage import slots
 from .partitions import validate as validate_partitions
 
@@ -97,6 +97,18 @@ class ConnectorService:
             raise ConnectorError('EXPIRED')
         return item['value']
 
+    @staticmethod
+    def _stored_manifest(record):
+        """Read metadata for display without executing, decoding a blob or trusting an obsolete proof."""
+        try:
+            manifest = WireManifest.model_validate(record['manifest'])
+            if manifest.id != record['id']:
+                return None
+            validate_method_proofs(manifest)
+            return manifest
+        except ValueError:
+            return None
+
     def load(self,ident,*,inactive=False):
         self.available()
         record=self.vault.get('connector_package',ident)
@@ -104,9 +116,15 @@ class ConnectorService:
             raise ConnectorError('NOT_FOUND')
         blob=self.vault.get('connector_blob',record['active'])
         if not blob:raise ConnectorError('PACKAGE')
-        package=inspect_package(base64.b64decode(blob['data']))
-        if package.digest!=record['active'] or package.publisher!=record['publisher'] or package.contents()[0].id!=ident:
+        try:
+            raw = base64.b64decode(blob['data'], validate=True)
+        except (KeyError, TypeError, ValueError):
+            raise ConnectorError('PACKAGE') from None
+        package=inspect_package(raw,host_version=APP_VERSION)
+        manifest,_=package.contents()
+        if package.digest!=record['active'] or package.publisher!=record['publisher'] or manifest.id!=ident:
             raise ConnectorError('PACKAGE')
+        validate_method_proofs(manifest)
         return package
 
     def inspect(self,data,*,action='install',expected=None):
@@ -224,16 +242,25 @@ class ConnectorService:
     def catalog(self):
         if not self.enabled:return {'bundled':[],'installed':[],'retained':[]}
         from . import bundled
+        from ..adapter_cleanup import catalog_inventory
         releases=bundled.packages()
-        result={'bundled':bundled.catalog(self,releases),'installed':[],'retained':[]}
-        for record in self.vault.all('connector_package'):
-            from .schema import Manifest
-            manifest=Manifest.model_validate(record['manifest'])
+        records=self.vault.all('connector_package')
+        counts=catalog_inventory(self.vault, set(releases) | {r['id'] for r in records})
+        with self.vault.transaction():
+            blobs={key for key, in self.vault.db.execute("SELECT id FROM records WHERE kind='connector_blob'")}
+        result={'bundled':bundled.catalog(self,releases,counts),'installed':[],'retained':[]}
+        for record in records:
+            manifest=self._stored_manifest(record)
+            display = self._ui_manifest(manifest) if manifest else {
+                'id':record['id'], 'name':record['manifest'].get('name') or record['id'],
+                'version':record['manifest'].get('version'), 'methods':{}, 'scopes':{}, 'capabilities':[],
+                'description':'当前声明无法通过核验，请导入受支持的版本。'}
             # Release history remains in the vault; rollback choices need their archive bytes.
-            item={**record,'versions':[v for v in record['versions'] if self.vault.get('connector_blob',v['digest'])],
-                'manifest':self._ui_manifest(manifest),'official':record['publisher']==official_key(),
-                'access':self._permissions(manifest),'update_channel':'bundled' if record['id'] in releases else 'manual','local_data':self.local_data(record['id']),
-                'missing':not bool(self.vault.get('connector_blob',record['active']))}
+            item={**record,'versions':[v for v in record['versions'] if v['digest'] in blobs],
+                'manifest':display,'official':record['publisher']==official_key(),
+                'incompatible':manifest is None, 'enabled':bool(manifest and record.get('enabled')),
+                'access':self._permissions(manifest) if manifest else [],'update_channel':'bundled' if record['id'] in releases else 'manual','local_data':counts[record['id']],
+                'missing':record['active'] not in blobs}
             result['installed' if record['installed'] else 'retained'].append(item)
         return result
 
@@ -262,12 +289,12 @@ class ConnectorService:
             for existing in self.vault.all('connector_connection'):
                 if ((not old or old['method']!=body.method or set(old['scopes'])!=set(body.scopes))
                         and existing['id']!=key and existing['adapter_id']==body.adapter_id and existing['account_id']==body.account_id
-                        and existing['method']==body.method and set(existing['scopes'])&set(body.scopes)):
+                        and task_available(manifest,existing) and existing['method']==body.method and set(existing['scopes'])&set(body.scopes)):
                     raise ConnectorError('DUPLICATE_CONNECTION')
             if body.partition_map is not None:
                 mapping=body.partition_map
             else:
-                previous=old.get('partition_map',{}) if old else {}
+                previous=old['partition_map'] if old else {}
                 mapping={s:manifest.scopes[s].storage_partition or previous.get(s,s) for s in body.scopes if s in manifest.scopes}
             allowed=set(account['partitions'])|{s.storage_partition for s in manifest.scopes.values() if s.storage_partition}
             if (set(mapping)!=set(body.scopes) or len(set(mapping.values()))!=len(mapping)
@@ -335,13 +362,28 @@ class ConnectorService:
 
     def connections(self):
         if not self.enabled:return []
-        return [{**{k:v for k,v in c.items() if k not in ('grant','mail_profile')},'protocol_version':3,
-            'authorized':bool(c.get('grant')),
-            'partition_id':c.get('partition_map',{}).get(c['scopes'][0],c['scopes'][0]),
-            'partition_map':c.get('partition_map') or {s:s for s in c['scopes']},'state':self.vault.get('connector_job',c['id'],{}),
-            'running':c['id'] in self.active,'baseline':self._baseline_status(c),'credentials':{
-                'pdf_password':bool(self.vault.get('secret','connector:'+c['id'],{}).get('pdf_password')),
-                'api':self._api_credentials_ready(c),'browser':self._browser_session_ready(c)}} for c in self.vault.all('connector_connection')]
+        packages = {p['id']: p for p in self.vault.all('connector_package')}
+        manifests = {k: self._stored_manifest(p) for k, p in packages.items()}
+        result = []
+        for c in self.vault.all('connector_connection'):
+            record = packages.get(c['adapter_id'])
+            manifest = manifests.get(c['adapter_id'])
+            obsolete = not manifest or not task_available(manifest, c)
+            ready = bool(record and record.get('installed') and record.get('enabled') and not obsolete)
+            key = c['id']
+            result.append({
+                **{k:v for k,v in c.items() if k not in ('grant','mail_profile')},
+                'protocol_version': 3, 'task_removed': obsolete,
+                'authorized': bool(c.get('grant')) and not obsolete,
+                'partition_id': c['partition_map'][c['scopes'][0]],
+                'state': self.vault.get('connector_job',key,{}),
+                'running': key in self.active, 'baseline': self._baseline_status(c) if ready else None,
+                'credentials': {
+                    'pdf_password': ready and c['kind'] in ('file','mail') and bool(
+                        self.vault.get('secret','connector:'+key,{}).get('pdf_password')),
+                    'api': ready and c['kind']=='api' and self._api_credentials_ready(c),
+                    'browser': ready and self._browser_session_ready(c)}})
+        return result
 
     def progress_status(self,key):
         """Polling must not recheck every package, credential or saved session."""
@@ -407,7 +449,7 @@ class ConnectorService:
         if connection['kind']!='api':return None
         package=package or self.load(connection['adapter_id'])
         manifest=manifest or package.contents()[0]
-        declaration=manifest.methods[connection['method']].baseline
+        declaration=require_task(manifest,connection).baseline
         if not declaration or declaration.scope not in connection['scopes']:return None
         account=account or self.vault.get('account',connection['account_id'])
         if not account:raise ConnectorError('NOT_FOUND')
@@ -486,6 +528,7 @@ class ConnectorService:
         with self.lock,self.vault.transaction():
             c=self.connection(key);package=self.load(c['adapter_id']);manifest,_=package.contents()
             if key in self.active:raise ConnectorError('BUSY')
+            require_task(manifest,c)
             stored=self.vault.get('secret','connector:'+key,{})
             if set(value)-{'pdf_password','api'}:raise ConnectorError('INPUT')
             if value.get('pdf_password') is not None:
@@ -513,6 +556,7 @@ class ConnectorService:
         self.available()
         with self.lock,self.vault.transaction():
             connection=self.connection(key);package=self.load(connection['adapter_id']);manifest,_=package.contents()
+            require_task(manifest,connection)
             if automatic and connection['kind']=='desktop':raise ConnectorError('MANUAL_ONLY')
             account=self.vault.get('account',connection['account_id'])
             if not account or not connection.get('grant'):raise ConnectorError('AUTHORIZATION')
@@ -781,7 +825,7 @@ class ConnectorService:
     def _record_run(self,connection,package,job):
         manifest,_=package.contents();ident=secrets.token_hex(16)
         account=self.vault.get('account',connection['account_id'],{})
-        name=' · '.join((manifest.name,account.get('name') or '账户',manifest.methods[connection['method']].label))
+        name=' · '.join((manifest.name,account.get('name') or '账户',require_task(manifest,connection).label))
         self.vault.put('import_run',ident,{'id':ident,'connection_id':connection['id'],'adapter':{
             'id':manifest.id,'version':manifest.version,'digest':package.digest,'protocol':3},'at':now(),
             'account_id':connection['account_id'],'method':connection['method'],'scopes':list(connection['scopes']),
@@ -804,6 +848,7 @@ class ConnectorService:
                 raise ConnectorError('AUTHORIZATION')
             if schedule.mode!='off':
                 manifest,_=package.contents()
+                require_task(manifest,connection)
                 validate_partitions(manifest,connection,self.vault.all('connector_connection'),self.vault.all('snapshot'))
                 baseline_context=self._baseline_context(connection)
                 if baseline_context:
@@ -862,6 +907,9 @@ class ConnectorService:
                 state=self.vault.get('connector_job',c['id'],{})
                 due=state.get('next_run')
                 if due and datetime.fromisoformat(due)<=datetime.now(timezone.utc):
+                    manifest = self._stored_manifest(package)
+                    if not manifest or not task_available(manifest,c):
+                        continue
                     # Move the deadline before dispatch so repeated ticks cannot
                     # enqueue the same connection before its worker acquires a lock.
                     state['next_run']=next_run(Schedule.model_validate(c['schedule']),datetime.now(timezone.utc)).isoformat()
@@ -874,9 +922,8 @@ class ConnectorService:
                     self.vault.put('connector_job',c['id'],state)
 
     def local_data(self,ident):
-        from ..adapter_cleanup import cleanup_scope
-        with self.vault.transaction():
-            return cleanup_scope(self.vault,ident,self.vault.all('snapshot'),inventory_only=True)['local_data']
+        from ..adapter_cleanup import catalog_inventory
+        return catalog_inventory(self.vault, {ident})[ident]
 
     def close(self):
         with self.lock:

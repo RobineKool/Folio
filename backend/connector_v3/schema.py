@@ -355,6 +355,12 @@ class Manifest(Strict):
         return self
 
 
+class WireManifest(Manifest):
+    """Templates may infer versions. Every document entering the host must name both."""
+    format_version: Literal[2]
+    protocol_version: Literal[3]
+
+
 def money_string(value):
     if value is None:
         return value

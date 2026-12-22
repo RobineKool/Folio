@@ -98,6 +98,9 @@ def _read_archive(data, password):
             if record['kind'].startswith('connector_'):
                 from .connector_v3.backup import portable_record
                 record['value']=portable_record(record['kind'],record['id'],record['value'])
+            if record['kind'] == 'observation':
+                from .ledger_format import check_observation
+                check_observation(record['value'])
             if record['kind'] == 'snapshot':
                 from .ledger_format import check_snapshot
                 Snapshot.model_validate(record['value'])
@@ -136,7 +139,7 @@ def _read_archive(data, password):
             if record['kind'] == 'settings' and record['id'] == API_NETWORK_KEY:
                 record['value'] = ApiNetwork.model_validate(record['value']).model_dump()
             if record['kind'] == 'settings' and record['id'] == 'market':
-                record['value'] = stored_settings(record['value']).model_dump(mode='json')
+                record['value'] = stored_settings(record['value']).pinned()
                 record['value']['schedule']['mode'] = 'off'
             if record['kind'] == 'cash_account':
                 CashBody.model_validate(record['value'])

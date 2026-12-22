@@ -282,7 +282,7 @@ def test_exact_receipts_use_flexible_group_and_unknown_receipts_are_preserved(in
     assert snap['summary']['representations']['groups']=={'flexible':{'crypto:BTC':'2.125'},'locked':{'crypto:BTC':'0.375'}}
     rows={h['symbol']:h for h in dashboard(service.vault)['holdings']}
     assert rows['LDBTC']['excluded'] and rows['LDBTC']['quantity']=='10'
-    assert rows['LDBTC']['receipt_match']['flexible_quantity']=='2.125'
+    assert rows['LDBTC']['receipt_match']['matched_quantity']=='2.125'
     assert not rows['LDUNKNOWN']['excluded'] and rows['LDUNKNOWN']['market']=='none'
     spot=next(s for s in latest_snapshots(service.vault) if s['summary']['connector_scope']=='spot')
     assert next(h for h in spot['holdings'] if h['symbol']=='LDUNKNOWN')['market']=='binance_receipt'

@@ -11,7 +11,7 @@ from ..adapters.package import build_package, canonical
 from .errors import ConnectorError
 from .package import inspect_package, permission_digest
 from .runtime import RunContext
-from .schema import Manifest, Step
+from .schema import WireManifest, Step
 from .http import HttpSpec
 from .http_evidence import HttpPortfolioProof
 from .baselines import BaselineObservation
@@ -52,7 +52,7 @@ def main(argv=None):
         return
     if args.command == 'schemas':
         root = Path(args.directory); root.mkdir(parents=True,exist_ok=True)
-        for name,model in [('manifest',Manifest),('step',Step),('context',RunContext),('http',HttpSpec),('http-portfolio',HttpPortfolioProof),('position-baseline',BaselineObservation)]:
+        for name,model in [('manifest',WireManifest),('step',Step),('context',RunContext),('http',HttpSpec),('http-portfolio',HttpPortfolioProof),('position-baseline',BaselineObservation)]:
             (root/(name+'.schema.json')).write_bytes(canonical(model.model_json_schema()))
         print('已导出协议 JSON Schema。')
         return

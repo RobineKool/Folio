@@ -298,8 +298,8 @@ def run(url, out):
 
         tab = page(width=390, height=844)
         receipt = {**rows[0], 'id': 'synthetic-receipt', 'symbol': 'LDUSDT', 'name': '凭证示例',
-                   'excluded': True, 'hidden_by_default': True, 'exclusion_reason': 'earn_receipt',
-                   'quantity': '1800', 'receipt_match': {'symbol': 'USDT', 'flexible_quantity': '1800',
+                   'excluded': True, 'hidden_by_default': True, 'exclusion_reason': 'representation_receipt',
+                   'quantity': '1800', 'receipt_match': {'symbol': 'USDT', 'matched_quantity': '1800',
                    'as_of': rows[0]['as_of'], 'label': 'Simple Earn 活期'}}
         tab.route('**/api/dashboard?*', lambda route: route.fulfill(json={**baseline, 'holdings': [*baseline['holdings'], receipt]}))
         open_overview(tab)

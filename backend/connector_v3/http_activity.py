@@ -134,7 +134,7 @@ class RewardCounter(Strict):
 class CostPool(Strict):
     label: str = Field(min_length=1,max_length=100)
     market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
-    reward_group: Name = 'flexible'
+    reward_group: Name
     counters: list[RewardCounter] = Field(default_factory=list,max_length=10)
     temporal: Literal[True] | None = None
 
@@ -148,7 +148,7 @@ class CostPool(Strict):
 class HttpActivity(Strict):
     scopes: list[Name] = Field(min_length=1,max_length=10)
     quote_asset: str = Field(min_length=1,max_length=80)
-    lookback_days: int = Field(default=89,strict=True,ge=1,le=89)
+    lookback_days: int = Field(strict=True,ge=1,le=89)
     sources: list[ActivitySource] = Field(min_length=1,max_length=20)
     costs: CostPool | None = None
 

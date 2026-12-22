@@ -81,7 +81,10 @@ def test_scheduler_respects_restart_catch_up(setup,monkeypatch,catch_up,missed_b
     from datetime import datetime,timedelta,timezone
     from types import SimpleNamespace
     service,key,_,_=setup
-    c=service.connection(key);c.update(kind='mail',verified=True,schedule=Schedule(mode='interval',catch_up=catch_up).model_dump())
+    configure_mail(service,key)
+    c=service.connection(key)
+    assert c['method']==c['kind']=='mail'
+    c.update(verified=True,schedule=Schedule(mode='interval',catch_up=catch_up).model_dump())
     service.vault.put('connector_connection',key,c)
     before=datetime.now(timezone.utc)-timedelta(minutes=1)
     service.started_at=before+timedelta(seconds=30 if missed_before_start else -30)
@@ -92,6 +95,19 @@ def test_scheduler_respects_restart_catch_up(setup,monkeypatch,catch_up,missed_b
     assert bool(calls)==dispatch
     assert len(calls)<=1
     assert datetime.fromisoformat(service.vault.get('connector_job',key)['next_run'])>datetime.now(timezone.utc)
+
+
+def test_scheduler_does_not_dispatch_when_kind_no_longer_matches_signed_task(setup,monkeypatch):
+    service,key,_,_=setup
+    c=service.connection(key)
+    assert c['kind']=='file'
+    c.update(kind='mail',verified=True,schedule=Schedule(mode='interval').model_dump())
+    service.vault.put('connector_connection',key,c)
+    service.vault.put('connector_job',key,{'next_run':'2025-01-01T00:00:00+00:00'})
+    monkeypatch.setattr('backend.connector_v3.service.threading.Thread',
+                        lambda **kw:pytest.fail('Mismatched task dispatched'))
+    service.tick()
+    assert service.connections()[0]['task_removed']
 
 
 @pytest.mark.parametrize('change',['disconnect','profile','password'])
