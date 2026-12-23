@@ -86,7 +86,8 @@ class SGTree:
 
 
 class SyntheticDesktop:
-    capabilities=CAPABILITIES|{CLOSED_POSITIONS_CAPABILITY,'file.read_text','mail.attachments'};simulation=True
+    capabilities=CAPABILITIES|{CLOSED_POSITIONS_CAPABILITY,'file.read_text','mail.attachments',
+                              'portfolio.cost_policy.v1','portfolio.security_rules.v1'};simulation=True
     def __init__(self,driver):self.session=DesktopSession(driver,navigation=True);self.calls=[]
     def validate(self,operation):validate(operation)
     def execute(self,operation,args,**kw):

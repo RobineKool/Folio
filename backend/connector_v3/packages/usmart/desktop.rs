@@ -156,7 +156,7 @@ fn holdings(state:&Value)->R<(Vec<Value>,String)>{
             if q<D::zero()||price<D::zero()||value<D::zero()||unit<D::zero()||(&value-&q*&price).abs()>dec("0.02")+&q*dec("0.005"){return Err("INCOMPLETE")}
             if q.is_zero(){continue}
             total+=&value;
-            output.push(json!({"symbol":symbol,"name":name,"market":"us_stock","category":"stock","currency":"USD",
+            output.push(json!({"symbol":symbol,"name":name,"market":"us_stock","category":crate::category(symbol),"currency":"USD",
                 "quantity":decimal(&q),"price":decimal(&price),"value":decimal(&value),"cost":decimal(&(&q*&unit)),
                 "note":"盈立 SG 桌面美股持仓；购买均价按客户端显示精度记录。",
                 "reported_returns":{"daily_label":"今日盈亏","daily":decimal(&daily),"cumulative_label":"持仓盈亏",

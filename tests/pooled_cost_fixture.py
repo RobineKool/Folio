@@ -11,10 +11,20 @@ ARCHIVE = Path(__file__).parent / 'fixtures/connector_packages/binance-2.3.0.fol
 IDENT = 'dev.example.historical_costs'
 
 
-def package_files():
+def package_files(ident=IDENT):
     files = read_signed_archive(ARCHIVE.read_bytes())['files']
     manifest = read_json(files['manifest.json'])
-    manifest.update(id=IDENT, name='合成成本来源')
+    # Keep the test Wasm's pooled activity workflow, with a fresh current-protocol
+    # declaration. Never edit the archive or allow its retired publisher in production.
+    manifest.update(id=ident, name='合成成本来源')
+    for method in manifest['methods'].values():
+        proof = method['proof']
+        for scope in proof['scopes'].values():
+            for field in ('assets', 'unique', 'operation', 'catalog', 'quantity', 'symbol'):
+                assert not scope.pop(field)
+            scope['unknown_currency'] = 'USD'
+        if 'activity' in proof:
+            proof['activity']['settlement_market'] = 'crypto'
     return {**files, 'manifest.json': canonical(manifest)}
 
 

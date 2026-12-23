@@ -27,7 +27,7 @@ from .backup import export_backup, preview_backup, restore_backup
 from .windows import autostart_enabled, set_autostart
 from .microsoft import MicrosoftAuth
 from .network import ApiNetwork, api_settings, network_status, save_api_settings
-from .market import MarketEngine, MarketSettings
+from .market import MarketEngine, MarketSettings, SelectionConflict
 from .market_approvals import ApprovalBody,pending as pending_quotes,approve as approve_quotes
 from .cash import CashBody, CashConflict, save_cash
 from .instruments import EXPOSURES, LIQUIDITY
@@ -362,7 +362,12 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
 
     @app.post('/api/market/settings')
     def market_settings(body: MarketSettings):
-        engine.market.configure(body)
+        try:
+            engine.market.configure(body, from_ui=True)
+        except SelectionConflict as exc:
+            raise HTTPException(409, str(exc)) from None
+        except ValueError:
+            raise HTTPException(422, '行情设置不完整或参数不正确。') from None
         return {'ok': True}
 
     @app.post('/api/market/refresh')

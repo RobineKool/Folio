@@ -29,6 +29,7 @@ export function Adapters({api,onChange}:{api:Api;onChange:()=>void}){
  const permissions=preview?.permissions||[];
  return <div className="adapter-manager">
   <div className="notice"><ShieldCheck size={20}/><span>解析全部在本机进行。适配包通过主程序按授权范围读取数据，不能直接读取密钥、访问文件或联网。代理可在“连接与同步 → 连接设置 → 网络与代理”中设置。</span></div>
+  {catalog.issues?.map((issue:string)=><div className="notice warning" role="status" key={issue}>{issue}</div>)}
   {!preview&&!configuring&&error&&<div role="alert" className="notice danger">{error}</div>}
   <PlatformManager importControl={<ImportSource variant="tile" label="导入适配包" fileLabel="适配包文件" urlLabel="HTTPS 适配包地址" accept=".folio-adapter" placeholder="开发者发布的 .folio-adapter 地址" busy={busy} onFile={inspectFile} onUrl={url=>api('/adapters/inspect-url',{url})} onReady={(value,trigger)=>{opener.current=trigger;setError('');showPreview(value)}}/>} catalog={catalog} api={api} busy={busy} error={error} work={work} onConfigure={choose} onPreview={showPreview} message={!configuring?message:''} focus={installedFocus} onFocused={()=>setInstalledFocus(null)} onCleared={async()=>{await load();onChange();setMessage('本平台的账户、凭证及导入历史已清除，适配包仍保留。')}} permissions={value=><AdapterPermissionTable permissions={value}/>} updateControl={p=><AdapterUpdateControl adapter={p} busy={busy} onCheck={()=>work(()=>checkUpdates(p.id))} releases={updates.filter(r=>r.id===p.id)} onReview={r=>void work(async()=>showPreview(await (r.source==='bundled'?api('/adapters/official/'+r.id,{}):api('/adapters/inspect-url',{url:r.url,expected_digest:r.digest}))))}/>}>
   </PlatformManager>

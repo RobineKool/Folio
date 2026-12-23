@@ -6,8 +6,8 @@
   "author": "持仓簿",
   "description": "按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。",
   "license": "MIT",
-  "version": "4.0.1",
-  "min_app": "0.5.4",
+  "version": "4.1.0",
+  "min_app": "0.6.0",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
@@ -433,14 +433,10 @@
         },
         "scopes": {
           "spot": {
-            "operation": null,
             "evidence": [
               "authorization",
               "spot"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "spot",
@@ -455,8 +451,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instruments": {
               "USDT": {
                 "market": "crypto",
@@ -503,6 +499,12 @@
               "U": {
                 "market": "crypto",
                 "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "LDO": {
+                "market": "crypto",
+                "category": "crypto",
                 "currency": "USD",
                 "symbol": null
               },
@@ -539,18 +541,13 @@
             ],
             "warnings": [
               "仅核对所选钱包的资产数量。"
-            ],
-            "catalog": null
+            ]
           },
           "funding": {
-            "operation": null,
             "evidence": [
               "authorization",
               "funding"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "funding",
@@ -567,8 +564,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instruments": {
               "USDT": {
                 "market": "crypto",
@@ -615,6 +612,12 @@
               "U": {
                 "market": "crypto",
                 "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "LDO": {
+                "market": "crypto",
+                "category": "crypto",
                 "currency": "USD",
                 "symbol": null
               }
@@ -658,21 +661,16 @@
               "仅核对所选钱包的资产数量。",
               "本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。"
             ],
-            "catalog": null,
             "exclude_markets": [
               "us_stock"
             ]
           },
           "earn": {
-            "operation": null,
             "evidence": [
               "authorization",
               "flexible",
               "locked"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "flexible",
@@ -696,8 +694,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instruments": {
               "USDT": {
                 "market": "crypto",
@@ -746,6 +744,12 @@
                 "category": "stablecoin",
                 "currency": "USD",
                 "symbol": null
+              },
+              "LDO": {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "symbol": null
               }
             },
             "instrument_prefixes": [
@@ -775,18 +779,13 @@
             "warnings": [
               "仅核对所选钱包的资产数量。",
               "Simple Earn 仅含活期与定期，不含双币、质押、RWUSD 等产品。"
-            ],
-            "catalog": null
+            ]
           },
           "stocks": {
-            "operation": null,
             "evidence": [
               "authorization",
               "funding"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "funding",
@@ -803,8 +802,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instrument_prefixes": [
               {
                 "market": "us_stock",
@@ -822,7 +821,6 @@
               "直接读取资金钱包 EQ_ 股票当前数量，无需持仓基线；未知成本可在持仓中人工核对。",
               "独立报价失败保留数量和未知估值；拆股、转入转出等变化须重新同步持仓。"
             ],
-            "catalog": null,
             "include_markets": [
               "us_stock"
             ],
@@ -1169,14 +1167,10 @@
         },
         "scopes": {
           "spot": {
-            "operation": null,
             "evidence": [
               "authorization",
               "spot"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "spot",
@@ -1191,8 +1185,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instruments": {
               "USDT": {
                 "market": "crypto",
@@ -1239,6 +1233,12 @@
               "U": {
                 "market": "crypto",
                 "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "LDO": {
+                "market": "crypto",
+                "category": "crypto",
                 "currency": "USD",
                 "symbol": null
               },
@@ -1275,18 +1275,13 @@
             ],
             "warnings": [
               "仅核对所选钱包的资产数量。"
-            ],
-            "catalog": null
+            ]
           },
           "funding": {
-            "operation": null,
             "evidence": [
               "authorization",
               "funding"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "funding",
@@ -1303,8 +1298,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instruments": {
               "USDT": {
                 "market": "crypto",
@@ -1351,6 +1346,12 @@
               "U": {
                 "market": "crypto",
                 "category": "stablecoin",
+                "currency": "USD",
+                "symbol": null
+              },
+              "LDO": {
+                "market": "crypto",
+                "category": "crypto",
                 "currency": "USD",
                 "symbol": null
               }
@@ -1394,21 +1395,16 @@
               "仅核对所选钱包的资产数量。",
               "本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。"
             ],
-            "catalog": null,
             "exclude_markets": [
               "us_stock"
             ]
           },
           "earn": {
-            "operation": null,
             "evidence": [
               "authorization",
               "flexible",
               "locked"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [
               {
                 "operation": "flexible",
@@ -1432,8 +1428,8 @@
             "aggregate": true,
             "market": "crypto",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "crypto",
-            "assets": {},
             "instruments": {
               "USDT": {
                 "market": "crypto",
@@ -1482,6 +1478,12 @@
                 "category": "stablecoin",
                 "currency": "USD",
                 "symbol": null
+              },
+              "LDO": {
+                "market": "crypto",
+                "category": "crypto",
+                "currency": "USD",
+                "symbol": null
               }
             },
             "instrument_prefixes": [
@@ -1511,29 +1513,23 @@
             "warnings": [
               "仅核对所选钱包的资产数量。",
               "Simple Earn 仅含活期与定期，不含双币、质押、RWUSD 等产品。"
-            ],
-            "catalog": null
+            ]
           },
           "stocks": {
-            "operation": null,
             "evidence": [
               "authorization",
               "stock_history"
             ],
-            "symbol": null,
-            "quantity": null,
-            "unique": [],
             "sources": [],
             "aggregate": false,
             "market": "us_stock",
             "unknown_market": "binance_unknown",
+            "unknown_currency": "USD",
             "category": "stock",
-            "assets": {},
             "warnings": [
               "从已确认的完整时点基线与其后成交重建；拆股、转入转出等非成交变化须重新核对基线。",
               "发生后续成交的资产成本未知；报价失败保留数量，不假设手续费或价格为零。"
             ],
-            "catalog": null,
             "positions": {
               "operation": "stock_history",
               "baseline_operation": "opening",
@@ -2320,5 +2316,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "使用签名分区名称理财、资金、现货。保持原有同步范围及对应关系。"
+  "changes": "已知标的 LDO 优先于凭证前缀。显式声明未知币种，删除过期字段；理财、资金和现货按独立范围核验。"
 }

@@ -171,11 +171,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 | **盈立证券 SG** | 美股与碎股桌面读取（兼容 4.6.13 清仓行排除）、独立美元现金桌面读取、日结单 PDF 文件 / 邮件 | [平台连接攻略](docs/guides/platform-connections.md) · [桌面读取专题](docs/guides/live-sync.md#desktop) |
 | **微信理财通** | 多页资产证明 PDF 文件 / 邮件、独立 Edge 网页扫码读取 | [平台连接攻略](docs/guides/platform-connections.md) · [网页扫码专题](docs/guides/live-sync.md#web) |
 | **币安 Binance** | 只读 API：现货钱包、非股票资金钱包、Simple Earn、资金钱包真实美股当前数量。另可选择股票成交重建 | [平台连接攻略](docs/guides/platform-connections.md) |
-| **Bybit 国际版** | [官方签名可选适配包（2.1.0）](packaging/optional/bybit-accounts-2.1.0.folio-adapter)：`FUND` 资金账户、UTA 2.0 全仓/逐仓纯现货、活期理财与非 LST 链上质押本金 | [平台连接攻略](docs/guides/platform-connections.md) |
+| **Bybit 国际版** | [官方签名可选适配包（2.2.0）](packaging/optional/bybit-accounts-2.2.0.folio-adapter)：`FUND` 资金账户、UTA 2.0 全仓/逐仓纯现货、活期理财与非 LST 链上质押本金 | [平台连接攻略](docs/guides/platform-connections.md) |
 | **社区适配包 / 其他平台** | 导入社区开发的第三方 `.folio-adapter` 适配包扩展任意新平台；也支持标准 UTF-8 CSV 批量导入与手动录入 | [社区适配包介绍](#community-adapters) · [协议 3 开发指南](docs/development/connectors-v3.md) · [三分钟演练](docs/user-guide.md#practice) |
 | **场外现金** | 独立记录银行卡活期、备用金等尚未被平台统计的现金余额 | [场外现金说明](docs/user-guide.md#connection-schedules) |
 
-> 盈立 SG、微信理财通与币安官方包随程序内置供审阅安装；Bybit 用户可在“平台与适配包 → 导入适配包”中选择仓库内随附的 [`bybit-accounts-2.1.0.folio-adapter`](packaging/optional/bybit-accounts-2.1.0.folio-adapter) 安装（签名清单与版本摘要见 [`packaging/connector-release.json`](packaging/connector-release.json)）。
+> 盈立 SG、微信理财通与币安官方包随程序内置供审阅安装；Bybit 用户可在“平台与适配包 → 导入适配包”中选择仓库内随附的 [`bybit-accounts-2.2.0.folio-adapter`](packaging/optional/bybit-accounts-2.2.0.folio-adapter) 安装（签名清单与版本摘要见 [`packaging/connector-release.json`](packaging/connector-release.json)）。
 
 ---
 

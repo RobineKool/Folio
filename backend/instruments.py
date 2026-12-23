@@ -63,8 +63,13 @@ def _identify(source, holding, category_override=None):
     symbol = holding['symbol'].upper()
     category = holding.get('category', 'other')
     currency = holding['currency']
-    namespace = holding.get('market') or source
-    meta = dict(id=f'{namespace}:{symbol}', symbol=symbol, market='none', category=category,
+    # Only a recognized public market can create a public key. Private
+    # symbols preserve case and their full source namespace, even if that
+    # namespace happens to spell a public cache prefix.
+    from .adapters.package import canonical, digest
+    namespace = holding.get('market', '')
+    private = 'private:' + digest(canonical([source, namespace, holding['symbol'], currency]))
+    meta = dict(id=private, symbol=holding['symbol'], market='none', category=category,
                 quote_currency=currency, exposure='unknown', liquidity='investment',
                  icon='asset', issuer='', proxy=None, note='')
     market = holding.get('market', '')
@@ -86,11 +91,11 @@ def _identify(source, holding, category_override=None):
         issuer, exposure, inferred, proxy = FUNDS.get(symbol, ('', 'unknown', category, None))
         if category_override is not None:
             inferred = category_override
-        return {**meta, 'id': 'cnfund:' + symbol, 'market': 'cn_fund', 'quote_currency': 'CNY',
+        return {**meta, 'id': 'cnfund:' + symbol, 'symbol': symbol, 'market': 'cn_fund', 'quote_currency': 'CNY',
                 'category': inferred, 'exposure': exposure, 'issuer': issuer, 'proxy': proxy,
                 'liquidity': 'cash_equivalent' if inferred == 'money_fund' else 'investment',
                 'icon': 'money-fund' if inferred == 'money_fund' else 'gold-fund' if exposure == 'gold' else 'fund'}
-    if category in ('crypto', 'stablecoin'):
+    if category in ('crypto', 'stablecoin') and market in ('', 'crypto'):
         if re.fullmatch(r'[A-Z0-9]{1,20}', symbol):
             stable = category == 'stablecoin' or (category_override is None and symbol in STABLES)
             return {**meta, 'id': 'crypto:' + symbol, 'market': 'crypto', 'quote_currency': 'USD',

@@ -2,12 +2,12 @@
 import copy
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.adapters.package import build_package,read_signed_archive
+from backend.adapters.package import build_package
+from tests.pooled_cost_fixture import package_files
 from backend.app import create_app
 from backend.connector_v3.service import ConnectionBody
 from backend.market import MarketEngine,quote
@@ -47,7 +47,7 @@ def test_funding_stocks_are_an_independent_current_balance_without_baseline(inst
 
 def test_old_mixed_funding_head_survives_new_filtered_read_with_stable_stock_id(installed,api):
     service,key,new_files=installed;values,calls=api
-    old_files=read_signed_archive(Path('tests/fixtures/connector_packages/binance-2.3.0.folio-adapter').read_bytes())['files']
+    old_files=package_files('org.folio.binance')
     p=service.inspect(build_package(old_files,key));service.install(p['preview_id'],p['digest'],p['permission_hash'])
     account=service.create_account('org.folio.binance','Synthetic upgrade')['id']
     old=service.configure(ConnectionBody(adapter_id='org.folio.binance',account_id=account,method='api',scopes=['funding'],

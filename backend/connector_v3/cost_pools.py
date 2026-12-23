@@ -327,6 +327,9 @@ def applied_costs(vault,snapshots):
         else:
             pools.append(Pool(reference=key(basis.connection_id,basis.data.asset),quantity=Decimal(basis.data.quantity),
                 cost=Decimal(basis.data.cost),currency=basis.data.quote_asset,members=tuple(members),cost_source='connector_pool',
+                settlement_market=next((a['settlement_market'] for s in selected
+                    if (a:=s.get('summary',{}).get('pooled_activity')) and a.get('quote_asset')==basis.data.quote_asset
+                    and a.get('settlement_market')=='crypto'), None),
                 note='已确认的合并池剩余现金成本，按数量精确分摊；收益不增加现金支出，不是税务成本。'))
     return project(pools,snapshots)
 

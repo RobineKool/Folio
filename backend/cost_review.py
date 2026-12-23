@@ -36,7 +36,7 @@ def _carry_predecessor(vault,current,row,snapshots):
         # Do not skip an intervening value-only, empty, revised or changed-
         # quantity source in order to find an older, convenient baseline.
         if datetime.fromisoformat(candidate['as_of'])==datetime.fromisoformat(current['as_of']):return None
-        if not same_identity(current,candidate):return None
+        if prior.get('cost_carry') != POLICY or not same_identity(current,candidate):return None
         return candidate
     return None
 
@@ -97,14 +97,10 @@ def status(vault):
         if not package.get('installed') or not package.get('enabled'):
             continue
         manifest = package['manifest']
-        for op in manifest.get('operations', {}).values():
-            if op.get('capability') != 'file.read_text':
-                continue
-            proof = op['spec'].get('proof') or {}
-            feature = {'text_portfolio': 'statement', 'paged_portfolio': 'carry'}.get(proof.get('kind'))
-            if not feature or (feature == 'statement' and not proof.get('activity')):
-                continue
-            if manifest['name'] not in providers[feature]:
+        for task in manifest.get('methods', {}).values():
+            policy = (task.get('cost_policy') or {}).get('mode')
+            feature = {'statement_activity.v1': 'statement', 'confirmed_equal_quantity.v1': 'carry'}.get(policy)
+            if feature and manifest['name'] not in providers[feature]:
                 providers[feature].append(manifest['name'])
     snapshots = vault.all('snapshot')
     evidence = [s.get('summary', {}) for s in snapshots if (s.get('adapter') or {}).get('protocol') == 3]

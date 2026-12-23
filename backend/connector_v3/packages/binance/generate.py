@@ -28,14 +28,6 @@ PERMISSIONS={'ipRestrict':False,'createTime':1623840271000,'enableReading':True,
 def alias(name):return re.sub(r'(?<!^)(?=[A-Z])','_',name).lower()
 
 
-def wire_proof(raw):
-    # Keep the exact 4.0.1 wire schema when rebuilding this release.
-    proof = HttpPortfolioProof.model_validate(raw).model_dump(mode='json')
-    for scope in proof['scopes'].values():
-        scope.update(operation=None, symbol=None, quantity=None, unique=[], catalog=None, assets={})
-    return proof
-
-
 def build():
     auth={'kind':'hmac_sha256','key':'api_key','secret':'api_secret','key_header':'X-MBX-APIKEY',
           'signature_parameter':'signature','timestamp_parameter':'timestamp','parts':[{'source':'query'}],
@@ -106,8 +98,8 @@ def build():
                           ('funding',[source('funding',['free','locked','freeze','withdrawing'])]),
                           ('earn',[source('flexible',['total_amount'],group='flexible'),source('locked',['amount'],group='locked')])]:
         scopes[scope]={'evidence':sorted(['authorization',*(s['operation'] for s in sources)]),'sources':sources,'aggregate':True,
-            'market':'crypto','unknown_market':'binance_unknown','category':'crypto',
-            'instruments':{s:stable for s in STABLES},
+            'market':'crypto','unknown_market':'binance_unknown','unknown_currency':'USD','category':'crypto',
+            'instruments':{**{s:stable for s in STABLES},'LDO':crypto},
             'instrument_prefixes':[*(copy.deepcopy(prefixes) if scope=='spot' else [prefixes[0],{**prefixes[1],'market':'binance_unknown'}]),*([stock] if scope=='funding' else [])],
             'warnings':['仅核对所选钱包的资产数量。']+(['Simple Earn 仅含活期与定期，不含双币、质押、RWUSD 等产品。'] if scope=='earn' else [])}
     # A complete funding read is independently proved before applying this
@@ -116,7 +108,7 @@ def build():
     scopes['spot']['instruments']['LDU']={**crypto,'market':'binance_receipt'}
     scopes['funding']['exclude_markets']=['us_stock']
     scopes['funding']['warnings'].append('本范围仅更新资金钱包非股票资产；股票须另选“真实美股（资金钱包）”，未选范围的旧持仓保留。')
-    scopes['stocks']={'evidence':['authorization','stock_history'],'market':'us_stock','unknown_market':'binance_unknown',
+    scopes['stocks']={'evidence':['authorization','stock_history'],'market':'us_stock','unknown_market':'binance_unknown','unknown_currency':'USD',
         'category':'stock','positions':{'operation':'stock_history','baseline_operation':'opening','id':'execution_id',
             'symbol':'symbol','side':'side','quantity':'qty','executed_at':'execution_at','updated_at':'updated_at',
             'buy':'BUY','sell':'SELL','currency':'USD','quote':{'operation':'stock_quote','argument':'symbol',
@@ -126,7 +118,7 @@ def build():
     proof={'kind':'http_portfolio','identity_operation':'identity','identity_field':'uid',
         'identity_checks':[{'field':'account_type','kind':'one_of','values':['SPOT']}],
         'operations':rules,'scopes':scopes}
-    proof=wire_proof(proof)
+    proof=HttpPortfolioProof.model_validate(proof).model_dump(mode='json')
     history_proof=copy.deepcopy(proof)
     proof['operations'].pop('stock_history')
     proof['scopes']['stocks']=copy.deepcopy(proof['scopes']['funding'])
@@ -138,8 +130,8 @@ def build():
         'bid':'bid_price','ask':'ask_price','market':'us_stock'}
     proof['scopes']['stocks']['warnings']=['直接读取资金钱包 EQ_ 股票当前数量，无需持仓基线；未知成本可在持仓中人工核对。',
         '独立报价失败保留数量和未知估值；拆股、转入转出等变化须重新同步持仓。']
-    proof=wire_proof(proof)
-    manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'4.0.1','min_app':'0.5.4',
+    proof=HttpPortfolioProof.model_validate(proof).model_dump(mode='json')
+    manifest=Manifest.model_validate({'id':'org.folio.binance','name':'币安','author':'持仓簿','license':'MIT','version':'4.1.0','min_app':'0.6.0',
         'description':'按理财、资金与现货核对币安总览。资金钱包中的真实美股可独立授权，支持从完整股票基线及后续成交重建股数。',
         'required_host_capabilities':['workflow.v1','http.v1','http.request','http.structure.v1','auth.hmac_sha256.v1',
             'auth.external_clock.v1','http.numbered_pages.v1','http.quantity_sources.v1','http.instruments.v1','portfolio.representations.v1','http.accrual.v1',
@@ -170,7 +162,7 @@ def build():
                 'operations':list(operations),'proof':history_proof,
                 'progress':{'identity':'核对来源账户','reading':'从已确认的完整基线与后续成交重建持股'}}},
         'operations':operations,'tests':['tests/'+n+'.json' for n in ['spot','funding','earn','stocks','all','all-with-stocks','empty','permission-rejected','identity-changed','accrual']],
-        'changes':'使用签名分区名称理财、资金、现货。保持原有同步范围及对应关系。'})
+        'changes':'已知标的 LDO 优先于凭证前缀。显式声明未知币种，删除过期字段；理财、资金和现货按独立范围核验。'})
     validate_manifest(manifest);validate_method_proofs(manifest)
     return manifest
 
@@ -246,7 +238,7 @@ def main():
     for name,value in files().items():
         p=HERE/name;p.parent.mkdir(parents=True,exist_ok=True)
         p.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\r\n')
-    print('Rebuilt Binance 4.0.1 declarations and ten offline replays.')
+    print('Rebuilt Binance 4.1.0 declarations and ten offline replays.')
 
 
 if __name__=='__main__':main()

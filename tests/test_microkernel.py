@@ -206,14 +206,24 @@ def test_signed_previous_version_reuses_grant_until_explicit_review(tmp_path,mon
     from backend.models import Schedule
     from tests.test_connector_v3_binance import mock_exchange, generate
     base=Path(__file__).resolve().parents[1]
-    ident='org.folio.binance'
+    from backend.adapters.package import build_package, read_json
+    from backend.connector_v3.tooling import load_files
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    ident='dev.example.upgrades'
+    signer=Ed25519PrivateKey.generate()
+    files=load_files(base/'backend/connector_v3/packages/binance')
+    spec=read_json(files['manifest.json'])
     v=Vault(tmp_path,test_key=b'M'*32)
     service=ConnectorService(v,enabled=True)
     _,calls=mock_exchange(monkeypatch,generate.build())
-    def inspect(name):
-        return service.inspect((base/name).read_bytes())
+    def inspect(version):
+        manifest=canonical(dict(spec,id=ident,version=version))
+        return service.inspect(build_package({**files,'manifest.json':manifest},signer))
     try:
-        old=inspect('tests/fixtures/connector_packages/binance-4.0.0.folio-adapter')
+        with pytest.raises(ConnectorError):
+            service.inspect((base/'tests/fixtures/connector_packages/binance-4.0.0.folio-adapter').read_bytes())
+        old=inspect('1.0.0')
         service.install(old['preview_id'],old['digest'],old['permission_hash'])
         account=service.create_account(ident,'合成旧版账户')['id']
         def configuration(p):
@@ -225,7 +235,7 @@ def test_signed_previous_version_reuses_grant_until_explicit_review(tmp_path,mon
         service.schedule(key,Schedule(mode='interval',minutes=60),service.connection(key)['revision'])
         before=service.connection(key)
         assert before['verified'] and before['grant']
-        newer=inspect('backend/adapters/bundled/'+ident+'.folio-adapter')
+        newer=inspect('1.1.0')
         assert service.connection(key)==before
         service.scheduled_run(key)
         assert v.get('connector_job',key)['status']=='success'

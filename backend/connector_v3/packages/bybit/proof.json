@@ -881,6 +881,12 @@
           "symbol": "USDT",
           "category": "crypto",
           "currency": "USD"
+        },
+        "SOL": {
+          "market": "crypto",
+          "symbol": "SOL",
+          "category": "crypto",
+          "currency": "USD"
         }
       },
       "unknown_currency": "USD"

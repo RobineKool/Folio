@@ -210,6 +210,57 @@ class PositionBaseline(Strict):
         return self
 
 
+class SecurityRules(Strict):
+    """Bounded alphabet, precision and classification for a verified table."""
+    first: str = Field(min_length=1, max_length=94)
+    alphabet: str = Field(min_length=1, max_length=94)
+    max_length: int = Field(strict=True, ge=1, le=80)
+    category: Category
+    categories: dict[str, Category] = Field(default_factory=dict, max_length=300)
+    risk: Risk
+    quantity_places: int = Field(strict=True, ge=0, le=35)
+    price_places: int = Field(strict=True, ge=0, le=35)
+    value_places: int = Field(strict=True, ge=0, le=18)
+
+    def accepts(self, code):
+        return (0 < len(code) <= self.max_length and code[0] in self.first
+                and all(ch in self.alphabet for ch in code))
+
+    @model_validator(mode='after')
+    def valid(self):
+        if (not set(self.first) <= set(self.alphabet)
+                or any(not 33 <= ord(ch) <= 126 for ch in self.alphabet)
+                or any(not self.accepts(code) for code in self.categories)
+                or 'cash' in (self.category, *self.categories.values())):
+            raise ValueError('Invalid security rule')
+        return self
+
+    def classify(self, symbol, quantity, price, value):
+        if not self.accepts(symbol):
+            raise ValueError('Unexpected instrument code')
+        for amount, digits in ((quantity,self.quantity_places), (price,self.price_places), (value,self.value_places)):
+            if amount != amount.quantize(Decimal(1).scaleb(-digits)):
+                raise ValueError('Amount exceeds declared precision')
+        return self.categories.get(symbol, self.category)
+
+
+class CostPolicy(Strict):
+    mode: Literal['confirmed_equal_quantity.v1', 'statement_activity.v1']
+    weekdays: list[int] = Field(default_factory=list, max_length=7)
+    closures: list[str] = Field(default_factory=list, max_length=366)
+
+    @model_validator(mode='after')
+    def valid(self):
+        from datetime import date
+        if (self.mode == 'statement_activity.v1') != bool(self.weekdays):
+            raise ValueError('Only an activity ledger declares a trading week')
+        if (not set(self.weekdays) <= set(range(7)) or len(self.weekdays) != len(set(self.weekdays))
+                or (self.closures and not self.weekdays) or len(set(self.closures)) != len(self.closures)
+                or any(date.fromisoformat(day).isoformat() != day for day in self.closures)):
+            raise ValueError('Invalid trading calendar')
+        return self
+
+
 class Method(Strict):
     # Signed, static UI guidance. Never taken from a run's observations/errors.
     start_page: str = Field(default='', max_length=60)
@@ -227,11 +278,13 @@ class Method(Strict):
     # Optional, behavior-bearing browser declaration. Empty preserves old grants.
     browser: dict[str, Any] | None = None
     baseline: PositionBaseline | None = None
+    cost_policy: CostPolicy | None = None
 
     @model_serializer(mode='wrap')
     def compatible(self,handler):
         value=handler(self)
         if self.baseline is None:value.pop('baseline',None)
+        if self.cost_policy is None:value.pop('cost_policy',None)
         return value
 
     @field_validator('proof')
@@ -311,6 +364,24 @@ class Manifest(Strict):
         for method in self.methods.values():
             if set(method.scopes) - self.scopes.keys() or set(method.operations) - self.operations.keys():
                 raise ValueError('Unknown method reference')
+            proof = method.proof or {}
+            if (proof.get('kind') == 'browser_portfolio' and 'read_order' in proof
+                    and 'browser.read_order.v1' not in self.required_host_capabilities):
+                raise ValueError('Missing browser read order capability')
+            if (proof.get('kind') == 'desktop_positions'
+                    and 'portfolio.security_rules.v1' not in self.required_host_capabilities):
+                raise ValueError('Missing instrument classification capability')
+            if method.cost_policy:
+                if 'portfolio.cost_policy.v1' not in self.required_host_capabilities:
+                    raise ValueError('Missing cost policy capability')
+                if (method.kind not in ('file','mail') or
+                        any(self.scopes[s].kind != 'quantity_value' for s in method.scopes)):
+                    raise ValueError('Cost evidence requires units and value on a verified statement')
+                if method.cost_policy.mode == 'statement_activity.v1' and not any(
+                        self.operations[op].capability == 'file.read_text'
+                        and isinstance(proof := self.operations[op].spec.get('proof'), dict)
+                        and proof.get('activity') for op in method.operations):
+                    raise ValueError('Activity evidence required')
             baseline_ops=[self.operations[o] for o in method.operations if self.operations[o].capability=='portfolio.baseline.read']
             if method.baseline:
                 if (method.kind!='api' or method.baseline.scope not in method.scopes or len(baseline_ops)!=1 or
@@ -322,6 +393,9 @@ class Manifest(Strict):
             validate_method(method, self.operations, self.required_host_capabilities)
         for name,operation in self.operations.items():
             proof=operation.spec.get('proof')
+            if (operation.capability == 'file.read_text' and isinstance(proof,dict) and 'security' in proof
+                    and 'portfolio.security_rules.v1' not in self.required_host_capabilities):
+                raise ValueError('Missing statement classification capability')
             if operation.capability!='file.read_text' or not isinstance(proof,dict) or proof.get('kind')!='paged_portfolio':continue
             if 'file.paged_portfolio.v1' not in self.required_host_capabilities:raise ValueError('Missing paginated proof capability')
             for method in self.methods.values():

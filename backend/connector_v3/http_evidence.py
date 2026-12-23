@@ -148,7 +148,7 @@ class ApiScope(Strict):
     aggregate: bool = False
     market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
     unknown_market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
-    unknown_currency: str = Field(default='USD',pattern=r'^[A-Z]{3,8}$')
+    unknown_currency: str = Field(pattern=r'^[A-Z]{3,8}$')
     category: Category
     instruments: dict[Code,Instrument] = Field(default_factory=dict,max_length=300)
     instrument_prefixes: list[InstrumentPrefix] = Field(default_factory=list,max_length=20)
@@ -157,16 +157,6 @@ class ApiScope(Strict):
     include_markets: list[str] = Field(default_factory=list,max_length=20)
     exclude_markets: list[str] = Field(default_factory=list,max_length=20)
     quote: QuantityQuote | None = None
-
-    @model_validator(mode='before')
-    @classmethod
-    def strip_empty_fields(cls, raw):
-        # Current signed wire documents include empty placeholders. A populated
-        # selector must be expressed by a source or a reconstruction, never both.
-        if not isinstance(raw, dict):
-            return raw
-        empty = {'operation':None, 'symbol':None, 'quantity':None, 'unique':[], 'catalog':None, 'assets':{}}
-        return {k:v for k,v in raw.items() if k not in empty or v != empty[k]}
 
     @model_validator(mode='after')
     def valid(self):
@@ -195,7 +185,6 @@ class ApiScope(Strict):
     @model_serializer(mode='wrap')
     def compatible(self,handler):
         value=handler(self)
-        if 'unknown_currency' not in self.model_fields_set:value.pop('unknown_currency',None)
         if not self.instruments:value.pop('instruments',None)
         if not self.instrument_prefixes:value.pop('instrument_prefixes',None)
         if self.positions is None:value.pop('positions',None)

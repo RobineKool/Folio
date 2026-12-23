@@ -4,10 +4,14 @@ from .errors import ConnectorError
 from .http import HttpSpec
 
 
-def uses(manifest, method):
+def uses(manifest, method, scopes=None):
+    from .authorization import method_operations
     result = {}
     if method not in manifest.methods:raise ConnectorError('AUTHORIZATION')
-    for name in manifest.methods[method].operations:
+    if scopes is not None and (not scopes or set(scopes) - set(manifest.methods[method].scopes)):
+        raise ConnectorError('AUTHORIZATION')
+    selected = method_operations(manifest, method, scopes) if scopes is not None else manifest.methods[method].operations
+    for name in selected:
         operation = manifest.operations[name]
         if operation.capability != 'http.request':
             continue
@@ -23,12 +27,14 @@ def uses(manifest, method):
 
 
 def binding(package, manifest, connection):
+    # Pin the entire credential usage contract across package replacements.
+    # A narrower grant may only load the fields its selected operations use.
     return digest(canonical([manifest.id, package.publisher, connection['id'], connection['account_id'],
         connection['method'], uses(manifest, connection['method'])]))
 
 
 def load(vault, package, manifest, connection):
-    required = uses(manifest, connection['method'])
+    required = uses(manifest, connection['method'], connection['scopes'])
     if not required:
         return {}
     envelope = vault.get('secret', 'connector:'+connection['id'], {}).get('api', {})

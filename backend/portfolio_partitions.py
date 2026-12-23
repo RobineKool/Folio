@@ -48,7 +48,7 @@ def annotate(holdings, snapshots, base, manifests):
     for ident, snap in by_id.items():
         summary = snap.get('summary') or {}
         scope = summary.get('connector_scope')
-        if not scope or summary.get('kind') != 'quantity':
+        if not scope:
             continue
         platform = snap['platform_id']
         part, label = account_partition(manifests.get(platform, {}), scope, summary)
@@ -63,7 +63,7 @@ def annotate(holdings, snapshots, base, manifests):
         platform = snap['platform_id']
         summary = snap['summary']
         row.update(projections[ident])
-        if (row['quantity'] is None or row.get('icon') in ('receipt', 'adjustment')
+        if (summary.get('kind') != 'quantity' or row['quantity'] is None or row.get('icon') in ('receipt', 'adjustment')
                 or summary.get('identity_kind') != 'stable' or not summary.get('identity_namespace')
                 or not summary.get('account_fingerprint')):
             continue

@@ -14,13 +14,28 @@ def save_evidence(vault, snap, key):
         vault.put('cost_statement', key, {'snapshot_id': key, 'protocol': 3, 'activity': activity})
 
 
-def consecutive(previous, current):
+def consecutive(previous, current, calendar):
+    # Absence of calendar evidence never authorizes a skipped date.
+    if not 0 < (current - previous).days <= 31:
+        return False
+    trading = set(calendar.get('weekdays', range(7)))
+    closures = set(calendar.get('closures', []))
     day = previous + timedelta(days=1)
     while day < current:
-        if day.weekday() < 5:
+        if day.weekday() in trading and day.isoformat() not in closures:
             return False
         day += timedelta(days=1)
-    return previous < current
+    return True
+
+
+def affected_units(snap):
+    return set(snap.get('summary', {}).get('coverage_units', {}))
+
+
+def overlaps(left, right):
+    a, b = affected_units(left), affected_units(right)
+    return bool(a & b) if a and b else left.get('partition_id') == right.get('partition_id')
+
 
 
 def statement_costs(vault):
@@ -29,7 +44,12 @@ def statement_costs(vault):
     result, accounts = {}, defaultdict(list)
     snapshots = vault.all('snapshot')
     superseded = {s.get('supersedes') for s in snapshots if s.get('supersedes')}
+    timelines = defaultdict(list)
     for snap in snapshots:
+        if snap['id'] in superseded:
+            continue
+        timelines[snap.get('platform_id'), snap.get('account_id')].append(
+            (datetime.fromisoformat(snap['as_of']), snap))
         normalized=(snap.get('adapter') or {}).get('protocol')==3 and snap.get('summary',{}).get('statement_activity') is not None
         if normalized and snap['id'] not in superseded:
             accounts[(snap.get('platform_id'), snap.get('account_id'), snap.get('partition_id', 'holdings'))].append(snap)
@@ -38,15 +58,26 @@ def statement_costs(vault):
         for change in (entry.get('previous'), entry.get('next')):
             if change and change.get('snapshot_id') and entry.get('holding'):
                 overrides[entry['holding'], change['snapshot_id']] = change
-    for snap_list in accounts.values():
+    for (platform, account, _), snap_list in accounts.items():
         previous_day, previous, prior_snapshot = None, {}, None
         # One authoritative statement per day; revisions do not count as another trade day.
         by_day = {}
         for snap in sorted(snap_list, key=lambda s: s['fetched_at']):
             by_day[datetime.fromisoformat(snap['as_of']).date()] = snap
         for day, snap in sorted(by_day.items()):
-            if prior_snapshot is None or not same_identity(snap, prior_snapshot):
+            calendar = snap['summary'].get('statement_calendar', {})
+            if (prior_snapshot is None or not same_identity(snap, prior_snapshot)
+                    or affected_units(snap) != affected_units(prior_snapshot)
+                    or calendar != prior_snapshot['summary'].get('statement_calendar', {})):
                 previous = {}
+            if previous:
+                start = datetime.fromisoformat(prior_snapshot['as_of'])
+                stop = datetime.fromisoformat(snap['as_of'])
+                # A manual correction, empty or value-only observation counts
+                # even when it has no activity proof or uses another method.
+                if any(start <= at <= stop and other['id'] not in (prior_snapshot['id'], snap['id'])
+                       and overlaps(other, snap) for at, other in timelines[platform, account]):
+                    previous = {}
             prior_snapshot = snap
             evidence = vault.get('cost_statement', snap['id'], {}).get('activity') or snap.get('summary', {}).get('statement_activity')
             from .connector_v3.schema import CostActivity
@@ -58,7 +89,7 @@ def statement_costs(vault):
                     ledger[key].append(trade)
             current = {}
             for h in snap['holdings']:
-                if h['category'] != 'stock':
+                if h['category'] not in ('stock','etf'):
                     continue
                 ident = holding_id(snap, h)
                 override = vault.get('override', ident, {})
@@ -86,7 +117,7 @@ def statement_costs(vault):
                         elif opening == 0 and buy:
                             cost = str(D(buy.amount) + D(buy.fee))
                             note = f"结单买入 {buy.amount} + 费用 {buy.fee} {h['currency']}；当日期初持仓为零。"
-                        elif prior and previous_day and consecutive(previous_day, day) and prior[0] == opening and prior[1] is not None:
+                        elif prior and previous_day and consecutive(previous_day, day, calendar) and prior[0] == opening and prior[1] is not None:
                             cost = D(prior[1])
                             if buy:
                                 cost += D(buy.amount) + D(buy.fee)

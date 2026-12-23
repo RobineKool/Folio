@@ -95,13 +95,17 @@ def test_audited_manual_cost_follows_time_and_an_explicit_clear_blocks_older_his
     assert carry_candidates(vault,[row])==[]
 
 
-def test_policy_is_derived_only_from_verified_paged_source_receipt():
+def test_carry_needs_policy_and_verified_source_independent_of_document_format():
     from types import SimpleNamespace as NS
     batch=NS(kind='quantity_value',timestamp_kind='source',valuation='source',scope='holdings',evidence=['r1'])
     manifest=NS(operations={'read':NS(capability='file.read_text',spec={'proof':{'kind':'paged_portfolio','scope':'holdings'}})})
+    task=NS(scopes=['holdings'],operations=['read'],cost_policy=NS(mode=POLICY))
+    manifest.methods={'file':task}
     receipts={'r1':{'operation':'read'}}
-    assert describe(manifest,batch,receipts)=={'cost_carry':POLICY}
+    assert describe(manifest,batch,receipts,'file')=={'cost_carry':POLICY}
     for field,value in (('kind','value'),('timestamp_kind','retrieved'),('valuation','market'),('evidence',['r1','r2'])):
-        changed=copy.copy(batch);setattr(changed,field,value);assert describe(manifest,changed,receipts)=={}
+        changed=copy.copy(batch);setattr(changed,field,value);assert describe(manifest,changed,receipts,'file')=={}
     manifest.operations['read'].spec['proof']['kind']='json_statement'
-    assert describe(manifest,batch,receipts)=={}
+    assert describe(manifest,batch,receipts,'file')=={'cost_carry':POLICY}
+    task.cost_policy=None
+    assert describe(manifest,batch,receipts,'file')=={}

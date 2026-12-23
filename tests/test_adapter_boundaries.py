@@ -149,7 +149,7 @@ def test_scope_state_stays_local_to_connection_and_current_grant(tmp_path, relea
 def test_cost_conversion_uses_selected_quote_or_an_eligible_cached_rate():
     from decimal import Decimal
     from backend.quote_sources import convert_cost
-    row={'cost':'13','cost_currency':'USDT','price_as_of':'2026-04-09'}
+    row={'settlement_market':'crypto','cost':'13','cost_currency':'USDT','price_as_of':'2026-04-09'}
     snap={'as_of':'2026-04-01'}
     def as_usd(amount,currency):
         return Decimal(amount) if currency=='USD' else None

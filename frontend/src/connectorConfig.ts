@@ -35,8 +35,27 @@ export function fileAccept(manifest:any,method:string){
  return [...new Set(formats.flatMap((f:string)=>f==='pdf'?['.pdf']:f==='csv'?['.csv']:['.json','.txt']))].join(',');
 }
 
-export function credentialFields(manifest:any,method:string):string[]{
- return [...new Set<string>(manifest.methods[method].operations.flatMap((id:string)=>{
+export function selectedOperations(manifest:any,method?:string,scopes?:string[]):string[]{
+ if(!method)return Object.keys(manifest.operations);
+ const selected=manifest.methods[method],proof=selected.proof;
+ if(!scopes||proof?.kind!=='http_portfolio')return selected.operations;
+ const needed=new Set<string>([proof.identity_operation]);
+ for(const name of scopes){
+  const scope=proof.scopes[name];
+  if(!scope)continue;
+  for(const id of scope.evidence)needed.add(id);
+  const quote=scope.quote||scope.positions?.quote;
+  if(quote)needed.add(quote.operation);
+ }
+ return selected.operations.filter((id:string)=>{
+  const op=manifest.operations[id];
+  return needed.has(id)||op.capability.startsWith('checkpoint.')||
+    (op.capability==='portfolio.baseline.read'&&scopes.includes(op.spec.scope));
+ });
+}
+
+export function credentialFields(manifest:any,method:string,scopes?:string[]):string[]{
+ return [...new Set<string>(selectedOperations(manifest,method,scopes).flatMap((id:string)=>{
   const op=manifest.operations[id];
   return op.capability==='http.request'?[op.spec.auth?.key,op.spec.auth?.secret].filter((s:any)=>typeof s==='string'):[];
  }))];

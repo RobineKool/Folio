@@ -1,3 +1,4 @@
+import {selectedOperations} from './connectorConfig';
 import {BrowserPermissions} from './BrowserPermissions';
 import {InstrumentPermissions} from './InstrumentPermissions';
 import {AccrualPermissions} from './AccrualPermissions';
@@ -6,8 +7,7 @@ import {ActivityPermissions} from './ActivityPermissions';
 
 export function ConnectorPermissions({manifest,method,config,scopes}:{manifest:any;method?:string;config?:Record<string,any>;scopes?:string[]}){
  const selected=method?manifest.methods[method]:null,proof=selected?.proof;
- const allowed=proof?.kind==='http_portfolio'&&scopes?new Set([proof.identity_operation,...scopes.flatMap(s=>proof.scopes[s].evidence),...scopes.flatMap(s=>{const q=proof.scopes[s].quote||proof.scopes[s].positions?.quote;return q?[q.operation]:[]}),...selected.operations.filter((id:string)=>manifest.operations[id].capability==='portfolio.baseline.read'&&scopes.includes(manifest.operations[id].spec.scope))]):null;
- const ids:string[]=(selected?selected.operations:Object.keys(manifest.operations)).filter((id:string)=>!allowed||allowed.has(id)||manifest.operations[id].capability.startsWith('checkpoint.'));
+ const ids=selectedOperations(manifest,method,scopes);
  const desktop=ids.filter(id=>manifest.operations[id].capability.startsWith('desktop.'));
  const targets=[...new Set(desktop.map(id=>JSON.stringify(manifest.operations[id].spec.target)))];
  const browsers=Object.entries(manifest.methods).filter(([id,definition]:[string,any])=>(!method||id===method)&&definition.browser);

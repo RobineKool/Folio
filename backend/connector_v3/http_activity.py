@@ -148,6 +148,7 @@ class CostPool(Strict):
 class HttpActivity(Strict):
     scopes: list[Name] = Field(min_length=1,max_length=10)
     quote_asset: str = Field(min_length=1,max_length=80)
+    settlement_market: Literal['crypto'] | None = None
     lookback_days: int = Field(strict=True,ge=1,le=89)
     sources: list[ActivitySource] = Field(min_length=1,max_length=20)
     costs: CostPool | None = None
@@ -356,6 +357,6 @@ def describe(activity,observed,acquired_at,receipts,*,budget=lambda:None,cutoff=
                 values[ident]=money(row[counter.quantity])
         costs={'costs':{**activity.costs.model_dump(mode='json'),'meters':meters,
             **({'temporal_complete':True,'temporal_proof':temporal} if temporal is not None else {})}}
-    return {'version':1,'window':window.model_dump(mode='json'),'scopes':activity.scopes,'quote_asset':activity.quote_asset,**costs,
+    return {'version':1,'window':window.model_dump(mode='json'),'scopes':activity.scopes,'quote_asset':activity.quote_asset,'settlement_market':activity.settlement_market,**costs,
         'events':[flow.model_dump(mode='json') for flow in dedupe(result)],'sources':sources,
         'policy':digest(canonical(activity.model_dump(mode='json')))}

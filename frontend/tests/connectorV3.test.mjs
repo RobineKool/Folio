@@ -113,6 +113,10 @@ test('API credential fields and permissions are scoped to the selected method',a
  const api=JSON.parse(await readFile('../backend/connector_v3/packages/bybit/manifest.json','utf8'));
  assert.deepEqual(credentialFields(api,'api').sort(),['api_key','api_secret']);
  assert.deepEqual(credentialFields(manifest,'file'),[]);
+ const scoped=structuredClone(api);
+ scoped.operations.fund.spec.auth.key='custody_only';
+ assert.ok(credentialFields(scoped,'api',['fund']).includes('custody_only'));
+ assert.ok(!credentialFields(scoped,'api',['unified']).includes('custody_only'));
  const html=renderToStaticMarkup(createElement(ConnectorPermissions,{manifest:api,method:'api'}));
  assert.match(html,/https:\/\/api.bybit.com\/v5\/user\/query-api/);
  assert.match(html,/hmac_sha256/);assert.match(html,/不跟随重定向/);

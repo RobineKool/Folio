@@ -3,7 +3,10 @@
   "publisher": "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43",
   "minimum_versions": {
     "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43": {
-      "org.folio.binance": "4.0.0"
+      "org.folio.binance": "4.1.0",
+      "org.folio.usmart": "2.1.0",
+      "org.folio.licaitong": "2.1.0",
+      "org.folio.bybit.accounts": "2.2.0"
     }
   }
 }

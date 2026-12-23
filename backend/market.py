@@ -3,6 +3,7 @@
 Public responses are parsed as data (never executed). All URLs are fixed provider
 endpoints. Providers never receive portfolio quantities, account names or credentials.
 """
+import hashlib
 import json
 import re
 import threading
@@ -33,14 +34,14 @@ class MarketSettings(BaseModel):
     schedule: QuoteSchedule = Field(default_factory=lambda: QuoteSchedule(mode='interval'))
     include_estimates: bool = True
     include_source_quotes: bool = True
-    sources: dict[str, str] = Field(default_factory=dict)
+    sources: dict[str, str] = Field(default_factory=lambda: dict(DEFAULTS))
+    revision: str | None = Field(default=None, exclude=True, max_length=64)
 
     @model_validator(mode='after')
     def source_selection(self):
         for market, key in self.sources.items():
             if market not in DEFAULTS or (key != 'off' and (key not in SOURCES or SOURCES[key].market != market)):
                 raise ValueError('请选择已注册且支持该类资产的行情源。')
-        self.sources = {**DEFAULTS, **self.sources}
         return self
 
     def selected(self, market):
@@ -60,6 +61,17 @@ class MarketSettings(BaseModel):
         if self.high_volatility <= self.low_volatility + 4:
             raise ValueError('高波动阈值须比低波动阈值至少高 4 个百分点。')
         return self
+
+
+def settings_revision(saved):
+    # Bind a save to the exact catalog and persisted selection the user saw.
+    catalog_state = {key: (src.market, src.revision) for key, src in SOURCES.items()}
+    data = json.dumps([saved, catalog_state], sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+class SelectionConflict(ValueError):
+    pass
 
 
 def stored_settings(value):
@@ -123,6 +135,11 @@ class Providers:
                                               timeout=12, trust_env=False, follow_redirects=False)
         self.cache, self.cache_lock = {}, threading.RLock()
         self.deadline = time.monotonic() + 180
+        self.guard_settings = False
+
+    def check_selection(self, market):
+        if self.guard_settings and load_settings(self.vault).selected(market) != self.settings.selected(market):
+            raise MarketError('行情源已切换，本次结果未采用。')
 
     def close(self):
         self.client.close()
@@ -159,6 +176,7 @@ class Providers:
             return value
 
     def _reader(self, market, symbol):
+        self.check_selection(market)
         key = self.settings.selected(market)
         if key == 'off':
             raise MarketError('已关闭这类资产的公开行情。')
@@ -193,6 +211,7 @@ class Providers:
         if not all(c in rates[latest] for c in ('USD', 'CNY', 'HKD', 'SGD')):
             raise MarketError('参考汇率不完整。')
         with self.vault.transaction():
+            self.check_selection('fx')
             previous = self.vault.get('settings', 'fx', {})
             if latest >= (previous.get('as_of') or ''):
                 self.vault.put('settings','fx',{'rates':rates[latest], 'as_of':latest,
@@ -207,11 +226,14 @@ class Providers:
         return self.benchmark(symbol)['quote']
 
     def crypto(self, symbol):
-        return self._read('crypto', symbol)['quote']
+        _, io = self._reader('crypto', symbol)
+        return io.cached('snapshot:' + symbol, 0, lambda: self._read('crypto', symbol))['quote']
 
     def crypto_history(self, symbol):
         source, io = self._reader('crypto', symbol)
-        return source.history(io, symbol) if source.history else []
+        if source.history:
+            return source.history(io, symbol)
+        return io.cached('snapshot:' + symbol, 0, lambda: self._read('crypto', symbol)).get('history', [])
 
 
 def refresh_instrument(vault, providers, meta):
@@ -249,21 +271,39 @@ def refresh_instrument(vault, providers, meta):
                 result['history_error'] = '历史行情暂不可用，保留产品风险分类。'
         else:
             return None
+        previous = prior.get('quote')
+        if previous and datetime.fromisoformat(result['quote']['as_of']) < datetime.fromisoformat(previous['as_of']):
+            raise MarketError('行情时间早于已保存报价。')
         result['last_success'] = now()
         if history:
             measured = measure_risk(history, 365 if market == 'crypto' else 252,
                                     providers.settings.low_volatility, providers.settings.high_volatility, prior.get('risk'))
             result['risk'] = {**measured, 'basis': basis}
             result.pop('history_error', None)
-            vault.put('price_history', key, {'instrument_id': key, 'rows': history[-367:], 'basis': basis})
+        with vault.transaction():
+            if getattr(providers, 'guard_settings', False):
+                providers.check_selection(market)
+                if result.get('estimate'):
+                    providers.check_selection('us_stock')
+                    providers.check_selection('fx')
+            # A concurrent refresh may already have committed a newer observation.
+            if vault.get('market_data', key, {}) != prior:
+                return False
+            if history:
+                vault.put('price_history', key, {'instrument_id': key, 'rows': history[-367:], 'basis': basis})
+            vault.put('market_data', key, result)
+        return True
     except Exception:
         # Never echo third-party error bodies, HTTP URLs containing parameters, or headers.
+        result = {**prior, 'instrument_id':key, 'last_attempt':result['last_attempt']}
         result['error'] = '本次行情未更新，保留最后有效价格；请检查网络或稍后重试。'
         if market in DEFAULTS and providers.settings.selected(market) == 'off':
             result['error']='已关闭该类公开行情，保留上次有效记录。'
         result.pop('estimate', None)
-    vault.put('market_data', key, result)
-    return not bool(result['error'])
+        with vault.transaction():
+            if vault.get('market_data', key, {}) == prior:
+                vault.put('market_data', key, result)
+        return False
 
 
 class MarketEngine:
@@ -277,17 +317,43 @@ class MarketEngine:
         return load_settings(self.vault)
 
     def status(self):
-        settings = self.settings()
-        previous = self.vault.get('settings', 'market', {}).get('sources', {})
+        with self.vault.transaction():
+            settings = self.settings()
+            saved = self.vault.get('settings', 'market', {})
+        previous = saved.get('sources', {})
         paused = [m for m in DEFAULTS if previous.get(m, 'off') != 'off' and settings.selected(m) == 'off']
-        return {'settings': settings.model_dump(mode='json'), 'running': self.running, 'paused_sources': paused,
+        return {'settings': {**settings.model_dump(mode='json'), 'revision':settings_revision(saved)}, 'running': self.running, 'paused_sources': paused,
                 'sources': catalog(), 'selected': {market: settings.selected(market) for market in DEFAULTS},
                 'state': self.vault.get('job', 'market', {}),
                 'next_run': self.next_due.isoformat() if self.next_due else None}
 
-    def configure(self, settings):
-        with self.lock:
-            self.vault.put('settings', 'market', settings.pinned())
+    def configure(self, patch, *, from_ui=False):
+        with self.lock, self.vault.transaction():
+            current = self.settings()
+            saved = self.vault.get('settings', 'market')
+            updates = patch.model_dump(mode='json', exclude_unset=True)
+            changes = updates.pop('sources', {})
+            if patch.revision is not None and patch.revision != settings_revision(saved):
+                raise SelectionConflict('行情设置或来源定义已变化。请重新打开设置，核对后保存。')
+            merged = current.model_dump(mode='json')
+            if 'schedule' in updates:
+                updates['schedule'] = {**merged['schedule'], **updates['schedule']}
+            merged.update(updates)
+            ids = dict(saved.get('sources', {}))
+            revisions = dict(saved.get('source_revisions', {}))
+            for market, key in changes.items():
+                if key == current.selected(market):
+                    continue  # Saving unrelated options must preserve a suspended pin.
+                if from_ui and patch.revision is None:
+                    raise SelectionConflict('请先读取当前行情来源，核对后保存。')
+                ids[market] = key
+                if key == 'off':
+                    revisions.pop(market, None)
+                else:
+                    revisions[market] = SOURCES[key].revision
+            record = {**merged, 'sources': ids, 'source_revisions': revisions}
+            settings = stored_settings(record)
+            self.vault.put('settings', 'market', record)
             self.next_due = next_run(settings.schedule, datetime.now(UTC))
             state = self.vault.get('job', 'market', {})
             state['next_run'] = self.next_due.isoformat() if self.next_due else None
@@ -333,6 +399,7 @@ class MarketEngine:
                             and meta['category'] != 'money_fund'):
                         instruments[meta['id']] = meta
             provider = Providers(self.vault, settings)
+            provider.guard_settings = hasattr(provider, 'check_selection')
             fx_error = False
             try:
                 if settings.selected('fx') != 'off':provider.fx_history()

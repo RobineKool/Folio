@@ -25,7 +25,11 @@ class PositionGroup(Strict):
     count: NumberName
 
 
+from .schema import SecurityRules
+
+
 class PositionProof(Strict):
+    security: SecurityRules
     kind: str = Field(pattern=r'^desktop_positions$')
     scope: Name
     identity_operation: Name
@@ -196,7 +200,7 @@ def verify_positions(spec,manifest,output,*,acquired_at):
             ctx.prec=80
             for rows in groups:
                 for row in rows:
-                    if (not re.fullmatch(r'[A-Z][A-Z0-9.\-]{0,14}',row['symbol']) or row['symbol'] in seen
+                    if (not spec.security.accepts(row['symbol']) or row['symbol'] in seen
                             or not 1<=len(row['name'])<=150 or row['currency']!=spec.currency):
                         raise ConnectorError('EVIDENCE')
                     seen.add(row['symbol'])
@@ -208,7 +212,8 @@ def verify_positions(spec,manifest,output,*,acquired_at):
                         if not spec.omit_closed_positions:raise ConnectorError('EVIDENCE')
                         continue
                     total+=value
-                    holdings.append({'symbol':row['symbol'],'name':row['name'],'market':spec.market,'category':'stock','currency':spec.currency,
+                    holdings.append({'symbol':row['symbol'],'name':row['name'],'market':spec.market,
+                        'category':spec.security.classify(row['symbol'],q,price,value),'risk':spec.security.risk,'currency':spec.currency,
                         'quantity':format(q,'f'),'price':format(price,'f'),'value':format(value,'f'),'cost':format(q*unit,'f'),'note':spec.note,
                         'reported_returns':{'daily_label':spec.daily_label,'cumulative_label':spec.cumulative_label,
                             **{k:format(values[k],'f') for k in ('daily','cumulative','percent','unit_cost')}}})

@@ -23,7 +23,7 @@ class HostBroker:
     # The Windows worker contains Python/Node/Edge in one bounded OS job.
     # Other platforms have no equivalent verified process boundary yet.
     capabilities=DesktopBroker.capabilities|MailboxBroker.capabilities|HttpBroker.capabilities|CheckpointBroker.capabilities|BaselineBroker.capabilities|{REPRESENTATIONS,POSITIONS,POSITION_QUOTES,ACTIVITY_PAGES,ACTIVITY_TRANSFORMS,ACTIVITY_SPLIT,POOLED_COSTS,TEMPORAL,OBSERVATION_TIME,'portfolio.scoped_coverage.v1','http.activity.v1'}
-    capabilities=capabilities|{PREFIX_CAPABILITY,QUANTITY_CAPABILITY,CLOSED_POSITIONS_CAPABILITY,'http.inventory_filters.v1','portfolio.storage_partitions.v1'}
+    capabilities=capabilities|{'portfolio.cost_policy.v1','portfolio.security_rules.v1','browser.read_order.v1',PREFIX_CAPABILITY,QUANTITY_CAPABILITY,CLOSED_POSITIONS_CAPABILITY,'http.inventory_filters.v1','portfolio.storage_partitions.v1'}
     if os.name=='nt':capabilities=capabilities|BrowserBroker.capabilities
     simulation=False
 

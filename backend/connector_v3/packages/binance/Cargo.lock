@@ -23,7 +23,7 @@ dependencies = [
 
 [[package]]
 name = "folio-connector-example"
-version = "4.0.0"
+version = "4.1.0"
 dependencies = [
  "bigdecimal",
  "folio-connector-sdk",

@@ -11,66 +11,93 @@ from .package import inspect_package
 RELEASE_FILE = Path(__file__).resolve().parents[2] / 'packaging' / 'connector-release.json'
 
 
-def release_entries(record):
-    """Distribution selects membership only. It cannot grant signing authority."""
-    if record.get('format_version') != 1 or record.get('status') != 'release':
+def _entry(row):
+    ident = row['id']
+    if not re.fullmatch(r'org\.folio\.[a-z0-9][a-z0-9_.-]*', ident):
+        raise ValueError('Invalid release ID')
+    if row['channel'] == 'bundled':
+        valid = row['path'] == f'backend/adapters/bundled/{ident}.folio-adapter'
+    elif row['channel'] == 'optional':
+        valid = re.fullmatch(r'packaging/optional/[a-zA-Z0-9_.-]+-' + re.escape(row['version']) + r'\.folio-adapter', row['path'])
+    else:
+        valid = False
+    if not valid:
+        raise ValueError('Connector release channel or path differs')
+    return ident
+
+
+def release_entries(record, *, strict=True, issues=None):
+    """Strict for packaging. At runtime quarantine every occurrence of an ambiguous ID."""
+    from collections import Counter
+    if (not isinstance(record, dict) or record.get('format_version') != 1
+            or record.get('status') != 'release' or not isinstance(record.get('packages'), list)):
         raise ValueError('Unsupported connector release record')
     entries = {}
-    for row in record['packages']:
-        ident = row['id']
-        if ident in entries or not re.fullmatch(r'org\.folio\.[a-z0-9][a-z0-9_.-]*', ident):
-            raise ValueError('Invalid or duplicate release ID')
-        if row['channel'] == 'bundled':
-            valid = row['path'] == f'backend/adapters/bundled/{ident}.folio-adapter'
-        elif row['channel'] == 'optional':
-            valid = re.fullmatch(r'packaging/optional/[a-zA-Z0-9_.-]+-' + re.escape(row['version']) + r'\.folio-adapter', row['path'])
-        else:
-            valid = False
-        if not valid:
-            raise ValueError('Connector release channel or path differs')
-        entries[ident] = row
+    rows = record['packages']
+    counts = Counter(r['id'] for r in rows if isinstance(r,dict) and isinstance(r.get('id'),str))
+    for i, row in enumerate(rows, 1):
+        try:
+            ident = _entry(row)
+            if counts[ident] != 1:
+                raise ValueError('Duplicate release ID')
+            if strict:
+                for field in ('sha256','permission_hash','publisher'):
+                    if not re.fullmatch('[a-f0-9]{64}', row[field]):
+                        raise ValueError('Invalid release digest')
+                version(row['version'])
+            entries[ident] = row
+        except (KeyError, TypeError, ValueError):
+            if strict:
+                raise ValueError('Invalid or duplicate release entry') from None
+            if issues is not None:
+                issues.append(f'发布清单第 {i} 项无效或重复，已隔离。')
     return entries
 
 
+def _bundled(issues=None):
+    try:
+        if not RELEASE_FILE.is_file():
+            return {}
+        entries = release_entries(read_json(RELEASE_FILE.read_bytes()), strict=False, issues=issues)
+        return {k:r for k,r in entries.items() if r['channel'] == 'bundled'}
+    except (ValueError, OSError, RecursionError):
+        if issues is not None:
+            issues.append('随附目录无法读取，请检查安装文件。已安装的平台仍可单独核验。')
+        return {}
+
+
 def catalog_ids():
-    if not RELEASE_FILE.is_file():
-        return set()
-    entries = release_entries(read_json(RELEASE_FILE.read_bytes()))
-    return {ident for ident, row in entries.items() if row['channel'] == 'bundled'}
+    return set(_bundled())
 
 
-def _read_release(ident):
+def _read_release(ident, row):
     from ..adapters.trust import BUNDLED, official_key
-
+    from .package import permission_digest
     path = BUNDLED / (ident + '.folio-adapter')
-    if path.is_symlink():
+    if path.is_symlink() or not path.is_file():
         raise ConnectorError('PACKAGE')
-    if not path.is_file():
-        return None
-    raw = path.read_bytes()
-    package = inspect_package(raw, host_version=APP_VERSION)
+    package = inspect_package(path.read_bytes(), host_version=APP_VERSION)
     manifest, _ = package.contents()
-    row = release_entries(read_json(RELEASE_FILE.read_bytes()))[ident]
-    if (manifest.id != ident or package.publisher != official_key() or package.digest != row['sha256']
-            or manifest.version != row['version'] or package.publisher != row['publisher']):
+    if (manifest.id != ident or package.publisher != official_key() or package.digest != row.get('sha256')
+            or manifest.version != row.get('version') or package.publisher != row.get('publisher')
+            or permission_digest(manifest) != row.get('permission_hash')):
         raise ConnectorError('PACKAGE')
     return package, manifest
 
 
 def for_install(ident):
-    return _read_release(ident) if ident in catalog_ids() else None
+    row = _bundled().get(ident)
+    return _read_release(ident, row) if row else None
 
 
-def packages():
+def packages(issues=None):
     result = {}
-    for ident in sorted(catalog_ids()):
+    for ident, row in sorted(_bundled(issues).items()):
         try:
-            item = _read_release(ident)
-        except (ConnectorError, OSError):
-            # Explicit install and release verification still report this failure.
-            continue
-        if item:
-            result[ident] = item
+            result[ident] = _read_release(ident, row)
+        except (ConnectorError, OSError, ValueError):
+            if issues is not None:
+                issues.append(f'{ident} 随附文件缺失或核验未通过，已隔离。')
     return result
 
 

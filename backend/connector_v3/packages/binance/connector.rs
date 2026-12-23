@@ -79,7 +79,7 @@ fn instrument(rule:&Value,source:&str)->R<Value>{
         if matched.is_some(){return Err("INCOMPLETE")}
         matched=Some(json!({"market":p["market"],"symbol":symbol,"name":symbol,"category":p["category"],"currency":p["currency"]}));
     }
-    Ok(matched.unwrap_or_else(||json!({"market":rule["unknown_market"],"symbol":source,"name":source,"category":rule["category"],"currency":"USD"})))
+    Ok(matched.unwrap_or_else(||json!({"market":rule["unknown_market"],"symbol":source,"name":source,"category":rule["category"],"currency":rule["unknown_currency"]})))
 }
 fn arguments(rule:&Value,page:u64,entry:&Value)->Value{
     let mut args=if let Some(name)=rule["numbered_pages"]["argument"].as_str(){json!({name:page})}else{json!({})};

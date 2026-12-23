@@ -32,10 +32,12 @@
 
 | 适配包名称 | 包 ID | 当前版本 | 分发渠道 | 归档路径 |
 | --- | --- | --- | --- | --- |
-| 盈立 SG | `org.folio.usmart` | `2.0.11` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.usmart.folio-adapter` |
-| 微信理财通 | `org.folio.licaitong` | `2.0.2` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.licaitong.folio-adapter` |
-| 币安 | `org.folio.binance` | `4.0.1` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.binance.folio-adapter` |
-| Bybit 国际版 · 可选账户 | `org.folio.bybit.accounts` | `2.1.0` | 可选附件（`optional`） | `packaging/optional/bybit-accounts-2.1.0.folio-adapter` |
+| 盈立 SG | `org.folio.usmart` | `2.1.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.usmart.folio-adapter` |
+| 微信理财通 | `org.folio.licaitong` | `2.1.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.licaitong.folio-adapter` |
+| 币安 | `org.folio.binance` | `4.1.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.binance.folio-adapter` |
+| Bybit 国际版 · 可选账户 | `org.folio.bybit.accounts` | `2.2.0` | 可选附件（`optional`） | `packaging/optional/bybit-accounts-2.2.0.folio-adapter` |
+
+主程序仍为 v0.6.0。上表的四个版本同时作为本轮官方包的最低可用版本。按权限摘要逐包核验，旧包仅供历史追溯。更换版本后需要重新授权和核验计划。
 
 `backend/adapters/bundled/trust.json` 保存官方 Ed25519 公钥、指纹和按发布者与包 ID 约束的最低版本。签名私钥独立保存在仓库外。已发布适配包的内容不可变，规则、清单或样本变更都须递增包版本并重新签发。早期协议包只作为拒绝接入的测试样本。构建时核对[行情扩展目录](../development/market-extensions.md)中每项定义的摘要。
 

@@ -79,18 +79,22 @@ def select_latest_snapshots(records):
 def holding_id(snap, holding):
     if snap['source'] in ('manual', 'cash') and snap.get('partition_id','holdings') == 'holdings':
         return hashlib.sha256(f"{snap['source']}:{snap['account']}:{holding['symbol']}".encode()).hexdigest()[:24]
-    partition = snap['partition_id']
+    from .adapters.package import canonical
     from .connector_v3.coverage import managed
-    if managed(snap):
-        partition = snap.get('summary',{}).get('identity_partition', partition)
-    return hashlib.sha256(f"{snap['account_id']}:{partition}:{holding.get('market', '')}:{holding['symbol']}".encode()).hexdigest()[:24]
+    summary = snap.get('summary', {})
+    symbol = holding.get('market', '') + ':' + holding['symbol']
+    # Two simultaneous balances may share a display group. Only equivalent
+    # coverage (e.g. a statement and a live table) shares an edit identity.
+    unit = summary.get('holding_units', {}).get(symbol) if managed(snap) else None
+    scope = ['coverage', unit] if unit else ['storage', snap['partition_id']]
+    return hashlib.sha256(canonical([snap.get('platform_id'), snap['account_id'], scope,
+                                     symbol, holding.get('currency')])).hexdigest()[:24]
 
 
 def dashboard(vault, base='USD', include_estimates=None):
     manifests = {p['id']: p['manifest'] for p in vault.all('connector_package')}
     fx = vault.get('settings', 'fx', {'rates': {}, 'as_of': None})
     rates = {k: D(v) for k, v in fx['rates'].items()}
-    rates['EUR'] = D(1)
 
     def convert(amount, currency):
         if amount is None:
@@ -160,7 +164,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             for field in ('exposure', 'liquidity'):
                 if override.get(field):
                     meta[field] = override[field]
-            market = vault.get('market_data', meta['id'], {})
+            market = vault.get('market_data', meta['id'], {}) if meta['market'] != 'none' else {}
             risk_data = market.get('risk')
             automatic, risk_reason = default_risk(meta, risk_data)
             risk_mode = override.get('risk_mode', 'manual' if 'risk' in override else 'auto')

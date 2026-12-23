@@ -42,7 +42,7 @@ def test_reference_fx_uses_only_public_endpoint_and_preserves_decimal_rates(loca
         factory(transport=httpx.MockTransport(response)))
     assert '2026-10-23' in sync_fx(local)
     rates = local.get('settings', 'fx')
-    assert rates['rates'] == {'USD': '1.123456', 'CNY': '7.987654', 'HKD': '8.765432', 'SGD': '1.456789'}
+    assert rates['rates'] == {'EUR': '1', 'USD': '1.123456', 'CNY': '7.987654', 'HKD': '8.765432', 'SGD': '1.456789'}
     assert rates['source'] == 'ECB 参考汇率' and rates['as_of'] == '2026-10-23'
     assert len(calls) == 1 and str(calls[0].url) == 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
     assert not calls[0].headers.get('authorization')

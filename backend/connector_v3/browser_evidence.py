@@ -79,6 +79,7 @@ class BrowserPortfolioProof(Strict):
     allow_empty: bool = False
     empty: Check | None = None
     warnings: list[str] = Field(default_factory=list,max_length=12)
+    read_order: Literal['summary_first','inventory_first'] = 'summary_first'
     settle_ms: int = Field(default=500,ge=500,le=2000)
 
     @model_validator(mode='after')
@@ -185,7 +186,10 @@ def _reconstruct(proof, manifest, method, receipts, acquired_at, *, deadline, ca
     budget();reader=Reader()
     ordered=list(receipts.items())
     reads=[(ref,r) for ref,r in ordered if manifest.operations[r['operation']].capability=='browser.read']
-    pattern=[spec.identity_operation,spec.summary_operation,spec.table_operation,spec.identity_operation]*2
+    body = [spec.summary_operation, spec.table_operation]
+    if spec.read_order == 'inventory_first':
+        body.reverse()
+    pattern=[spec.identity_operation,*body,spec.identity_operation]*2
     if [r['operation'] for ref,r in reads]!=pattern:raise ConnectorError('EVIDENCE')
     ticks=[r.get('monotonic_ms') for ref,r in reads]
     if any(type(v) is not int for v in ticks) or ticks!=sorted(ticks):raise ConnectorError('EVIDENCE')
@@ -209,11 +213,11 @@ def _reconstruct(proof, manifest, method, receipts, acquired_at, *, deadline, ca
         identities.append(reader.cell(spec.identity,rows[0]))
     if not identities[0] or len(set(identities))!=1:raise ConnectorError('IDENTITY')
     if any(observations[i]!=observations[i+4] for i in range(4)):raise ConnectorError('INCOMPLETE')
-    summary=observations[5]['items']
+    summary=observations[4+pattern.index(spec.summary_operation)]['items']
     if len(summary)!=1:raise ConnectorError('EVIDENCE')
     summary=summary[0];total=reader.number(spec.total,summary)
     if total is None or total<0 or any(not reader.check(check,summary) for check in spec.summary_checks):raise ConnectorError('EVIDENCE')
-    table=observations[6]['items']
+    table=observations[4+pattern.index(spec.table_operation)]['items']
     if spec.count and reader.number(spec.count,summary)!=len(table):raise ConnectorError('INCOMPLETE')
     if not table and (not spec.allow_empty or total!=0 or not reader.check(spec.empty,summary)):
         raise ConnectorError('INCOMPLETE')

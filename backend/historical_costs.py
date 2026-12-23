@@ -32,6 +32,7 @@ class Pool:
     members: tuple[Member, ...]
     cost_source: str
     note: str
+    settlement_market: str | None = None
 
 
 def allocation(pool, snapshots):
@@ -87,7 +88,8 @@ def allocation(pool, snapshots):
     except ValueError:
         return {}
     return {positions[key]: {'cost': format(amount, 'f'), 'cost_currency': pool.currency,
-        'cost_source': pool.cost_source, 'cost_note': pool.note} for key, amount in amounts.items()}
+        'cost_source': pool.cost_source, 'cost_note': pool.note,
+        **({'settlement_market':pool.settlement_market} if pool.settlement_market else {})} for key, amount in amounts.items()}
 
 
 def applied_costs(pools, snapshots):

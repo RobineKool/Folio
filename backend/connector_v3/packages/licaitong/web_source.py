@@ -54,7 +54,7 @@ def declarations():
         'summary_operation':'web_summary','total':number('total'),
         'reported_totals':{'daily':number('yesterday',True),'cumulative':number('cumulative',True),
             'daily_label':'昨日收益(元)','cumulative_label':'累计收益(元)'},
-        'table_operation':'web_inventory','groups':groups,'currency':'CNY','warnings':WARNINGS}
+        'table_operation':'web_inventory','groups':groups,'currency':'CNY','warnings':WARNINGS,'read_order':'summary_first'}
     return layout,proof
 
 

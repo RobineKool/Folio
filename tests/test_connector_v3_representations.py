@@ -39,7 +39,7 @@ def related(*,group='flexible',empty=False):
     raw['operations']['wallet']=operation
     proof['operations']['wallet']={'rows':'items','unique':['coin']}
     proof['scopes']['wallet']={'evidence':['wallet'],'sources':[{'operation':'wallet','symbol':'coin','quantities':['quantity']}],
-        'market':'synthetic_receipt','unknown_market':'synthetic_receipt','category':'other'}
+        'market':'synthetic_receipt','unknown_market':'synthetic_receipt','unknown_currency':'USD','category':'other'}
     bodies['wallet']=[(None,[{'coin':'R-BTC','quantity':'2'},{'coin':'R-UNKNOWN','quantity':'5'}])]
     manifest=Manifest.model_validate(raw)
     receipts=[copy.deepcopy(next(iter(value.receipts.values())))];second={}

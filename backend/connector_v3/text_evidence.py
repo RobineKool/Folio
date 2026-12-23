@@ -35,7 +35,11 @@ class EmptySection(Strict):
     lookahead: int = Field(default=240,ge=1,le=2000)
 
 
+from .schema import SecurityRules
+
+
 class TextPortfolioProof(Strict):
+    security: SecurityRules
     kind: Literal['text_portfolio']
     scope: Name
     identity: Capture
@@ -54,7 +58,7 @@ class TextPortfolioProof(Strict):
     market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
     stock_note: str = Field(default='',max_length=500)
     cash_name: str = Field(min_length=1,max_length=150)
-    adjustment_symbol: str | None = Field(default=None,min_length=1,max_length=80)
+    adjustment_symbol: str = Field(min_length=1,max_length=80)
     rounding_name: str = Field(min_length=1,max_length=150)
     rounding_note: str = Field(max_length=500)
     warnings: list[str] = Field(default_factory=list,max_length=10)
@@ -151,17 +155,17 @@ def reconstruct(proof,observation,receipt):
                 q,s,p,v=(amount(row[k]) for k in ('quantity','settled','price','value'))
                 if min(q,s,p,v)<0:raise ConnectorError('EVIDENCE')
                 total+=v;product+=q*p;unsettled|=s!=q
-                holdings.append({'symbol':row['symbol'],'name':row['name'],'market':spec.market,'category':'stock','risk':'high',
+                holdings.append({'symbol':row['symbol'],'name':row['name'],'market':spec.market,'category':spec.security.classify(row['symbol'],q,p,v),'risk':spec.security.risk,
                     'currency':spec.currency,'quantity':format(q,'f'),'settled':format(s,'f'),'price':format(p,'f'),
                     'value':format(v,'f'),'price_as_of':stamp,'note':spec.stock_note})
             difference=values['securities']-total
             if (abs(difference)>Decimal(spec.total_tolerance) or
-                abs(values['securities']-product.quantize(Decimal('.01'),rounding=ROUND_HALF_UP))>Decimal(spec.product_tolerance) or
+                abs(values['securities']-product.quantize(Decimal(1).scaleb(-spec.security.value_places),rounding=ROUND_HALF_UP))>Decimal(spec.product_tolerance) or
                 abs(values['securities']+values['cash']-values['debt']-values['net'])>Decimal(spec.net_tolerance)):
                 raise ConnectorError('EVIDENCE')
             warnings=list(spec.warnings)
             if difference:
-                holdings.append({'symbol':spec.adjustment_symbol or 'ADJUSTMENT.'+spec.currency,'name':spec.rounding_name,'category':'other','currency':spec.currency,
+                holdings.append({'symbol':spec.adjustment_symbol,'name':spec.rounding_name,'category':'other','currency':spec.currency,
                     'quantity':'1','value':format(difference,'f'),'note':spec.rounding_note})
                 warnings.append(spec.rounding_warning)
             cash=format(values['cash'],'f')

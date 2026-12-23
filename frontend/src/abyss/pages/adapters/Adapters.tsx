@@ -42,7 +42,8 @@ export function Adapters() {
       {code: '03 / LOCAL', label: '解析位置', value: '本机', foot: '专用凭证在本机加密保存'},
     ]}/>
     <section className="psec" aria-label="平台管理"><SectionHead tag="PLATFORMS" title="平台与适配包" tools={<button className="btn btn-primary btn-sm" disabled={busy} onClick={() => { setError(''); setImporting(true); }}><Icon name="upload"/>导入适配包</button>}/><p className="pnote"><Icon name="shield"/>核对发布者、读取范围与软件兼容性后安装；网络路径在备份与设置中管理。</p>
-      <ErrorNotice message={loadError} retry={() => void reload()}/>{!preview && !manage && !importing && !uninstall && <ErrorNotice message={error}/>}
+      {catalog.issues?.map((issue:string) => <ErrorNotice message={issue} key={issue}/>)}
+    <ErrorNotice message={loadError} retry={() => void reload()}/>{!preview && !manage && !importing && !uninstall && <ErrorNotice message={error}/>}
       {!data && !loadError && <EmptyPanel>正在读取已安装平台…</EmptyPanel>}
       <div className="ad-grid">{items.map((p) => {
         const channel = p.update_channel || (p.manifest.update_url ? 'online' : p.official && p.bundled ? 'bundled' : 'manual');

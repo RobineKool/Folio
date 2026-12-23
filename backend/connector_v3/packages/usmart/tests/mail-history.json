@@ -175,6 +175,24 @@
               },
               "complete_reason": "成交、逐项费用及结单现金汇总已对平；证券提存为空。",
               "incomplete_reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。"
+            },
+            "adjustment_symbol": "ROUNDING.USD",
+            "security": {
+              "first": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+              "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+              "max_length": 15,
+              "category": "stock",
+              "categories": {
+                "SPY": "etf",
+                "QQQ": "etf",
+                "VOO": "etf",
+                "VTI": "etf",
+                "IVV": "etf"
+              },
+              "quantity_places": 18,
+              "price_places": 18,
+              "value_places": 2,
+              "risk": "high"
             }
           }
         },
@@ -326,6 +344,24 @@
               },
               "complete_reason": "成交、逐项费用及结单现金汇总已对平；证券提存为空。",
               "incomplete_reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。"
+            },
+            "adjustment_symbol": "ROUNDING.USD",
+            "security": {
+              "first": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+              "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+              "max_length": 15,
+              "category": "stock",
+              "categories": {
+                "SPY": "etf",
+                "QQQ": "etf",
+                "VOO": "etf",
+                "VTI": "etf",
+                "IVV": "etf"
+              },
+              "quantity_places": 18,
+              "price_places": 18,
+              "value_places": 2,
+              "risk": "high"
             }
           }
         },

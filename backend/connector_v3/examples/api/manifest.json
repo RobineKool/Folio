@@ -89,6 +89,7 @@
               }
             ],
             "unknown_market": "unmapped_synthetic",
+            "unknown_currency": "USD",
             "warnings": [
               "合成 API；数量来自源站，价格与成本未知。"
             ]

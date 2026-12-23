@@ -4,16 +4,18 @@
   "id": "org.folio.licaitong",
   "name": "理财通",
   "author": "持仓簿",
-  "description": "理财通迁移开发构建：网页市值与资产证明 PDF/邮件规则在包内执行；网页身份连续性、账户迁移和真实样本验收仍在进行。",
+  "description": "基金资产证明文件、邮件同步及手动网页读取。",
   "license": "MIT",
-  "version": "2.0.2",
-  "min_app": "0.5.0",
+  "version": "2.1.0",
+  "min_app": "0.6.0",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
     "file.read_text",
     "mail.attachments",
     "file.paged_portfolio.v1",
+    "portfolio.cost_policy.v1",
+    "browser.read_order.v1",
     "browser.v1",
     "browser.portfolio.v1",
     "browser.responses.v1",
@@ -67,6 +69,9 @@
       ],
       "progress": {
         "reading": "正在读取并核对完整基金资产证明…"
+      },
+      "cost_policy": {
+        "mode": "confirmed_equal_quantity.v1"
       }
     },
     "mail": {
@@ -100,6 +105,9 @@
           "default": "腾讯理财通持有明细证明",
           "max_length": 180
         }
+      },
+      "cost_policy": {
+        "mode": "confirmed_equal_quantity.v1"
       }
     },
     "web": {
@@ -802,7 +810,8 @@
           "网页市值快照：时间为本次读取时间，平台未提供市值所属日期；不代表实时行情。",
           "份额、单位净值和成本未知；不沿用旧份额估值，不用累计收益反推成本。",
           "仅包含页面可核对的基金资产，不代表全部微信资产；在途金额以平台展示口径为准。"
-        ]
+        ],
+        "read_order": "summary_first"
       },
       "progress": {
         "opening": "正在打开独立 Edge 资产页…",
@@ -1067,5 +1076,5 @@
     "tests/web-second-read-changed.json"
   ],
   "source_url": "https://www.tencentwm.com/web/v3/account/account.shtml",
-  "changes": "补充同一官网 .www.tencentwm.com 的域 Cookie 保存声明，避免已扫码状态在保存时被过滤；需重新审阅授权并首次扫码。网页仍为弱昵称、仅手动；PDF/邮件及金融解析不变，免扫码复用待真实复查。"
+  "changes": "明示证明的等量成本确认条件和网页重复核验顺序。网页仅核对来源市值，不推算份额。"
 }

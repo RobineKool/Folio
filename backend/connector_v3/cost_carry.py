@@ -12,14 +12,23 @@ def same_identity(current, previous):
                     for k in ('identity_namespace', 'account_fingerprint')))
 
 
-def describe(manifest,batch,receipts):
-    # This runs only after independent financial verification. A guest result
-    # has no cost-policy field and cannot opt itself into continuation.
-    if batch.kind!='quantity_value' or batch.timestamp_kind!='source' or batch.valuation!='source':return {}
-    if len(batch.evidence)!=1:return {}
-    record=receipts.get(batch.evidence[0],{})
-    op=manifest.operations.get(record.get('operation'))
-    if not op or op.capability!='file.read_text':return {}
-    proof=op.spec.get('proof') or {}
-    if proof.get('kind')!='paged_portfolio' or proof.get('scope')!=batch.scope:return {}
+def describe(manifest, batch, receipts, method):
+    """A signed request for a facility is not evidence of eligibility."""
+    task = manifest.methods[method]
+    policy = task.cost_policy
+    if (not policy or batch.kind != 'quantity_value' or batch.timestamp_kind != 'source'
+            or batch.scope not in task.scopes or len(batch.evidence) != 1):
+        return {}
+    operation = receipts.get(batch.evidence[0], {}).get('operation')
+    if operation not in task.operations:
+        return {}
+    op = manifest.operations[operation]
+    if op.capability != 'file.read_text' or (op.spec.get('proof') or {}).get('scope') != batch.scope:
+        return {}
+    if policy.mode == 'statement_activity.v1':
+        if not batch.cost_activity:
+            return {}
+        return {'statement_calendar': policy.model_dump(mode='json')}
+    if policy.mode != POLICY or batch.valuation != 'source':
+        return {}
     return {'cost_carry':POLICY}

@@ -11,6 +11,8 @@ import pytest
 from backend.adapters.package import build_package, canonical, digest, read_json, read_signed_archive
 from backend.app import create_app
 from backend.connector_v3.tooling import load_files
+from backend.connector_v3.package import permission_digest
+from backend.connector_v3.schema import WireManifest
 from backend.models import Holding, Snapshot
 from backend.portfolio import save_snapshot
 from backend.vault import Vault
@@ -33,9 +35,10 @@ def bundled(tmp_path, monkeypatch):
     (folder / 'unlisted.folio-adapter').write_bytes(b'invalid file outside catalog')
     publication = tmp_path / 'connector-release.json'
     def publish(data):
-        version = read_json(read_signed_archive(data)['files']['manifest.json'])['version']
+        manifest = WireManifest.model_validate(read_json(read_signed_archive(data)['files']['manifest.json']))
         publication.write_bytes(canonical({'format_version':1, 'status':'release', 'packages':[{
-            'id':IDENT, 'channel':'bundled','publisher':publisher, 'version':version,'sha256':digest(data),
+            'id':IDENT, 'channel':'bundled','publisher':publisher, 'version':manifest.version,'sha256':digest(data),
+            'permission_hash':permission_digest(manifest),
             'path':'backend/adapters/bundled/'+IDENT+'.folio-adapter'}]}))
     publish(raw)
     monkeypatch.setattr('backend.connector_v3.bundled.RELEASE_FILE',publication)

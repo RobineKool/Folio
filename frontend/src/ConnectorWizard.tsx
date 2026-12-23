@@ -47,7 +47,10 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
  connectionRef.current=connection?.id||'';
  const selectableMethods=offeredMethods(m);
  const needsBaseline=!!selectedMethod.baseline&&scopes.includes(selectedMethod.baseline.scope);
- const editingApi=credentialFields(m,method).length>0&&(!connection?.credentials?.api||editingCredentials);
+ const apiFields=credentialFields(m,method,scopes);
+ const storedFields=connection?.credentials?.api?credentialFields(m,method,connection.scopes):[];
+ const savedApi=!!connection?.credentials?.api&&apiFields.length===storedFields.length&&apiFields.every(id=>storedFields.includes(id));
+ const editingApi=apiFields.length>0&&(!savedApi||editingCredentials);
  const hasPdfPassword=['file','mail'].includes(selectedMethod.kind)&&selectedMethod.operations.some((id:string)=>m.operations[id].capability==='file.read_text'&&m.operations[id].spec.format==='pdf');
  const secretDraft=(selectedMethod.kind==='mail'&&(editingAuth||!!auth))||(hasPdfPassword&&(editingPassword||!!password));
  const consentInput=useRef<HTMLInputElement>(null),errorNotice=useRef<HTMLParagraphElement>(null);
@@ -99,8 +102,8 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
     const current=await api('/connections');if(!current.mail_connection?.username||(current.mail_connection.mail_provider==='microsoft'?!current.microsoft?.connected:!current.credentials?.mail?.auth_code))throw Error('请先保存邮箱并完成授权。');
    }
    if(advance&&hasPdfPassword&&(editingPassword||password))throw Error('请先保存 PDF 密码，或取消修改后继续。');
-   const fields=credentialFields(m,method),hasNew=fields.some(id=>!!apiCredentials[id]);
-   if(fields.length&&(hasNew||editingCredentials||!connection?.credentials?.api)&&fields.some(id=>!apiCredentials[id]))throw Error('请完整填写此连接所需的 API 凭证。');
+   const fields=apiFields,hasNew=fields.some(id=>!!apiCredentials[id]);
+   if(fields.length&&(hasNew||editingCredentials||!savedApi)&&fields.some(id=>!apiCredentials[id]))throw Error('请完整填写此连接所需的 API 凭证。');
    const saved=await api('/connectors/connections'+(connection?'/'+connection.id:''),{...connectionConfiguration(),desktop_navigation:needsNavigation&&navigation,browser_actions:needsBrowserActions&&browserActions});
    connectionSaved();
    setConnection((current:any)=>({...current,...saved}));
@@ -158,7 +161,7 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
  const browserNeedsSession=selectedMethod.kind==='browser'&&!!selectedMethod.browser.network.storage_origins?.length;
  const canSchedule=connection?.verified&&connection?.identity_kind==='stable'&&automaticSource(selectedMethod.kind)&&(!browserNeedsSession||connection.credentials?.browser)&&(!needsBaseline||connection.baseline?.valid);
  function nextButtonLabel(){
-  if(step===2)return credentialFields(m,method).length&&connection?.credentials?.api&&!editingCredentials?'继续首次核对':'保存并继续';
+  if(step===2)return apiFields.length&&savedApi&&!editingCredentials?'继续首次核对':'保存并继续';
   if(step===3){
    if(savingPreview)return '正在保存并加载计划…';
    return preview?'确认完整持仓并保存':'查询并预览';
@@ -181,7 +184,7 @@ export function ConnectorWizard({adapter,initialAccount='',initialConnection='',
    </>}
    {step===1&&<><p>账户：{selected?.name}</p><label className="field">同步方式（必填）<select value={method} disabled={!!connection} onChange={e=>{const id=e.target.value;setAuth('');setPassword('');setEditingAuth(false);setEditingPassword(false);setApiCredentials({});setEditingCredentials(false);setMethod(id);setScopes(defaultScopes(m.methods[id]));setConfig(defaults(m.methods[id].config));setAccepted(false);setNavigation(false);setBrowserActions(false);setSaveBrowserSession(false)}}>{selectableMethods.map(([id,v]:[string,any])=><option key={id} value={id}>{v.label}</option>)}</select></label>{connection&&selectableMethods.length>1&&<p className="help">已有连接的同步方式已固定。切换方式请返回“选择账户”，选择“创建新连接”；其他可用方式：{selectableMethods.filter(([id])=>id!==method).map(([,v]:[string,any])=>v.label).join('、')}。</p>}<p className="help">至少选择一个范围；各范围单独记录，共同核对后一起入账。</p>{selectedMethod.scopes.map((id:string)=><label key={id} className="checkbox"><input type="checkbox" checked={scopes.includes(id)} onChange={e=>setScopes(v=>e.target.checked?[...v,id]:v.filter(s=>s!==id))}/><span>{m.scopes[id].label}<small className="help"> · {m.scopes[id].description}</small></span></label>)}</>}
    {step===2&&<>{reuseNotice&&<p className="notice" role="status">{reuseNotice}</p>}
-    <ApiCredentialFields fields={credentialFields(m,method)} definitions={m.credentials} values={apiCredentials} saved={!!connection?.credentials?.api} editing={editingCredentials} onChange={(id,value)=>setApiCredentials(v=>({...v,[id]:value}))} onEdit={()=>{setApiCredentials({});setEditingCredentials(true)}} onCancel={()=>{setApiCredentials({});setEditingCredentials(false);setError('')}} authorization={accessConsent} saveControl={<button className="secondary api-credentials-save" disabled={!accepted||credentialFields(m,method).some(id=>!apiCredentials[id])} onClick={()=>void work(()=>saveInformation(false))}>保存 API 凭证</button>}/>
+    <ApiCredentialFields fields={apiFields} definitions={m.credentials} values={apiCredentials} saved={savedApi} editing={editingCredentials} onChange={(id,value)=>setApiCredentials(v=>({...v,[id]:value}))} onEdit={()=>{setApiCredentials({});setEditingCredentials(true)}} onCancel={()=>{setApiCredentials({});setEditingCredentials(false);setError('')}} authorization={accessConsent} saveControl={<button className="secondary api-credentials-save" disabled={!accepted||credentialFields(m,method).some(id=>!apiCredentials[id])} onClick={()=>void work(()=>saveInformation(false))}>保存 API 凭证</button>}/>
     {Object.entries(selectedMethod.config).map(([id,f]:[string,any])=><label className="field" key={id}>{f.label}（{f.required?'必填':'选填'}）{f.type==='boolean'?<input type="checkbox" checked={config[id]??f.default??false} onChange={e=>setConfig(v=>({...v,[id]:e.target.checked}))}/>:f.type==='choice'?<select value={config[id]??''} onChange={e=>setConfig(v=>({...v,[id]:e.target.value}))}><option value="">请选择</option>{f.choices.map((s:string)=><option key={s}>{s}</option>)}</select>:<input type={f.type==='integer'?'number':'text'} value={config[id]??''} maxLength={f.max_length} min={f.minimum} max={f.maximum} onChange={e=>setConfig(v=>({...v,[id]:e.target.value===''?undefined:f.type==='integer'?Number(e.target.value):e.target.value}))}/>}<small>{f.description}</small></label>)}
     {selectedMethod.kind==='file'&&<FileDropZone label="完整持仓文件（必填）" accept={fileAccept(m,method)} maxBytes={12*1024*1024} file={file} disabled={busy} onChange={setFile} nextAction="保存并继续"/>}
     {selectedMethod.kind==='mail'&&<MailboxConnection config={mail?.mail_connection} api={api} onEditingChange={setMailboxEditing} onChange={()=>{setAuth('');setEditingAuth(false);void readMail()}} authentication={provider=>provider==='microsoft'?<MicrosoftConnect status={mail?.microsoft} api={api} onChange={()=>void readMail()}/>:<SecretCredentialField label="邮箱授权码" scope="共用投资邮箱；所有邮件同步连接共用，修改后需重新确认已有邮件连接。" saved={!!mail?.credentials?.mail?.auth_code} editing={editingAuth} value={auth} maxLength={300} description="请使用 IMAP 授权码或应用密码，服务商允许时也可用独立邮箱密码。点保存后加密保存，不读取邮件。" onChange={setAuth} onEdit={()=>{setAuth('');setEditingAuth(true)}} onCancel={()=>{setAuth('');setEditingAuth(false);setError('')}} onSave={()=>void work(saveMailAuth)}/>}/>}

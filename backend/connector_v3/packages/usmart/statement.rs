@@ -94,7 +94,7 @@ fn parse(text:&str,receipt:&Value)->Result<(String,Value),String> {
         let q=dec(&row[4])?;let settled=dec(&row[5])?;let price=dec(&row[6])?;let value=dec(&row[7])?;
         if [&q,&settled,&price,&value].iter().any(|v|**v<D::zero()){return Err("INCOMPLETE".into())}
         total+=&value;exact+=&q*&price;unsettled|=q!=settled;
-        holdings.push(json!({"symbol":&row[1],"name":&row[2],"currency":"USD","market":"us_stock","category":"stock","risk":"high",
+        holdings.push(json!({"symbol":&row[1],"name":&row[2],"currency":"USD","market":"us_stock","category":crate::category(&row[1]),"risk":"high",
             "quantity":q.to_string(),"settled":settled.to_string(),"price":price.to_string(),"value":value.to_string(),
             "price_as_of":stamp,"note":"结单收市价；成本未提供；风险为内部默认分类"}));
     }

@@ -33,7 +33,9 @@ def describe(manifest,batch):
         candidates=[name for name,c in applicable.items() if currency in c.liabilities]
         if len(candidates)!=1 or candidates[0] not in assigned:raise ConnectorError('EVIDENCE')
         assigned[candidates[0]]['liabilities'].append(currency)
-    return {'coverage_units':assigned,'identity_partition':scope.identity_partition or batch.scope}
+    units = {batch.holdings[i].market + ':' + batch.holdings[i].symbol: unit
+             for unit, data in assigned.items() for i in data['holdings']}
+    return {'coverage_units':assigned, 'holding_units':units, 'identity_partition':scope.identity_partition or batch.scope}
 
 
 def slots(manifest,scopes):

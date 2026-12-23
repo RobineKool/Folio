@@ -82,16 +82,19 @@ def standardize(*, package, manifest, connection, account, output, result, finge
             warnings=batch.warnings,
             source_hash=source_hash,adapter={'id':manifest.id,'protocol':3,'version':manifest.version,'digest':package.digest},
             summary={'asset_table':proof,'partition_title':partition_title(manifest, batch.scope),
+                'identity_partition':manifest.scopes[batch.scope].identity_partition or batch.scope,
                 'kind':batch.kind,'connector_scope':batch.scope,'connector_scope_label':manifest.scopes[batch.scope].label,
                 'totals':batch.totals,'account_fingerprint':fingerprint,'acquired_at':stamp,
                 'identity_namespace':namespace,'identity_kind':result.identity.kind,
                 **coverage_description(manifest,batch),
-                **cost_carry_description(manifest,batch,output.receipts),
+                **cost_carry_description(manifest,batch,output.receipts,output.method),
                 **relations,
                 **instruments,
                 **positions,
                 'timestamp_kind':batch.timestamp_kind,'valuation':'quantity' if batch.kind=='quantity' else batch.valuation,'provider':manifest.name,
-                'statement_activity':batch.cost_activity.model_dump(mode='json') if batch.cost_activity else None,
+                'statement_activity':batch.cost_activity.model_dump(mode='json') if (
+                    batch.cost_activity and manifest.methods[output.method].cost_policy
+                    and manifest.methods[output.method].cost_policy.mode == 'statement_activity.v1') else None,
                 **({'reported_totals':{**batch.reported_totals.model_dump(),'provider':manifest.name}} if batch.reported_totals else {}),
                 'reported_returns':{h.market+':'+h.symbol:{**h.reported_returns.model_dump(),'provider':manifest.name}
                     for h in batch.holdings if h.reported_returns}}))

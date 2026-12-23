@@ -65,8 +65,6 @@ def account_partition(manifest, scope, summary=None):
 
 def account_partition_names(manifest):
     scopes = manifest.get('scopes', {})
-    if not scopes or any(s.get('kind') != 'quantity' for s in scopes.values()):
-        return []
     groups = dict(account_partition(manifest, name) for name in scopes)
     return list(groups.values())
 

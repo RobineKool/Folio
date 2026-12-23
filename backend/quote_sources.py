@@ -92,7 +92,7 @@ def convert_cost(holding, snapshot, selected, convert, cached):
             and holding.get('price_as_of') == selected.get('as_of') and selected.get('as_of')
             and datetime.fromisoformat(selected['as_of']) >= datetime.fromisoformat(snapshot['as_of'])):
         return convert(D(amount) * positive(pair['rate']), pair['quote'])
-    if currency == holding.get('currency'):
+    if currency == holding.get('currency') or holding.get('settlement_market') != 'crypto':
         return None
     price = cached('crypto:' + currency)
     if (price and datetime.fromisoformat(price['as_of']) >= datetime.fromisoformat(snapshot['as_of'])):

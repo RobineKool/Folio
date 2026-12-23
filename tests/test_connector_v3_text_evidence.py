@@ -19,10 +19,7 @@ PROOF=Path(__file__).parents[1]/'backend/connector_v3/packages/usmart/statement-
 
 @pytest.fixture
 def proof():
-    from backend.connector_v3.schema import Manifest
-    from backend.connector_v3.evidence import statement_proof
-    manifest = Manifest.model_validate_json((PROOF.parent / 'manifest.json').read_bytes())
-    return statement_proof(manifest, read_json(PROOF.read_bytes()))
+    return read_json(PROOF.read_bytes())
 
 
 @pytest.mark.parametrize('replacement',['50.00','50.01'])

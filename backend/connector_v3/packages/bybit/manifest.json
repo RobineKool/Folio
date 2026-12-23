@@ -6,7 +6,7 @@
   "author": "持仓簿",
   "description": "读取 Bybit 国际版资金钱包、受限统一账户现货、活期理财和非 LST 链上质押本金。",
   "license": "MIT",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "min_app": "0.6.0",
   "entry": "connector.wasm",
   "required_host_capabilities": [
@@ -966,6 +966,12 @@
               "USDT": {
                 "market": "crypto",
                 "symbol": "USDT",
+                "category": "crypto",
+                "currency": "USD"
+              },
+              "SOL": {
+                "market": "crypto",
+                "symbol": "SOL",
                 "category": "crypto",
                 "currency": "USD"
               }
@@ -2221,5 +2227,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "四个账户范围均采用显式数量来源和标的映射。未列名的资产保留原代码和独立市场，重新授权后可同步。"
+  "changes": "统一四个账户范围的现货标的识别。SOL 在资金账户与其他范围使用相同身份，保持未知代码原样。"
 }

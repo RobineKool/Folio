@@ -243,12 +243,13 @@ class ConnectorService:
         if not self.enabled:return {'bundled':[],'installed':[],'retained':[]}
         from . import bundled
         from ..adapter_cleanup import catalog_inventory
-        releases=bundled.packages()
+        issues=[]
+        releases=bundled.packages(issues)
         records=self.vault.all('connector_package')
         counts=catalog_inventory(self.vault, set(releases) | {r['id'] for r in records})
         with self.vault.transaction():
             blobs={key for key, in self.vault.db.execute("SELECT id FROM records WHERE kind='connector_blob'")}
-        result={'bundled':bundled.catalog(self,releases,counts),'installed':[],'retained':[]}
+        result={'issues':issues,'bundled':bundled.catalog(self,releases,counts),'installed':[],'retained':[]}
         for record in records:
             manifest=self._stored_manifest(record)
             display = self._ui_manifest(manifest) if manifest else {
@@ -539,7 +540,7 @@ class ConnectorService:
             if value.get('api') is not None:
                 from .credentials import uses,binding
                 fields=value['api']
-                if not isinstance(fields,dict) or not fields or set(fields)!=set(uses(manifest,c['method'])):
+                if not isinstance(fields,dict) or not fields or set(fields)!=set(uses(manifest,c['method'],c['scopes'])):
                     raise ConnectorError('CREDENTIALS')
                 if any(not isinstance(v,str) or not 1<=len(v)<=2000 or not v.isascii() or any(ord(t)<33 or ord(t)>126 for t in v) for v in fields.values()):
                     raise ConnectorError('CREDENTIALS')

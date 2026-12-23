@@ -4,10 +4,10 @@
   "id": "org.folio.usmart",
   "name": "盈立 SG",
   "author": "持仓簿",
-  "description": "盈立 SG 连接器迁移开发构建。桌面、PDF 与邮件流程随包执行；尚未完成正式发行验收。",
+  "description": "美股及现金桌面读取、日结单文件与邮件同步。",
   "license": "MIT",
-  "version": "2.0.11",
-  "min_app": "0.5.2",
+  "version": "2.1.0",
+  "min_app": "0.6.0",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
@@ -16,7 +16,9 @@
     "desktop.navigate",
     "desktop.closed_positions.v1",
     "file.read_text",
-    "mail.attachments"
+    "mail.attachments",
+    "portfolio.cost_policy.v1",
+    "portfolio.security_rules.v1"
   ],
   "scopes": {
     "desktop_us_equities": {
@@ -169,7 +171,24 @@
           "仅更新美股及美股碎股；美元现金由现金任务或最近结单提供，其他资产保留。",
           "时间为桌面读取时间；市值及盈亏使用客户端当前交易时段口径。",
           "购买均价按客户端显示精度记录；手动盈亏或成本设置优先。"
-        ]
+        ],
+        "security": {
+          "first": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+          "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+          "max_length": 15,
+          "category": "stock",
+          "categories": {
+            "SPY": "etf",
+            "QQQ": "etf",
+            "VOO": "etf",
+            "VTI": "etf",
+            "IVV": "etf"
+          },
+          "quantity_places": 18,
+          "price_places": 18,
+          "value_places": 2,
+          "risk": "unclassified"
+        }
       },
       "start_page": "我的"
     },
@@ -276,6 +295,16 @@
       ],
       "progress": {
         "reading": "正在读取并核对日结单…"
+      },
+      "cost_policy": {
+        "mode": "statement_activity.v1",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
       }
     },
     "mail": {
@@ -309,6 +338,16 @@
       ],
       "progress": {
         "reading": "正在读取并核对日结单…"
+      },
+      "cost_policy": {
+        "mode": "statement_activity.v1",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
       }
     }
   },
@@ -965,6 +1004,24 @@
             },
             "complete_reason": "成交、逐项费用及结单现金汇总已对平；证券提存为空。",
             "incomplete_reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。"
+          },
+          "adjustment_symbol": "ROUNDING.USD",
+          "security": {
+            "first": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+            "max_length": 15,
+            "category": "stock",
+            "categories": {
+              "SPY": "etf",
+              "QQQ": "etf",
+              "VOO": "etf",
+              "VTI": "etf",
+              "IVV": "etf"
+            },
+            "quantity_places": 18,
+            "price_places": 18,
+            "value_places": 2,
+            "risk": "high"
           }
         }
       }
@@ -1119,6 +1176,24 @@
             },
             "complete_reason": "成交、逐项费用及结单现金汇总已对平；证券提存为空。",
             "incomplete_reason": "结单缺少完整成交、费用或证券提存证据，自动成本暂停。"
+          },
+          "adjustment_symbol": "ROUNDING.USD",
+          "security": {
+            "first": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
+            "max_length": 15,
+            "category": "stock",
+            "categories": {
+              "SPY": "etf",
+              "QQQ": "etf",
+              "VOO": "etf",
+              "VTI": "etf",
+              "IVV": "etf"
+            },
+            "quantity_places": 18,
+            "price_places": 18,
+            "value_places": 2,
+            "risk": "high"
           }
         }
       },
@@ -1156,14 +1231,21 @@
         "desktop_cash"
       ],
       "environment": "Windows / 新加坡 SG / 简体中文 / 显示缩放 150%",
-      "verified_versions": ["v4.6.12"],
+      "verified_versions": [
+        "v4.6.12"
+      ],
       "note": "股票与现金均从“我的”页开始。保留双次读取、独立现金对账及前后身份核验。结单自动成本的支持范围以包内规则为准。"
     },
     {
       "name": "盈立证券 SG（uSMART Trade）",
-      "methods": ["desktop_stocks", "desktop_cash"],
+      "methods": [
+        "desktop_stocks",
+        "desktop_cash"
+      ],
       "environment": "Windows / 新加坡 SG / 简体中文 / 显示缩放 125%",
-      "verified_versions": ["v4.6.13"],
+      "verified_versions": [
+        "v4.6.13"
+      ],
       "note": "支持 4.6.13.10054 的手动股票和现金流程。现金读取后返回“我的”，股票读取后恢复原分组。客户端语言、缩放及其他环境以本清单声明为准。"
     }
   ],
@@ -1204,5 +1286,5 @@
       ]
     }
   },
-  "changes": "2.0.11 兼容盈立 SG 卖出后仍列在美股持仓表中的清仓行。数量和市值连续两次均为零的行参与分组核对，仅剩余持仓进入预览。需要支持此项核验的 Folio 0.5.2 RC.5 或更高版本。"
+  "changes": "明示交易周、结单差额、标的代码、精度和股票及 ETF 分类。桌面与结单独立核验。"
 }

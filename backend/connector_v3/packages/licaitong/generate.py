@@ -57,7 +57,7 @@ def generate():
     file_spec={'format':'pdf','max_bytes':12582912,'proof':proof}
     manifest={'format_version':2,'protocol_version':3,'id':'org.folio.licaitong','name':'理财通','author':'持仓簿',
         'description':'理财通迁移开发构建：网页市值与资产证明 PDF/邮件规则在包内执行；网页身份连续性、账户迁移和真实样本验收仍在进行。',
-        'license':'MIT','version':'2.0.2','min_app':'0.5.0','entry':'connector.wasm',
+        'license':'MIT','version':'2.1.0','min_app':'0.6.0','entry':'connector.wasm',
         'required_host_capabilities':['workflow.v1','file.read_text','mail.attachments','file.paged_portfolio.v1'],
         'coverage':{'funds':{'label':'基金资产','holdings':[{'market':'cn_fund','currency':'CNY'}]}},
         'scopes':{'holdings':{'label':'基金资产证明','description':'证明截止时已确认的基金份额与人民币查询市值；净值和成本未知。',
@@ -84,7 +84,10 @@ def generate():
             'note':'开发版已通过合成文档与旧解析器对照，真实样本和网页迁移尚待验收。'}],
         'tests':[],'source_url':'https://www.tencentwm.com/web/v3/account/account.shtml',
         'changes':'补充同一官网 .www.tencentwm.com 的域 Cookie 保存声明，避免已扫码状态在保存时被过滤；需重新审阅授权并首次扫码。网页仍为弱昵称、仅手动；PDF/邮件及金融解析不变，免扫码复用待真实复查。'}
-    manifest['required_host_capabilities']+=['browser.v1','browser.portfolio.v1','browser.responses.v1',
+    manifest.update(description='基金资产证明文件、邮件同步及手动网页读取。', changes='明示证明的等量成本确认条件和网页重复核验顺序。网页仅核对来源市值，不推算份额。')
+    for how in ('file','mail'):
+        manifest['methods'][how]['cost_policy']={'mode':'confirmed_equal_quantity.v1'}
+    manifest['required_host_capabilities']+=['portfolio.cost_policy.v1','browser.read_order.v1','browser.v1','browser.portfolio.v1','browser.responses.v1',
         'browser.cache_query.v1','browser.json_form.v1','browser.navigate','browser.wait','browser.read']
     manifest['scopes']['web_holdings']={'label':'网页基金市值','description':'来源网页可核对的基金资产；份额、净值和成本未知，时间为读取时间。',
         'kind':'value','covers':['funds'],'identity_partition':'holdings'}
