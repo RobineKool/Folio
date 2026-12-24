@@ -328,3 +328,98 @@ test('one-minute API/mail schedules and foreground desktop manual-only restorati
  assert.equal(completionSchedule(desktop,true,true,'1'),null);
  assert.equal(completionSchedule({...desktop,schedule:{mode:'daily'}},true,true,'1').mode,'off');
 });
+
+test('quote sources and account scopes reflect extensible market metadata and disabled package state',async()=>{
+ const {QuoteSources}=await server.ssrLoadModule('/src/QuoteSources.tsx');
+ const {AccountScopes}=await server.ssrLoadModule('/src/AccountScopes.tsx');
+ const marketHtml=renderToStaticMarkup(createElement(QuoteSources,{
+  status:{
+   paused_sources:['hk_stock'],
+   markets:{hk_stock:{id:'hk_stock',label:'港股行情',kind:'security',currency:'HKD'}},
+   sources:{hk_stock:[{id:'hk-feed',name:'模拟港股源'}]},
+   selected:{hk_stock:'off'},
+  },
+  config:{sources:{hk_stock:'off'}},
+  onChange:()=>{},
+ }));
+ assert.match(marketHtml,/港股行情/);
+ assert.match(marketHtml,/模拟港股源/);
+ assert.match(marketHtml,/港股行情的来源已变更或不可用/);
+ const scopeHtml=renderToStaticMarkup(createElement(AccountScopes,{
+  account:{name:'停用账户',partitions:['fund'],scope_status:[
+   {id:'fund',label:'资金账户',selected:true,enabled:false,authorized:false,verified:false,executable:false,overlaps:[]},
+  ]},
+ }));
+ assert.match(scopeHtml,/已选 · 适配包未启用/);
+ assert.doesNotMatch(scopeHtml,/已授权/);
+});
+
+test('cost carry confirmation keeps host checkbox fixed and renders adapter note as supplementary text',async()=>{
+ const {CostCarryConfirm}=await server.ssrLoadModule('/src/CostAutomation.tsx');
+ const {CarryDialogBody}=await server.ssrLoadModule('/src/abyss/pages/analysis/Analysis.tsx');
+ const sample={
+  holding_id:'h1',snapshot_id:'s2',previous_snapshot_id:'s1',
+  symbol:'000001',name:'合成标的',quantity:'100',cost:'120.00',currency:'CNY',
+  previous_as_of:'2026-01-01T00:00:00Z',provider:'合成来源',account:'测试账户',
+  confirmation_note:'请额外核对<img src=x>来源说明',
+ };
+ const classic=renderToStaticMarkup(createElement(CostCarryConfirm,{
+  action:sample,checked:false,busy:false,onToggle:()=>{},onCancel:()=>{},onConfirm:()=>{},
+ }));
+ assert.match(classic,/我确认两份来源记录之间没有影响持仓成本的业务变化。/);
+ assert.match(classic,/来源补充说明：请额外核对&lt;img src=x&gt;来源说明/);
+ assert.doesNotMatch(classic,/<img/);
+ const abyss=renderToStaticMarkup(createElement(CarryDialogBody,{
+  value:sample,checked:false,busy:false,onToggle:()=>{},
+ }));
+ assert.match(abyss,/我确认两份来源记录之间没有影响持仓成本的业务变化。/);
+ assert.match(abyss,/来源补充说明：请额外核对&lt;img src=x&gt;来源说明/);
+ assert.doesNotMatch(abyss,/<img/);
+});
+
+test('cleared mail credentials pause readiness across adapterTasks, classic JobCard, abyss AbyssTaskCard, scopes and wizard',async()=>{
+ const {taskReadiness}=await server.ssrLoadModule('/src/adapterAccounts.ts');
+ const {connectionStartStep}=await server.ssrLoadModule('/src/connectorConfig.ts');
+ const {JobCard}=await server.ssrLoadModule('/src/Connections.tsx');
+ const {AbyssTaskCard}=await server.ssrLoadModule('/src/abyss/pages/sync/Sync.tsx');
+ const {AccountScopes}=await server.ssrLoadModule('/src/AccountScopes.tsx');
+ const adapter={id:manifest.id,enabled:true,manifest};
+ const conn={
+  id:'mail-1',protocol_version:3,adapter_id:adapter.id,account_id:'a',method:'mail',kind:'mail',
+  scopes:['holdings'],authorized:true,verified:true,ready:false,executable:false,
+  runtime_state:{installed:true,enabled:true,authorized:true,ready:false,verified:true,executable:false,reason:'missing_mail_credentials'},
+  schedule:{mode:'interval',minutes:30,times:['09:00'],timezone:'Asia/Shanghai',catch_up:true},
+  state:{status:'success',last_success:'2026-01-01T00:00:00Z',next_run:'2020-01-01T00:00:00Z',message:'上次同步成功'},
+ };
+ assert.equal(taskReadiness(conn).ready,false);
+ assert.equal(taskReadiness(conn).badge,'需重新授权');
+ assert.equal(connectionStartStep(conn,3),2);
+ assert.equal(connectionStartStep(conn,4),2);
+
+ const [job]=adapterTasks([conn],{installed:[adapter]},[{id:'a',name:'邮件测试账户'}]);
+ assert.equal(job.configured,false);
+ assert.equal(job.ready,false);
+ assert.equal(job.readinessReason,'missing_mail_credentials');
+ assert.equal(job.adapterConnection.verified,true);
+ assert.equal(job.state.last_success,'2026-01-01T00:00:00Z');
+
+ const classicHtml=renderToStaticMarkup(createElement(JobCard,{job,onSync:()=>{},onSettings:()=>{},onConnect:()=>{}}));
+ assert.match(classicHtml,/需重新授权/);
+ assert.match(classicHtml,/已暂停（缺少邮箱授权）/);
+ assert.match(classicHtml,/检查邮箱授权/);
+ assert.doesNotMatch(classicHtml,/已就绪|同步成功|2020/);
+
+ const abyssHtml=renderToStaticMarkup(createElement(AbyssTaskCard,{job,running:false,onOpenSettings:()=>{},onSync:()=>{}}));
+ assert.match(abyssHtml,/需重新授权/);
+ assert.match(abyssHtml,/已暂停（缺少邮箱授权）/);
+ assert.match(abyssHtml,/检查邮箱授权/);
+ assert.doesNotMatch(abyssHtml,/已就绪|2020/);
+
+ const scopeHtml=renderToStaticMarkup(createElement(AccountScopes,{
+  account:{name:'邮件测试账户',partitions:['holdings'],scope_status:[
+   {id:'holdings',label:'持仓',selected:true,enabled:true,authorized:true,ready:false,verified:true,executable:false,overlaps:[]},
+  ]},
+ }));
+ assert.match(scopeHtml,/已核验 · 待恢复就绪/);
+ assert.doesNotMatch(scopeHtml,/class="scope-ok"/);
+});

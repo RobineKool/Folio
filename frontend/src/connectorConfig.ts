@@ -2,7 +2,7 @@ export function automaticSource(kind:string){return !['file','desktop'].includes
 
 export function connectionStartStep(connection:any,requested:number){
  if(!connection||requested<=0)return 0;
- if(requested===2||!connection.authorized||connection.kind==='file')return 2;
+ if(requested===2||!connection.authorized||connection.ready===false||connection.executable===false||connection.kind==='file')return 2;
  return requested===4&&connection.verified?4:3;
 }
 

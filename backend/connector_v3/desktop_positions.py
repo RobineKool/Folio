@@ -25,6 +25,13 @@ class PositionGroup(Strict):
     count: NumberName
 
 
+class GroupCountCheck(Strict):
+    """Bounded declarative relationship between overview counts, tab badges and rows."""
+    members: list[int] = Field(min_length=1, max_length=8)
+    allow_zero_count: bool = False
+    selected_uses_members: bool = True
+
+
 from .schema import SecurityRules
 
 
@@ -38,7 +45,8 @@ class PositionProof(Strict):
     refresh_operation: Name
     groups: list[PositionGroup] = Field(min_length=1, max_length=8)
     excluded_counts: list[NumberName] = Field(default_factory=list, max_length=10)
-    # Some clients use the first group's badge for the combined inventory.
+    # Declarative group-count modes; legacy boolean flags compile to the same rules.
+    count_modes: list[list[GroupCountCheck]] | None = Field(default=None, min_length=1, max_length=4)
     allow_first_total: bool = False
     allow_zero_secondary_badge: bool = False
     omit_closed_positions: bool = False
@@ -68,6 +76,21 @@ class PositionProof(Strict):
                 self.name_column>=len(self.name_headers)):
             raise ValueError('Invalid position column')
         if self.allow_zero_secondary_badge and not self.allow_first_total:raise ValueError('Invalid count mode')
+        if self.count_modes is not None:
+            if self.allow_first_total or self.allow_zero_secondary_badge:
+                raise ValueError('Choose either declarative count_modes or legacy count flags')
+            size = len(self.groups)
+            for mode in self.count_modes:
+                if len(mode) != size:
+                    raise ValueError('Count mode must match group count')
+                covered = set()
+                for rule in mode:
+                    if len(set(rule.members)) != len(rule.members) or any(not 0 <= m < size for m in rule.members):
+                        raise ValueError('Invalid group member index')
+                    if not rule.allow_zero_count:
+                        covered.update(rule.members)
+                if covered != set(range(size)):
+                    raise ValueError('Every group must be verified by a non-zero count rule')
         names=[*(g.count.model_dump_json() for g in self.groups),*(n.model_dump_json() for n in self.excluded_counts)]
         if len(set(names))!=len(names):raise ValueError('Duplicate inventory group')
         if len({g.selected.model_dump_json() for g in self.groups})!=len(self.groups):raise ValueError('Duplicate selection')
@@ -77,6 +100,18 @@ class PositionProof(Strict):
         for value in (self.value_tolerance,self.price_rounding):
             if money_string(value) is None or not Decimal(0)<=Decimal(value)<=Decimal(1):raise ValueError('Invalid rounding')
         return self
+
+    def resolved_count_modes(self):
+        if self.count_modes is not None:
+            return self.count_modes
+        n = len(self.groups)
+        modes = [[GroupCountCheck(members=[i]) for i in range(n)]]
+        if self.allow_first_total and n >= 2:
+            modes.append([
+                GroupCountCheck(members=list(range(n))),
+                *(GroupCountCheck(members=[i], allow_zero_count=self.allow_zero_secondary_badge) for i in range(1, n)),
+            ])
+        return modes
 
 
 def visible(node):
@@ -190,11 +225,18 @@ def verify_positions(spec,manifest,output,*,acquired_at):
             stable=lambda rows:[tuple(row[k] for k in ('name','symbol','quantity','currency','unit_cost')) for row in rows]
             if a!=b or stable(rows_a)!=stable(rows_b):raise ConnectorError('EVIDENCE')
             badges.append(b);groups.append(rows_b);previous=last[0]
-        sizes=[len(rows) for rows in groups];counts= inventories[0]
-        separate=counts==sizes and badges==sizes
-        combined=(spec.allow_first_total and counts[0]==sum(sizes) and badges==[sum(sizes),*sizes[1:]] and
-                  all(c==size or (spec.allow_zero_secondary_badge and c==0) for c,size in zip(counts[1:],sizes[1:])))
-        if not (separate or combined):raise ConnectorError('EVIDENCE')
+        sizes=[len(rows) for rows in groups];counts=inventories[0]
+        def mode_matches(mode):
+            for i, rule in enumerate(mode):
+                expected_count = sum(sizes[m] for m in rule.members)
+                expected_badge = expected_count if rule.selected_uses_members else sizes[i]
+                if badges[i] != expected_badge:
+                    return False
+                if counts[i] != expected_count and not (rule.allow_zero_count and counts[i] == 0):
+                    return False
+            return True
+        if not any(mode_matches(mode) for mode in spec.resolved_count_modes()):
+            raise ConnectorError('EVIDENCE')
         holdings=[];total=Decimal(0);seen=set()
         with localcontext() as ctx:
             ctx.prec=80

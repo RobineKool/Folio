@@ -29,13 +29,18 @@ export function CostAutomation({api,revision,onChange}:Props){
   </div>
   <ConnectorCosts api={api} revision={revision} onChange={onChange}/>
   {!!data?.carry.length&&<div className="cost-carry"><h3>份额未变 · 等待核对</h3>{data.carry.map((c:any)=><div key={c.holding_id}><span><strong>{c.name}</strong><small>{[c.provider,c.account].filter(Boolean).join(' · ')}</small><small>{c.symbol} · {c.quantity} 份 · 上期 {when(c.previous_as_of)}</small></span><span>{money(c.cost)} {c.currency}</span><button className="secondary" onClick={()=>select(c)}>核对并沿用</button></div>)}</div>}
-  {action&&<div className="cost-confirm" role="region" aria-label="确认成本依据">
-   <h3>{action.name} · 沿用上期成本</h3>
-   <p>确认金额：<strong>{money(action.cost)} {action.currency}</strong></p>
-   <label className="cost-check"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/><span>我确认两份记录之间没有交易或其他成本变动。</span></label>
-   <div className="cost-confirm-actions"><button className="secondary" onClick={()=>setAction(null)} disabled={busy}>取消</button><button className="primary" disabled={!checked||busy} onClick={confirm}><Check size={15}/>{busy?'保存中…':'确认保存成本'}</button></div>
-  </div>}
+  {action&&<CostCarryConfirm action={action} checked={checked} busy={busy} onToggle={setChecked} onCancel={()=>setAction(null)} onConfirm={confirm}/>}
   {error&&<div className="notice danger" role="alert">{error}</div>}
   <p className="cost-foot"><CircleHelp size={15}/>自动计算不了的成本会保留空缺。下方明细可补录首次成本；现金分红、已实现收益与期间回报率另需完整历史。</p>
  </section>;
+}
+
+export function CostCarryConfirm({action,checked,busy,onToggle,onCancel,onConfirm}:{action:any;checked:boolean;busy:boolean;onToggle:(next:boolean)=>void;onCancel:()=>void;onConfirm:()=>void}){
+ return <div className="cost-confirm" role="region" aria-label="确认成本依据">
+  <h3>{action.name} · 沿用上期成本</h3>
+  <p>确认金额：<strong>{money(action.cost)} {action.currency}</strong></p>
+  {action.confirmation_note&&<p className="help">来源补充说明：{action.confirmation_note}</p>}
+  <label className="cost-check"><input type="checkbox" checked={checked} onChange={e=>onToggle(e.target.checked)}/><span>我确认两份来源记录之间没有影响持仓成本的业务变化。</span></label>
+  <div className="cost-confirm-actions"><button className="secondary" onClick={onCancel} disabled={busy}>取消</button><button className="primary" disabled={!checked||busy} onClick={onConfirm}><Check size={15}/>{busy?'保存中…':'确认保存成本'}</button></div>
+ </div>;
 }

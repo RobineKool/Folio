@@ -85,23 +85,27 @@ def carry_candidates(vault, current_rows, *, snapshots=None):
             continue
         candidates.append({'holding_id': row['id'], 'snapshot_id': row['snapshot_id'], 'previous_snapshot_id': previous['id'],
             'previous_as_of': previous['as_of'],'provider':current.get('summary',{}).get('provider') or vault.get('platform', current.get('platform_id',''),{}).get('name','来源'),
+            'confirmation_note': current.get('summary', {}).get('cost_carry_note', ''),
             'account':row['account'],'symbol': row['symbol'], 'name': row['name'], 'quantity': row['quantity'], 'cost': cost, 'currency': row['currency']})
     return candidates
 
 
 def status(vault):
+    from .connector_v3.state import blob_ids, package_state
     rows = dashboard(vault)['holdings']
-    # Derive advertised features from installed, enabled source proofs.
+    # Derive advertised features from installed, enabled, executable source proofs.
     providers = {'statement': [], 'carry': []}
+    blobs = blob_ids(vault)
     for package in vault.all('connector_package'):
-        if not package.get('installed') or not package.get('enabled'):
+        pkg = package_state(vault, package, blobs=blobs)
+        if not pkg.executable or pkg.manifest is None:
             continue
-        manifest = package['manifest']
-        for task in manifest.get('methods', {}).values():
-            policy = (task.get('cost_policy') or {}).get('mode')
+        manifest = pkg.manifest
+        for task in manifest.methods.values():
+            policy = task.cost_policy.mode if task.cost_policy else None
             feature = {'statement_activity.v1': 'statement', 'confirmed_equal_quantity.v1': 'carry'}.get(policy)
-            if feature and manifest['name'] not in providers[feature]:
-                providers[feature].append(manifest['name'])
+            if feature and manifest.name not in providers[feature]:
+                providers[feature].append(manifest.name)
     snapshots = vault.all('snapshot')
     evidence = [s.get('summary', {}) for s in snapshots if (s.get('adapter') or {}).get('protocol') == 3]
     history = {'statement': any(s.get('statement_activity') is not None for s in evidence),
@@ -117,6 +121,6 @@ def confirm_carry(vault, body):
         if not match:
             raise CostConflict('成本建议或持仓已变化，请刷新后重新核对。')
         previous = vault.get('override', body.holding_id, {})
-        value = {**previous, 'snapshot_id': body.snapshot_id, 'cost': str(body.cost), 'cost_source': 'confirmed_carry', 'cost_note': '已人工确认两份证明之间无申赎、分红再投资或其他成本变动，沿用上期成本。'}
+        value = {**previous, 'snapshot_id': body.snapshot_id, 'cost': str(body.cost), 'cost_source': 'confirmed_carry', 'cost_note': '已人工确认两份来源记录之间没有影响持仓成本的业务变化，沿用上期成本。'}
         vault.put('override_history', uuid.uuid4().hex, {'holding': body.holding_id, 'previous': previous, 'next': value, 'at': now()})
         vault.put('override', body.holding_id, value)

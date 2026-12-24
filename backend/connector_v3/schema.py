@@ -160,18 +160,39 @@ class Representation(Strict):
 
 class RepresentationPrefix(Strict):
     market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
-    prefix: str = Field(min_length=1,max_length=20,pattern=r'^[A-Z0-9]+$')
+    prefix: str = Field(min_length=1,max_length=20,pattern=r'^[A-Za-z0-9._:-]+$')
     target_scope: Name
     target_market: str = Field(pattern=r'^[a-z][a-z0-9_]{0,29}$')
     group: Name
     label: str = Field(min_length=1,max_length=100)
-    min_suffix: int = Field(default=2,strict=True,ge=2,le=30)
-    max_suffix: int = Field(default=28,strict=True,ge=2,le=30)
+    min_suffix: int = Field(default=2,strict=True,ge=1,le=30)
+    max_suffix: int = Field(default=28,strict=True,ge=1,le=30)
     max_age_seconds: int = Field(default=86400,strict=True,ge=1,le=86400)
+    suffix_first: str | None = Field(default=None,min_length=1,max_length=94)
+    suffix_characters: str | None = Field(default=None,min_length=1,max_length=94)
+    exclude_symbols: list[str] = Field(default_factory=list,max_length=100)
+
+    @model_serializer(mode='wrap')
+    def compatible(self,handler):
+        value=handler(self)
+        if self.suffix_first is None:value.pop('suffix_first',None)
+        if self.suffix_characters is None:value.pop('suffix_characters',None)
+        if not self.exclude_symbols:value.pop('exclude_symbols',None)
+        return value
 
     @model_validator(mode='after')
     def bounds(self):
         if self.min_suffix>self.max_suffix:raise ValueError('Invalid receipt suffix bounds')
+        if self.suffix_first is not None and self.suffix_characters is None:
+            raise ValueError('Suffix start charset requires suffix_characters')
+        if self.suffix_characters is not None:
+            if any(not 33<=ord(ch)<=126 for ch in self.suffix_characters):
+                raise ValueError('Invalid receipt suffix charset')
+            if self.suffix_first is not None and not set(self.suffix_first)<=set(self.suffix_characters):
+                raise ValueError('Invalid receipt suffix start charset')
+        if (len(set(self.exclude_symbols))!=len(self.exclude_symbols)
+                or any(not 1<=len(s)<=80 or any(not 33<=ord(ch)<=126 for ch in s) for s in self.exclude_symbols)):
+            raise ValueError('Invalid receipt exclusion symbol')
         return self
 
 
@@ -248,6 +269,14 @@ class CostPolicy(Strict):
     mode: Literal['confirmed_equal_quantity.v1', 'statement_activity.v1']
     weekdays: list[int] = Field(default_factory=list, max_length=7)
     closures: list[str] = Field(default_factory=list, max_length=366)
+    confirmation_note: str = Field(default='', max_length=300)
+
+    @model_serializer(mode='wrap')
+    def compatible(self, handler):
+        value = handler(self)
+        if not self.confirmation_note:
+            value.pop('confirmation_note', None)
+        return value
 
     @model_validator(mode='after')
     def valid(self):

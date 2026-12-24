@@ -16,7 +16,7 @@ import {useToast} from '../../ui/Toast';
 import {CostDialog} from '../overview/CostDialog';
 import {HistoryChart} from './HistoryChart';
 
-type Carry = {holding_id: string; snapshot_id: string; previous_snapshot_id: string; symbol: string; name: string; quantity: string; cost: string; currency: string; previous_as_of: string; provider?: string; account?: string};
+type Carry = {holding_id: string; snapshot_id: string; previous_snapshot_id: string; symbol: string; name: string; quantity: string; cost: string; currency: string; previous_as_of: string; provider?: string; account?: string; confirmation_note?: string};
 type Costs = {statement_known: number; carry: Carry[]; archive?: any; history?: {statement: boolean; carry: boolean}; providers?: {statement: string[]; carry: string[]}};
 
 export function Analysis() {
@@ -67,7 +67,7 @@ export function Analysis() {
       <div className="cost-grid">
       {costs && !features.statement && !features.carry && !poolCount && <p className="am-sub">可在持仓明细中手动填写成本。启用提供成本依据的同步任务后，这里会显示核对结果。</p>}
         {features.statement && <article className="pnl cost-card"><span className="cc-plat">{costs?.providers?.statement.join(' · ') || '交易结单'}</span><h3>结单自动计算</h3><span className="cc-value"><strong>{costs?.statement_known ?? '—'}</strong><small>项</small></span><p>成交、逐项费用与汇总对平后自动计入；连续结单继续维护。缺少期初或交易日期中断时暂停。</p><footer><span className="st ok">保留来源依据</span></footer></article>}
-        {features.carry && <article className={'pnl cost-card' + (costs?.carry.length ? ' st-warn' : '')}><span className="cc-plat">{costs?.providers?.carry.join(' · ') || '资产证明'}</span><h3>沿用上期成本</h3><span className="cc-value"><strong>{costs?.carry.length ?? '—'}</strong><small>项待核对</small></span><p>完整证明的份额相同，且已核对期间没有交易或其他成本变动后，才可沿用。缺少依据时继续保持未知。</p><footer><span className={'st ' + (costs?.carry.length ? 'warn' : 'idle')}>{costs?.carry.length ? '等待核对' : '暂无可沿用'}</span>{!!costs?.carry.length && <button className="cd-act is-hot" onClick={() => scroll(carryList.current)}>核对并沿用 ›</button>}</footer></article>}
+        {features.carry && <article className={'pnl cost-card' + (costs?.carry.length ? ' st-warn' : '')}><span className="cc-plat">{costs?.providers?.carry.join(' · ') || '持仓凭据'}</span><h3>沿用上期成本</h3><span className="cc-value"><strong>{costs?.carry.length ?? '—'}</strong><small>项待核对</small></span><p>完整来源记录的份额相同，且已核对期间没有影响持仓成本的业务变化后，才可沿用。缺少依据时继续保持未知。</p><footer><span className={'st ' + (costs?.carry.length ? 'warn' : 'idle')}>{costs?.carry.length ? '等待核对' : '暂无可沿用'}</span>{!!costs?.carry.length && <button className="cd-act is-hot" onClick={() => scroll(carryList.current)}>核对并沿用 ›</button>}</footer></article>}
         {!!poolCount && <article className="pnl cost-card"><span className="cc-plat">已保存的报告</span><h3>合并成本记录</h3><span className="cc-value"><strong>{poolCount}</strong><small>份报告</small></span><p>查看当时核对的钱包数量、历史流水和剩余成本。</p><footer><button className="cd-act" onClick={() => { if (pools.current) { pools.current.open = true; scroll(pools.current); } }}>查看记录 ›</button></footer></article>}
       </div>
       {!!costs?.carry.length && <div className="pnl carry-list" ref={carryList}><h3>份额未变 · 等待核对</h3>{costs.carry.map((c) => <div className="carry-row" key={c.holding_id}><span><b>{c.name}</b><small>{c.symbol} · {c.provider || c.account} · 上期 {day(c.previous_as_of)}</small></span><strong>{fmt(c.cost)} {c.currency}</strong><button className="btn btn-ghost btn-sm" onClick={() => setCarry(c)}>核对并沿用</button></div>)}</div>}
@@ -80,7 +80,16 @@ export function Analysis() {
   </>;
 }
 
-function CarryDialog({value: c, onClose, onSaved}: {value: Carry; onClose: () => void; onSaved: () => void}) {
+export function CarryDialogBody({value: c, checked, busy, onToggle}: {value: Carry; checked: boolean; busy: boolean; onToggle: (next: boolean) => void}) {
+  return <>
+    <p className="am-sub">{c.symbol} · {c.provider || c.account}</p><dl className="am-facts"><div><dt>上期来源记录</dt><dd>{day(c.previous_as_of)}</dd></div><div><dt>两期份额相同</dt><dd>{c.quantity}</dd></div><div><dt>上期剩余成本</dt><dd>{fmt(c.cost)}<small>{c.currency}</small></dd></div></dl>
+    <div className="am-note"><Icon name="info" size={18}/><span>份额一致不能证明期间没有影响持仓成本的业务变化，请核对账户活动后再确认。</span></div>
+    {c.confirmation_note && <p className="am-sub">来源补充说明：{c.confirmation_note}</p>}
+    <label className="am-confirm"><input type="checkbox" checked={checked} disabled={busy} onChange={(e) => onToggle(e.target.checked)}/><i aria-hidden="true"/><span>我确认两份来源记录之间没有影响持仓成本的业务变化。</span></label>
+  </>;
+}
+
+export function CarryDialog({value: c, onClose, onSaved}: {value: Carry; onClose: () => void; onSaved: () => void}) {
   const [checked, setChecked] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   async function save() {
     if (!checked || busy) return;
@@ -89,8 +98,6 @@ function CarryDialog({value: c, onClose, onSaved}: {value: Carry; onClose: () =>
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   return <Dialog tag="CARRY" title={'沿用上期成本 · ' + c.name} busy={busy} error={error} onClose={onClose} actions={[cancelAction(), {label: '确认沿用', kind: 'primary', icon: 'check', disabled: !checked, note: '先勾选期间活动确认', onClick: () => void save()}]}>
-    <p className="am-sub">{c.symbol} · {c.provider || c.account}</p><dl className="am-facts"><div><dt>上期证明</dt><dd>{day(c.previous_as_of)}</dd></div><div><dt>两期份额相同</dt><dd>{c.quantity}</dd></div><div><dt>上期剩余成本</dt><dd>{fmt(c.cost)}<small>{c.currency}</small></dd></div></dl>
-    <div className="am-note"><Icon name="info" size={18}/><span>份额一致不能证明期间没有交易，请核对账户活动后再确认。</span></div>
-    <label className="am-confirm"><input type="checkbox" checked={checked} disabled={busy} onChange={(e) => setChecked(e.target.checked)}/><i aria-hidden="true"/><span>我确认两份证明之间没有申购、赎回、分红再投资或其他成本变动。</span></label>
+    <CarryDialogBody value={c} checked={checked} busy={busy} onToggle={setChecked}/>
   </Dialog>;
 }

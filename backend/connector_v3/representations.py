@@ -11,14 +11,20 @@ from ..adapters.package import canonical,digest
 
 CAPABILITY='portfolio.representations.v1'
 PREFIX_CAPABILITY='portfolio.representation_prefixes.v1'
+DEFAULT_SUFFIX_CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
 
 def suffix_matches(rule,symbol):
-    return (rule.min_suffix<=len(symbol)<=rule.max_suffix and symbol.isascii() and symbol.isalnum() and symbol.upper()==symbol)
+    chars = rule.suffix_characters or DEFAULT_SUFFIX_CHARS
+    first = rule.suffix_first or chars
+    return (rule.min_suffix<=len(symbol)<=rule.max_suffix and bool(symbol)
+            and symbol[0] in first and all(ch in chars for ch in symbol))
 
 
 def prefix_matches(rule,symbol):
-    return symbol.startswith(rule.prefix) and suffix_matches(rule,symbol[len(rule.prefix):])
+    return (symbol not in rule.exclude_symbols
+            and symbol.startswith(rule.prefix)
+            and suffix_matches(rule,symbol[len(rule.prefix):]))
 
 
 def intersects(a0,a1,b0,b1):return max(a0,b0)<=min(a1,b1)

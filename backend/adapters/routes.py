@@ -116,11 +116,13 @@ def adapter_router(engine):
         from ..portfolio import latest_snapshots
         from ..connector_v3.coverage import account_scope
         from ..connector_v3.partitions import display_labels, account_partition_names, account_scope_status
+        from ..connector_v3.state import blob_ids, safe_manifest
         snapshots = latest_snapshots(vault)
         history = vault.all('snapshot')
         current_connections = vault.all('connector_connection')
         connections = current_connections
-        packages={p['id']:p for p in vault.all('connector_package')}
+        packages={p['id']:p for p in vault.all('connector_package') if isinstance(p, dict) and isinstance(p.get('id'), str)}
+        blobs = blob_ids(vault)
         platforms={p['id']:p['name'] for p in vault.all('platform')}
         def latest(values):
             return max((v for v in values if v), key=lambda v: datetime.fromisoformat(v).timestamp(), default=None)
@@ -129,7 +131,7 @@ def adapter_router(engine):
             def belongs(s):
                 return account_scope(s)==account['id']
             package = packages.get(account['platform_id'])
-            manifest = (package or {}).get('manifest', {})
+            manifest = safe_manifest(package)
             owned = [s for s in snapshots if belongs(s)]
             imported = [s for s in history if belongs(s)]
             ids = {c['id'] for c in connections if c['account_id'] == account['id']}
@@ -137,7 +139,7 @@ def adapter_router(engine):
             successes = [vault.get('connector_job',key,{}).get('last_success') for key in ids]
             result.append({**account, 'has_imports': bool(imported),
                 'platform_name':platforms.get(account['platform_id'],account['platform_id']),
-                'scope_status': account_scope_status(package, account['id'], current_connections),
+                'scope_status': account_scope_status(package, account['id'], current_connections, vault=vault, blobs=blobs),
                 'partition_names':account_partition_names(manifest),
                 'partition_labels':display_labels(manifest,account['id'],account['partitions'],
                     [c for c in current_connections if c.get('adapter_id')==account['platform_id']]),

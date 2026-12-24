@@ -104,6 +104,7 @@ def packages(issues=None):
 def catalog(service, releases, counts):
     return [{'id': ident, 'manifest': service._ui_manifest(manifest), 'official': True,
         'publisher': package.publisher, 'digest': package.digest, 'update_channel': 'bundled',
+        'access': service._permissions(manifest),
         'local_data': counts[ident]} for ident, (package, manifest) in releases.items()]
 
 
@@ -113,11 +114,17 @@ def updates(service, ident):
         return {'releases': [], 'message': '请通过导入适配包检查已下载的新版本。'}
     package, manifest = release
     record = service.vault.get('connector_package', ident)
-    if not record:
+    if not isinstance(record, dict):
         raise ConnectorError('NOT_FOUND')
-    if any(item['version'] == manifest.version and item['digest'] != package.digest for item in record['versions']):
+    raw_versions = record.get('versions') if isinstance(record.get('versions'), list) else []
+    if any(isinstance(item, dict) and item.get('version') == manifest.version and item.get('digest') != package.digest for item in raw_versions):
         raise ConnectorError('PACKAGE')
-    newer = version(manifest.version) > version(record['manifest']['version'])
+    current_manifest = record.get('manifest') if isinstance(record.get('manifest'), dict) else {}
+    current_version = current_manifest.get('version') if isinstance(current_manifest.get('version'), str) else None
+    try:
+        newer = True if not current_version else version(manifest.version) > version(current_version)
+    except ValueError:
+        newer = True
     return {'channel': 'bundled', 'releases': [{'id': ident, 'version': manifest.version,
         'digest': package.digest, 'source': 'bundled'}] if newer else [],
         'message': '发现应用随附的新版，检查并确认后安装。' if newer else '当前应用随附的此包没有更高版本。此检查只读取本机随附文件。'}

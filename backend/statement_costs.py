@@ -38,6 +38,16 @@ def overlaps(left, right):
 
 
 
+def _earlier_statement_revision(other, ref, at, ref_at):
+    return (
+        at == ref_at
+        and other.get('partition_id', 'holdings') == ref.get('partition_id', 'holdings')
+        and (other.get('adapter') or {}).get('protocol') == 3
+        and other.get('summary', {}).get('statement_activity') is not None
+        and datetime.fromisoformat(other['fetched_at']) < datetime.fromisoformat(ref['fetched_at'])
+    )
+
+
 def statement_costs(vault):
     from .portfolio import holding_id
     from .connector_v3.cost_carry import same_identity
@@ -62,7 +72,7 @@ def statement_costs(vault):
         previous_day, previous, prior_snapshot = None, {}, None
         # One authoritative statement per day; revisions do not count as another trade day.
         by_day = {}
-        for snap in sorted(snap_list, key=lambda s: s['fetched_at']):
+        for snap in sorted(snap_list, key=lambda s: datetime.fromisoformat(s['fetched_at'])):
             by_day[datetime.fromisoformat(snap['as_of']).date()] = snap
         for day, snap in sorted(by_day.items()):
             calendar = snap['summary'].get('statement_calendar', {})
@@ -76,6 +86,8 @@ def statement_costs(vault):
                 # A manual correction, empty or value-only observation counts
                 # even when it has no activity proof or uses another method.
                 if any(start <= at <= stop and other['id'] not in (prior_snapshot['id'], snap['id'])
+                       and not _earlier_statement_revision(other, prior_snapshot, at, start)
+                       and not _earlier_statement_revision(other, snap, at, stop)
                        and overlaps(other, snap) for at, other in timelines[platform, account]):
                     previous = {}
             prior_snapshot = snap

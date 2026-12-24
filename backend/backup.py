@@ -34,7 +34,14 @@ def export_backup(vault, password):
                 value=vault._decode(kind, ident, payload)
                 if kind.startswith('connector_'):
                     from .connector_v3.backup import portable_record
-                    value=portable_record(kind,ident,value)
+                    try:
+                        value=portable_record(kind,ident,value)
+                    except (ValueError, KeyError, TypeError, AttributeError):
+                        # A damaged or obsolete package metadata record must never
+                        # block exporting the user's snapshots, accounts and history.
+                        if kind == 'connector_package':
+                            continue
+                        raise
                 records.append({'kind': kind, 'id': ident, 'value': value})
     salt, nonce = os.urandom(16), os.urandom(12)
     data = json.dumps({'version': 3, 'records': records}, ensure_ascii=False).encode()
@@ -52,7 +59,8 @@ def restore_backup(vault, data, password):
 
 def preview_backup(vault, data, password):
     """Report what a merge restore would add, using the same checks, without writing anything."""
-    records = _read_archive(data, password)
+    from .portfolio import migrate_backup_records
+    records, _, _ = migrate_backup_records(_read_archive(data, password))
     with vault.lock:
         existing = {kind: {row[0] for row in vault.db.execute('SELECT id FROM records WHERE kind=?', (kind,))}
                     for kind in {record['kind'] for record in records}}
@@ -160,14 +168,35 @@ def _read_archive(data, password):
 
 
 def _restore_records(vault, records):
+    from .portfolio import (
+        latest_snapshots,
+        merge_migration_summary,
+        migrate_backup_records,
+        migrate_manual_holding_ids,
+        record_migration_merge_conflict,
+    )
+    # 1. Migrate the target vault's own legacy records against its own snapshots first.
+    migrate_manual_holding_ids(vault)
+    # 2. Resolve legacy holding IDs inside the backup strictly against the backup's own
+    #    snapshots BEFORE merging so legacy exclusions/overrides never bind to unrelated
+    #    newer holdings already present in the target vault.
+    normalized, backup_conflicts, backup_migrated = migrate_backup_records(records)
     # Merge only absent IDs, preserving current settings and all existing records.
     restored, skipped = 0, 0
-    for record in records:
-        if vault.get(record['kind'], record['id']) is None:
-            vault.put(record['kind'], record['id'], record['value'])
+    merge_conflicts = list(backup_conflicts)
+    for record in normalized:
+        kind, ident, value = record['kind'], record['id'], record['value']
+        legacy_id = record.get('_legacy_id')
+        existing = vault.get(kind, ident)
+        if existing is None:
+            vault.put(kind, ident, value)
             restored += 1
         else:
             skipped += 1
+            if legacy_id and kind in ('override', 'pnl_override') and existing != value:
+                merge_conflicts.append(record_migration_merge_conflict(vault, kind, legacy_id, ident, value))
+    if merge_conflicts or any(backup_migrated.values()):
+        merge_migration_summary(vault, backup_migrated, merge_conflicts)
     vault.delete('meta', 'indexed')  # Rebuild the encrypted current-position index after merging.
     from .identities import bind_snapshot
     for snap in vault.all('snapshot'):
@@ -177,7 +206,6 @@ def _restore_records(vault, records):
         vault.delete('current', row[0])
     # A restored newer cash snapshot must not leave its editable account form
     # pointing at an older balance/version. Reconcile from the selected snapshot.
-    from .portfolio import latest_snapshots
     for snap in latest_snapshots(vault):
         key = snap.get('summary', {}).get('cash_account_id')
         if snap['source'] != 'cash' or not key or len(snap['holdings']) != 1:

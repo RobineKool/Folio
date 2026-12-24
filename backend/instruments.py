@@ -50,16 +50,25 @@ def apply_quote_approval(vault, snapshot, holding):
 
 
 def identify(source, holding, category_override=None):
+    from . import quote_sources
     meta = _identify(source, holding, category_override)
     # Product identity is local. Public quote consent only controls external lookups.
-    if meta['market'] in ('us_stock', 'cn_fund') and meta['category'] in MARKET_RISK_FLOOR_CATEGORIES:
-        meta['risk_floor'] = 'medium'
+    spec = quote_sources.MARKETS.get(meta['market'])
+    if spec and spec.risk_floor:
+        applies = (
+            meta['category'] in MARKET_RISK_FLOOR_CATEGORIES
+            if spec.id in quote_sources.BUILTIN_MARKETS
+            else (meta['category'] in spec.categories and meta['category'] != 'money_fund')
+        )
+        if applies:
+            meta['risk_floor'] = spec.risk_floor
     if not holding.get('quote_approved', True):
         return {**meta, 'market': 'none', 'proxy': None, 'note': '此导入标的尚未确认行情查询，保留来源市值。'}
     return meta
 
 
 def _identify(source, holding, category_override=None):
+    from . import quote_sources
     symbol = holding['symbol'].upper()
     category = holding.get('category', 'other')
     currency = holding['currency']
@@ -73,7 +82,7 @@ def _identify(source, holding, category_override=None):
                 quote_currency=currency, exposure='unknown', liquidity='investment',
                  icon='asset', issuer='', proxy=None, note='')
     market = holding.get('market', '')
-    if market and market not in ('us_stock', 'cn_fund', 'crypto', 'cash'):
+    if market and market != 'cash' and market not in quote_sources.MARKETS:
         return meta
     if holding.get('row_kind') == 'adjustment':
         return {**meta, 'icon': 'adjustment', 'liquidity': 'unknown', 'note': '结单舍入差额，仅用于对账。'}
@@ -101,9 +110,40 @@ def _identify(source, holding, category_override=None):
             return {**meta, 'id': 'crypto:' + symbol, 'market': 'crypto', 'quote_currency': 'USD',
                     'category': 'stablecoin' if stable else 'crypto', 'exposure': 'usd_linked' if stable else 'crypto',
                     'icon': symbol.lower()}
+    spec = quote_sources.MARKETS.get(market)
+    if spec and spec.kind != 'fx' and market not in ('us_stock', 'cn_fund', 'crypto'):
+        category_ok = category in spec.categories or (spec.kind == 'fund' and category.endswith('_fund'))
+        currency_ok = spec.kind == 'crypto' or currency == spec.currency
+        if category_ok and currency_ok and spec.accepts_holding_symbol(symbol):
+            return {**meta, 'id': f'{spec.key_prefix}:{symbol}', 'symbol': symbol, 'market': spec.id,
+                    'category': category, 'quote_currency': spec.currency,
+                    'exposure': spec.exposure if spec.exposure in EXPOSURES else 'other',
+                    'liquidity': 'cash_equivalent' if category == 'money_fund' else 'investment',
+                    'icon': 'money-fund' if category == 'money_fund' else 'fund' if spec.kind == 'fund' else 'asset'}
     if category == 'money_fund':
         meta.update(liquidity='cash_equivalent', exposure=currency if currency in EXPOSURES else 'other', icon='money-fund')
     return meta
+
+
+RISK_ORDER = {'low': 1, 'medium': 2, 'high': 3}
+RISK_LABELS = {'low': '低风险', 'medium': '中风险', 'high': '高风险'}
+
+
+def effective_risk_floor(meta):
+    floor = meta.get('risk_floor') if meta.get('risk_floor') in RISK_ORDER else None
+    if meta.get('category') in MARKET_RISK_FLOOR_CATEGORIES and (floor is None or RISK_ORDER[floor] < RISK_ORDER['medium']):
+        floor = 'medium'
+    return floor
+
+
+def apply_risk_floor(meta, level, reason):
+    """Apply the market/product risk floor to any classified automatic risk level."""
+    if level not in RISK_ORDER or meta.get('icon') in ('receipt', 'adjustment'):
+        return level, reason
+    floor = effective_risk_floor(meta)
+    if floor and RISK_ORDER[level] < RISK_ORDER[floor]:
+        return floor, f'按市场风险下限调整为{RISK_LABELS[floor]}（{reason}）'
+    return level, reason
 
 
 def default_risk(meta, measured=None):
@@ -116,9 +156,12 @@ def default_risk(meta, measured=None):
         return 'low', '货币基金产品规则；低波动不代表保本，收益与份额需定期核对。'
     if category in ('crypto', 'stablecoin'):
         return 'high', '加密资产产品规则；含脱锚、信用、托管和流动性风险。'
-    if measured and measured.get('level') in ('low', 'medium', 'high'):
+    if measured and measured.get('level') in RISK_ORDER:
         level = measured['level']
-        if category in MARKET_RISK_FLOOR_CATEGORIES and level == 'low':
-            level = 'medium'
+        floor = effective_risk_floor(meta)
+        if floor and RISK_ORDER[level] < RISK_ORDER[floor]:
+            level = floor
+        if floor == 'high':
+            return level, '历史波动等级结合市场风险下限（最低高风险）。'
         return level, '历史波动等级结合产品类型；股票与商品类最低中风险。'
     return 'unclassified', '有效历史不足，暂不自动分级。'

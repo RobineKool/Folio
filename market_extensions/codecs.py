@@ -22,7 +22,8 @@ def json_variable(text, name):
         raise MarketError('基金数据格式变化。') from None
 
 
-def parse_fund(text, code):
+def parse_fund(text, code, *, source_name='公布单位净值',
+               history_basis='来源公布日增长率，口径以来源为准', currency='CNY'):
     if str(json_variable(text, 'fS_code')) != code:
         raise MarketError('返回的基金代码不匹配。')
     name = json_variable(text, 'fS_name')
@@ -39,7 +40,7 @@ def parse_fund(text, code):
             raise MarketError('基金净值日期重复或倒序。')
         last_day = day
         nav = positive(row['y'])
-        # EM supplies daily percentage growth alongside NAV, avoiding raw NAV
+        # Supply daily percentage growth alongside NAV, avoiding raw NAV
         # ex-dividend jumps in the risk series. Explicitly label this source basis.
         growth = row.get('equityReturn')
         if growth is not None and str(growth) != '':
@@ -52,12 +53,14 @@ def parse_fund(text, code):
     last = records[-1]
     # Date-only NAV: midnight is a storage sentinel, NOT a claimed publication time.
     observed = last['date'] + 'T00:00:00+08:00'
-    return {'quote': quote(last['value'], 'CNY', observed, '天天基金 · 公布单位净值', 'nav', nav_date=last['date'], date_only=True),
+    return {'quote': quote(last['value'], currency, observed, source_name, 'nav', nav_date=last['date'], date_only=True),
             'history': history, 'nav_history': records, 'name': str(name)[:150],
-            'history_basis': '天天基金公布日增长率，口径以来源为准'}
+            'history_basis': history_basis}
 
 
-def parse_yahoo(payload, symbol):
+def parse_yahoo(payload, symbol, *, source_name='常规时段报价',
+                quote_note='免费参考行情，实时性以源时间为准；不包含盘前盘后成交。',
+                history_basis='复权日线（分红与拆股调整）'):
     result = payload['chart']['result']
     if not result:
         raise MarketError('此标的暂时没有行情。')
@@ -80,10 +83,9 @@ def parse_yahoo(payload, symbol):
         if adjusted is not None and i < len(adjusted) and adjusted[i] is not None:
             history.append({'date': day, 'value': str(positive(adjusted[i]))})
     current = quote(meta['regularMarketPrice'], currency, stamp(meta['regularMarketTime']),
-                    'Yahoo Finance · 常规时段报价', 'quote',
-                    note='免费参考行情，实时性以源时间为准；不包含盘前盘后成交。')
+                    source_name, 'quote', note=quote_note)
     return {'quote': current, 'history': history, 'closed_history': [p for p in history if p['date'] < today],
-            'prices': prices, 'history_basis': 'Yahoo 复权日线（分红与拆股调整）'}
+            'prices': prices, 'history_basis': history_basis}
 
 
 def parse_crypto_history(rows):
@@ -98,19 +100,28 @@ def parse_crypto_history(rows):
 
 
 def nav(io, symbol, spec):
+    source_name = spec.get('quote_source') or spec['name']
+    basis = spec.get('basis') or '来源公布日增长率，口径以来源为准'
+    currency = spec.get('currency') or 'CNY'
     return io.cached('nav:' + symbol, 6 * 3600, lambda: parse_fund(
-        io.get(spec['url'].replace('{symbol}',symbol), as_text=True), symbol))
+        io.get(spec['url'].replace('{symbol}', symbol), as_text=True), symbol,
+        source_name=source_name, history_basis=basis, currency=currency))
 
 
 def chart(io, symbol, spec):
+    source_name = spec.get('quote_source') or spec['name']
+    note = spec.get('note') or '免费参考行情，实时性以源时间为准；不包含盘前盘后成交。'
+    basis = spec.get('basis') or '复权日线（分红与拆股调整）'
     return io.cached('chart:' + symbol, 60, lambda: parse_yahoo(
-        io.get(spec['url'].replace('{symbol}',symbol), params=spec['params']), symbol))
+        io.get(spec['url'].replace('{symbol}', symbol), params=spec['params']), symbol,
+        source_name=source_name, quote_note=note, history_basis=basis))
 
 
 def cross_price(io, symbol, spec):
+    quote_currency = spec.get('currency') or 'USD'
     def exchange():
         row = io.get(spec['exchange'])['data']
-        if row['currency'] != 'USD' or row.get('base') != spec['settlement']:
+        if row['currency'] != quote_currency or row.get('base') != spec['settlement']:
             raise MarketError('汇率币种不匹配。')
         return str(positive(row['amount']))
     rate = positive(io.cached('rate', 60, exchange))
@@ -122,9 +133,10 @@ def cross_price(io, symbol, spec):
         if data['symbol'] != pair:
             raise MarketError('交易对不匹配。')
         price = positive(data['price']) * rate
-    return {'quote': quote(price, 'USD', now(), spec['name'], 'quote', timestamp_kind='retrieved',
-                 conversion={'base': spec['settlement'], 'quote': 'USD', 'rate': str(rate)},
-                 note='时间为抓取时间，按同期交叉汇率换算。')}
+    return {'quote': quote(price, quote_currency, now(), spec.get('quote_source') or spec['name'], 'quote',
+                 timestamp_kind='retrieved',
+                 conversion={'base': spec['settlement'], 'quote': quote_currency, 'rate': str(rate)},
+                 note=spec.get('note') or '时间为抓取时间，按同期交叉汇率换算。')}
 
 
 def candles(io, symbol, spec):
@@ -177,8 +189,9 @@ def json_price(io, symbol, spec):
         raise MarketError('返回的代码或币种不匹配。')
     timed = 'timestamp' in fields
     at = stamp(field('timestamp')) if timed else now()
-    result = {'quote':quote(field('price'), spec['currency'], at, spec['name'], 'quote',
-                          timestamp_kind='market' if timed else 'retrieved')}
+    extras = {'note': spec['note']} if spec.get('note') else {}
+    result = {'quote': quote(field('price'), spec['currency'], at, spec.get('quote_source') or spec['name'], 'quote',
+                             timestamp_kind='market' if timed else 'retrieved', **extras)}
     if 'series' in spec:
         paths = spec['series']
         records = [{'date':day,'value':str(positive(_path(row, paths['value'])))}
@@ -233,13 +246,23 @@ CODECS = {'nav-series.v1': (nav, None), 'chart.v1': (chart, None),
           'fx-table.v1': (fx_table, None), 'json-fx.v1': (json_rates, None)}
 
 
-def resolve(spec):
+def resolve(spec, market_spec=None):
     """Validate each trusted decoder's data requirements before registration."""
     key, market = spec['codec'], spec['market']
     reader = CODECS[key]
+    for opt, limit in (('quote_source', 120), ('note', 300), ('basis', 160)):
+        if opt in spec and (not isinstance(spec[opt], str) or len(spec[opt]) > limit):
+            raise MarketError('行情扩展说明无效。')
+    kind = market_spec.kind if market_spec is not None else {
+        'us_stock': 'security', 'crypto': 'crypto', 'cn_fund': 'fund', 'fx': 'fx'
+    }.get(market)
+    expected_currency = market_spec.currency if market_spec is not None else {
+        'us_stock': 'USD', 'crypto': 'USD', 'cn_fund': 'CNY', 'fx': ''
+    }.get(market)
+    if not kind:
+        raise MarketError('未知行情市场类型。')
     if key == 'json-price.v1':
-        expected = {'us_stock': 'USD', 'crypto': 'USD', 'cn_fund': 'CNY'}[market]
-        if spec['currency'] != expected:
+        if kind == 'fx' or spec['currency'] != expected_currency:
             raise MarketError('行情币种无效。')
         _validate_fields(spec['fields'], {'symbol','currency','price'}, {'timestamp'})
         if 'series' in spec:
@@ -247,20 +270,23 @@ def resolve(spec):
             if not spec.get('basis') or len(spec['basis']) > 160:
                 raise MarketError('历史报价必须说明计价依据。')
     elif key == 'json-fx.v1':
-        if (market != 'fx' or 'history' not in spec or not re.fullmatch('[A-Z]{3}',spec['base'])
+        if (kind != 'fx' or 'history' not in spec or not re.fullmatch('[A-Z]{3}',spec['base'])
                 or any('{symbol}' in spec[k] for k in ('url','history'))):
             raise MarketError('参考汇率表配置无效。')
         _validate_fields(spec['fields'], {'base','rows','date','rates'})
     elif key == 'chart.v1':
-        if market != 'us_stock' or not isinstance(spec['params'], dict):
+        if kind != 'security' or not isinstance(spec['params'], dict):
             raise MarketError('日线行情参数无效。')
     elif key == 'nav-series.v1':
-        if market != 'cn_fund':
+        if kind != 'fund' or spec.get('currency', expected_currency) != expected_currency:
             raise MarketError('净值行情类型无效。')
     elif key == 'cross-candles.v1':
-        if market != 'crypto' or not {'history', 'exchange'} <= spec.keys() or not re.fullmatch('[A-Z]{3,8}', spec['settlement']) or spec['settlement']=='USD':
+        if (kind != 'crypto' or not {'history', 'exchange'} <= spec.keys()
+                or not re.fullmatch('[A-Z]{3,8}', spec['settlement'])
+                or spec.get('currency', expected_currency) != expected_currency
+                or spec['settlement'] == expected_currency):
             raise MarketError('交叉报价配置无效。')
     elif key == 'fx-table.v1':
-        if market != 'fx' or 'history' not in spec:
+        if kind != 'fx' or 'history' not in spec:
             raise MarketError('汇率表配置无效。')
     return reader

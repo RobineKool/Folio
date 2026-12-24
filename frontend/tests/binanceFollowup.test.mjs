@@ -14,11 +14,21 @@ before(async()=>{
 });
 after(async()=>{await server?.close()});
 
-test('receipt consent describes a bounded generic currency relationship instead of a hardcoded coin list',()=>{
+test('receipt consent describes a bounded generic code relationship using package labels without hardcoded flexible wording',()=>{
  const html=renderToStaticMarkup(createElement(ConnectorPermissions,{manifest,method:'api',scopes:['spot','earn']}));
- assert.match(html,/LD\{币种\} → \{币种\}/);assert.match(html,/不限于固定币种名单/);
- assert.match(html,/活期分项/);assert.match(html,/缺少对应余额或代码有歧义/);
- assert.doesNotMatch(html,/凭证对账：LDBTC|凭证对账：LDUSDT/);
+ assert.match(html,/LD\{代码\} → \{代码\}/);assert.match(html,/不限于固定标的名单/);
+ assert.match(html,/对应 Simple Earn 活期/);assert.match(html,/缺少对应余额或代码有歧义/);
+ assert.doesNotMatch(html,/活期分项|对应活期余额|凭证对账：LDBTC|凭证对账：LDUSDT/);
+ const custom=structuredClone(manifest);
+ custom.scopes.spot.representations=[];
+ custom.scopes.spot.representation_prefixes=[{market:'synthetic_receipt',prefix:'ST-',target_scope:'earn',target_market:'crypto',group:'staking',label:'质押本金分项',min_suffix:2,max_suffix:10,max_age_seconds:3600,suffix_characters:'ABCDEFGHIJKLMNOPQRSTUVWXYZ-',exclude_symbols:['ST-EXEMPT']}];
+ const customHtml=renderToStaticMarkup(createElement(ConnectorPermissions,{manifest:custom,method:'api',scopes:['spot','earn']}));
+ const prefixSection=customHtml.slice(customHtml.indexOf('凭证对账：ST-'));
+ assert.match(prefixSection,/ST-\{代码\} → \{代码\}/);
+ assert.match(prefixSection,/质押本金分项/);
+ assert.match(prefixSection,/声明字符集/);
+ assert.match(prefixSection,/例外代码：ST-EXEMPT/);
+ assert.doesNotMatch(prefixSection,/活期/);
 });
 
 test('ordinary wallet stocks have no baseline form while the separate advanced method retains reconstruction',()=>{

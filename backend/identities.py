@@ -52,5 +52,8 @@ def partition_label(snap, manifest):
     manual = summary.get('manual_coverage', {})
     scope = summary.get('connector_scope')
     partition = snap.get('partition_id', 'holdings')
-    return (summary.get('connector_scope_label') or manifest.get('scopes', {}).get(scope or partition, {}).get('label')
+    scopes = manifest.get('scopes', {}) if isinstance(manifest, dict) else {}
+    spec = scopes.get(scope or partition) if isinstance(scopes, dict) else None
+    manifest_label = spec.get('label') if isinstance(spec, dict) and isinstance(spec.get('label'), str) else None
+    return (summary.get('connector_scope_label') or manifest_label
             or manual.get('label') or ('完整持仓' if partition == 'holdings' else partition))

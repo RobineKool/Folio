@@ -28,15 +28,19 @@ def pending(vault):
 
 
 def needs_approval(snapshot, holding):
+    from . import quote_sources
     if not snapshot.get('account_id') or holding.get('quote_approved', True):
         return False
     meta = identify(snapshot['source'], {**holding, 'quote_approved': True})
     if meta['category'] == 'money_fund':
         return False
-    if meta['market'] in ('us_stock', 'cn_fund'):
+    spec = quote_sources.MARKETS.get(meta['market'])
+    if not spec or spec.kind == 'fx':
+        return False
+    if not spec.require_quantity_for_approval:
         # Historical prices can measure risk even when the source only supplies value.
         return True
-    return (meta['market'] == 'crypto' and holding.get('quantity') is not None
+    return (holding.get('quantity') is not None
             and snapshot.get('summary', {}).get('valuation') != 'source')
 
 

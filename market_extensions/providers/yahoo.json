@@ -2,6 +2,9 @@
   "id": "yahoo",
   "market": "us_stock",
   "name": "Yahoo Finance · 股价与日线",
+  "quote_source": "Yahoo Finance · 常规时段报价",
+  "note": "免费参考行情，实时性以源时间为准；不包含盘前盘后成交。",
+  "basis": "Yahoo 复权日线（分红与拆股调整）",
   "codec": "chart.v1",
   "url": "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
   "params": {

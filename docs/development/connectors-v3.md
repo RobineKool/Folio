@@ -67,7 +67,7 @@ flowchart LR
 | 内容 | `holdings` 的市场、代码、数量、市值、成本和计价币种，另有 `liabilities`。金额保持十进制精度。`summary.kind` 区分数量、市值、数量及市值。 |
 | 范围与时间 | `summary.connector_scope`、`summary.asset_table.coverage`、`as_of`、`summary.timestamp_kind` 与 `summary.acquired_at`。较早的来源快照可以补历史，不会替换较新的有效头。 |
 | 完整性 | `summary.asset_table.version=1`、`mode=full`、`complete=true`。每个提交单位必须完整。`acquisition=inventory` 表示完整清单，`baseline_and_activity` 表示从已确认基线和经核验的增量活动重建完整清单。协议 3 拒绝直接写入增量补丁。 |
-| 证据 | `adapter` 保存包版本及摘要。`source_hash` 绑定核验后的业务内容。`summary.asset_table.method` 和 `evidence` 记录本次读取中用于身份及持仓的操作和回执编号。编号仅用于来源追溯，不构成可离线重建的原始回执。 |
+| 证据 | `adapter` 保存包版本及摘要。`source_hash` 绑定核验后的业务内容及身份命名空间、覆盖单元、成本策略/交易日历、调整行角色和映射关系，确保规则升级可重新入账而普通文案或版本号调整保持幂等。`summary.asset_table.method` 和 `evidence` 记录本次读取中用于身份及持仓的操作和回执编号。编号仅用于来源追溯，不构成可离线重建的原始回执。 |
 | 行类型 | 宿主将已对平的结单差额写入 `summary.asset_table.adjustments`。无差额时写空数组。持仓接口返回 `row_kind=asset` 或 `adjustment`。包不能提交该角色，普通标的的代码前缀也不能改变其角色。 |
 | 空仓 | 显式空仓必须提供有效的 `empty_evidence` 并通过该读取方式的完整性核验，才会写入 `empty_confirmed=true` 和 `empty_ref`。超时、拒绝、缺页和读取失败不能推导出零余额。 |
 
@@ -77,7 +77,9 @@ flowchart LR
 
 每个范围都要说明读取的数据、所需权限和失败条件。不同读取方式覆盖相同资产时，声明相同的 `covers` 单元。共用展示分区时使用 `identity_partition`。共用分区不会自动授权其他读取范围，也不会改变写入和编辑所指向的原始持仓。
 
-`GET /api/accounts` 的 `scope_status` 按当前安装包列出可选范围。每项包含签名标签、`selected`、`authorized`、`verified` 和重叠范围 ID 列表 `overlaps`。仅匹配本平台和本账户的连接。已授权要求当前包、发布者、权限、任务和范围一致。已核验要求同一个有效连接已确认入账。多个任务可读取同一范围，统计以范围为单位。停用后不再显示有效授权，卸载后保留历史持仓。显示状态不参与执行授权判断。
+`GET /api/accounts` 的 `scope_status`、`GET /api/connectors/connections`、`GET /api/adapters`、调度器、成本分析和执行层统一调用宿主唯一状态判定模块（[state.py](../../backend/connector_v3/state.py)），明确区分已安装（`installed`）、已启用（`enabled`）、已授权（`authorized`）、已就绪（`ready`）、已核验（`verified`）和当前可执行（`executable`）。已授权要求当前包已安装、已启用、未退役、兼容且包摘要、发布者、权限、任务、范围和操作集合一致；已就绪进一步核对 API 密钥、必需持仓基线或共享邮箱凭据等运行前置条件（未配置凭据时 `authorized=true` 但 `ready=false`、`executable=false`）。停用、退役、缺包或卸载后统一不再显示有效授权或已核验，也不读取凭据或触发调度，同时历史持仓继续保留并可正常查看和备份。
+
+权限摘要由宿主根据声明操作的实际能力动态生成（[permissions.py](../../backend/connector_v3/permissions.py)），区分本地文件、邮件附件、邮箱访问、桌面窗口读取与受控操作、独立浏览器域名、远程只读 API、仅主程序空仓核验、可选来源报价与本地基线读取，准确标注读取方、接收方和启用条件。
 
 同一个 `identity_partition` 只决定分区标题和筛选。宿主在核验完整批次时为每行固定覆盖单元，后续通过该单元定位编辑目标。共用展示分区的不同单元分别记账。其他读取方式覆盖同一单元、同一标的和币种时，编辑目标保持一致。没有声明覆盖的行以物理分区为准。数量、来源市值和量价齐全的快照都能按分区筛选。总览只将同账户、同稳定身份、同口径的可相加数量合并展示，排除凭证行和调整行，编辑时仍指向保存该项的快照。
 
@@ -89,7 +91,7 @@ flowchart LR
 - 升级和回退撤销旧授权并暂停计划。任务消失、更名、改变类型或缩小到无法覆盖原选择时，连接列表以 `task_removed` 标记受影响的记录。保留历史和断开入口，禁止自动改绑、访问该任务的凭证、恢复计划或执行任务。用户须按新清单重新配置。其他平台的任务、权限、计划和预览保持独立。
 - 目录只按平台汇总一次，依据记录 ID 统计凭证，不解密凭证或已装包的归档。删除前另行检查完整数据范围和修订号。历史卡片读取入账时保存的任务标签和凭证分区。凭证核对结果的 `matched_quantity` 只表示通过复核的对应份额。
 - 持仓必须有账户和物理分区 ID。连接的 `partition_map` 与选择的范围一一对应，历史观察必须带 `snapshot_ids`。凭证缺少代次时重新填写。结单成本只在同平台、同本地账户、同一持仓范围内连续计算，要求相同身份命名空间和稳定指纹。任一期变化或证据缺失时停止沿用。手动沿用还要核验上期数量、币种和用户确认。
-- 每个发布者和包 ID 对应的最低可用版本保存在[信任配置](../../backend/adapters/bundled/trust.json)的 `minimum_versions` 中。受保护命名空间仍需官方签名。发布清单只决定随附目录，不能提升权限。预检只读取同 ID 的装包记录，禁止访问密码、历史持仓、网络或外部应用。
+- 每个发布者和包 ID 对应的最低可用版本保存在[信任配置](../../backend/adapters/bundled/trust.json)的 `minimum_versions` 中。受保护命名空间仍需官方签名。退役版本禁止导入、加载、启用、回退、执行和访问平台凭据，但不阻断历史资产查看、账本打开和便携备份/恢复（恢复后仅保留未安装、未启用的只读元数据，无任何执行或凭据权限）；单个损坏的包元数据记录亦不会阻断整份账本导出。发布清单只决定随附目录，不能提升权限。预检只读取同 ID 的装包记录，禁止访问密码、历史持仓、网络或外部应用。
 - 宿主按签名清单列出全部同步方式，包括需要完整基线和成交核对的方式。新增范围由用户确认。凭证、任务、范围和账户绑定须通过独立核验。通用网络设置保存在 `settings/api_network`，邮箱登录只读取 `config/mail_connection`，授权码绑定当前服务器、账号、端口和加密方式。
 - [账本检查](../../backend/ledger_format.py)在创建调度器前完成。未标记账本只接受当前结构。遇到旧来源、旧配置、迁移记录或不支持的协议时停止加载并保留原账本。便携备份只接受内部格式 3。恢复后的历史不授予执行能力，需要重新安装、配置并核验。
 - 验收时增加同名但含义不同的第三方资产和分区，检查分类、成本、盈亏、标签、历史恢复和两版界面。模拟新增可选范围、篡改旧覆盖、撤销授权和中途失败，检查没有越权或部分写入。
@@ -98,8 +100,8 @@ flowchart LR
 
 | 声明 | 包负责 | 宿主负责 |
 | --- | --- | --- |
-| `portfolio.security_rules.v1` | 为 `desktop_positions` 和 `text_portfolio` 填写 `security`，规定首字符、字符集、长度上限、分类、例外代码、风险和数量、价格、金额小数位。结单另给 `adjustment_symbol` | 按原始证据重新识别代码、精度与分类，核对汇总及调整行 |
-| `portfolio.cost_policy.v1` | 在文件或邮件任务中声明 `cost_policy.mode`。`confirmed_equal_quantity.v1` 允许申请同份额人工沿用，`statement_activity.v1` 另给交易周 `weekdays`（周一为 0）和休市日期 `closures` | 要求已核验来源时间、对应文件凭据和稳定身份。人工沿用必须核对数量与币种。自动核算还要检查交易连续性、费用和期初数量 |
+| `portfolio.security_rules.v1` | 为 `desktop_positions` 和 `text_portfolio` 填写 `security`，规定首字符、字符集、长度上限、分类、例外代码、风险和数量、价格、金额小数位。结单另给 `adjustment_symbol`；使用自定义 `equations` 时所有入账的证券、现金、负债与独立汇总字段均须形成完整对账等式 | 按原始证据重新识别代码、精度与分类，核对完整资产负债汇总及调整行 |
+| `portfolio.cost_policy.v1` | 在文件或邮件任务中声明 `cost_policy.mode`。`confirmed_equal_quantity.v1` 允许申请同份额人工沿用并可附加 `confirmation_note` 作为来源补充说明，`statement_activity.v1` 另给交易周 `weekdays`（周一为 0）和休市日期 `closures` | 要求已核验来源时间、对应文件凭据和稳定身份；人工沿用的复选框确认声明由宿主固定掌握，不交由包替换；自动核算还要检查交易连续性、费用和期初数量 |
 | `browser.read_order.v1` | 通过 `browser_portfolio.read_order` 选择 `summary_first` 或 `inventory_first` | 验证顺序、身份双读、来源、行数及汇总一致性 |
 | `http_portfolio` | 每个范围都声明 `unknown_currency` 与 `unknown_market`。按需给出完整代码映射、前缀和结算资产所属市场 `activity.settlement_market` | 拒绝已退役字段，即使填入空值。优先匹配精确代码，未知标的保留来源身份。没有结算市场依据就不从代码推断换汇途径 |
 
@@ -255,7 +257,7 @@ Set-Location ..\Folio
 - **能力边界**：`file.read_text` 仅读取用户当次传入的文件字节或同次邮件查询取得的附件句柄（单文件上限 12 MiB，PDF 最多 30 页，密码仅留宿主解密），不接受任意磁盘路径。`mail.attachments` 复用宿主管理的 IMAP（只读 `PEEK` 扫描最近候选邮件头并在本机解码匹配 `From` 与主题）或 Microsoft Graph 接口，Wasm 仅收到匹配的附件句柄与摘要。
 - **三类独立证明器**：
   - `json_statement`：点分隔路径提取身份、时间、持仓与汇总；
-  - `text_portfolio`：证券日结单全文提取（支持普通股、碎股、现金、负债、最多 `0.01` 舍入差额及 `cost_activity` 成交与显式费用证据）；
+  - `text_portfolio`：证券日结单全文提取（支持普通股、碎股、现金、负债、最多 `0.01` 舍入差额、`cost_activity` 成交与显式费用证据，以及通过 `summary`、`holdings_total_field`、`cash_fields`、`liability_fields` 和受上限约束的 `equations` 声明自定义汇总字段与线性恒等式）；
   - `paged_portfolio`（需 `file.paged_portfolio.v1`）：多页资产证明逐页页码、同文档编号、连续行号、份额精度与总额严格对平核验，并可配合宿主的 `confirmed_equal_quantity.v1` 在相邻证明份额未变时向用户提供人工确认沿用上期成本的入口。
 
 文本证明可用 `adjustment_symbol` 声明单独的对账差额代码。若覆盖规则给出唯一符合条件的代码前缀，则与币种组合，否则使用通用代码。只有宿主从原文独立重算、绝对值不超过 0.01 的差额才写入 `asset_table.adjustments`。普通标的与手工持仓不会因命名相同获得此身份。
@@ -284,7 +286,7 @@ Set-Location ..\Folio
   - **分页核验**：支持游标分页（`cursor`）与严格页码分页（`http.numbered_pages.v1`），首末核验稳定账户身份与 `readOnly` 标志，并连续完整读取两轮确保期间无变动。
   - **多源求和与混合标的映射**：`http.quantity_sources.v1` 支持多字段相加（如 `free + locked`）或多子来源聚合；`http.instruments.v1` 与 `http.inventory_filters.v1` 支持按精确代码或前缀规则（如 `EQ_`）在同一钱包中安全区分加密资产、稳定币与美股标的。
   - **计息增长与变动元数据豁免**：`http.accrual.v1` 精确核验两轮读取间理财余额增量等于累计收益计数器增量；`http.variable_fields.v1` 允许已成对校验的行情估值元数据在两轮间随市价微动；`http.conditional_empty.v1` 支持特定账户模式下空字符串与零值条件断言（如 Bybit 逐仓无借款币种的 `accruedInterest`）。
-  - **理财凭证去重**：`portfolio.representations.v1` 与 `portfolio.representation_prefixes.v1` 支持在同账户、同连接同时读取底层理财本金时，自动排除对应凭证份额（如 `LD*`）的重复估值并保留对账留痕。
+  - **理财凭证去重**：`portfolio.representations.v1` 与 `portfolio.representation_prefixes.v1` 支持在同账户、同连接同时读取底层本金时，自动排除对应凭证份额（如 `LD*` 或自定义前缀）的重复估值并保留对账留痕；前缀规则支持声明受限 `suffix_first`、`suffix_characters` 与 `exclude_symbols` 例外名单。
   - **基线重建、报价与流水成本能力**：提供 `portfolio.baseline.v1`、`http.position_reconstruction.v1`、`http.position_quotes.v1` / `http.quantity_quotes.v1`、`http.activity.v1`（含 `activity_pages`、`activity_split`、`activity_transforms`）及 `portfolio.pooled_costs.v1`（含 `http.pooled_temporal.v1`）供复杂历史成交重建与多钱包合并成本核验使用；支持 `checkpoint.v1` 存储受 DPAPI/AES-GCM 保护的小型绑定游标。
 
 ### 3. 受控浏览器 DOM 能力（`browser.v1` / `browser_portfolio`）
@@ -296,7 +298,7 @@ Set-Location ..\Folio
 
 - **窗口与前台安全守卫**：绑定目标进程可执行文件名、完整窗口标题与起始页面（`start_page`），仅暴露不透明控件句柄与受限元数据（完整跳过密码框与可编辑输入子树），无键盘输入或任意坐标鼠标点击接口。读取期间逐步核验目标窗口处于前台且系统未锁屏，一旦失焦立即中止。
 - **股票与现金独立证明**：
-  - `desktop_positions`：核验表头、普通股与碎股分组计数、刷新后连续两次完整表格读取一致及账户前后一致；启用 `desktop.closed_positions.v1` 时，允许在验证完整原始行数后自动排除连续两次数量和市值均为 `0` 的已清仓证券行。
+  - `desktop_positions`：核验表头、分组计数（支持受限声明式 `count_modes` 校验任意分组汇总与逐组对应关系）、刷新后连续两次完整表格读取一致及账户前后一致；启用 `desktop.closed_positions.v1` 时，允许在验证完整原始行数后自动排除连续两次数量和市值均为 `0` 的已清仓证券行。
   - `desktop_balances`：前后核验同一稳定账户号，连续两次读取美元现金组成项并交叉核验总额恒等关系。
 
 ---

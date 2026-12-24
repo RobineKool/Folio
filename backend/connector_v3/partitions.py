@@ -11,8 +11,8 @@ from .errors import ConnectorError
 
 def display_labels(manifest, account_id, partitions, connections):
     """Read-only labels for physical targets; these do not authorize a scope."""
-    scopes=manifest.get('scopes',{})
-    if not isinstance(scopes,dict):scopes={}
+    raw_scopes=manifest.get('scopes',{}) if isinstance(manifest,dict) else {}
+    scopes={k:v for k,v in raw_scopes.items() if isinstance(k,str) and isinstance(v,dict)} if isinstance(raw_scopes,dict) else {}
     result={}
     for partition in partitions:
         selected=[]
@@ -22,7 +22,10 @@ def display_labels(manifest, account_id, partitions, connections):
             selected.extend(scope for scope in connection['scopes'] if mapping.get(scope)==partition)
         if not selected:
             selected=[scope for scope,spec in scopes.items() if spec.get('storage_partition')==partition] or [partition]
-        labels=list(dict.fromkeys(scopes.get(scope,{}).get('label',scope) for scope in selected))
+        labels=list(dict.fromkeys(
+            (scopes[scope].get('label') if isinstance(scopes.get(scope,{}).get('label'),str) and scopes[scope].get('label') else scope)
+            for scope in selected
+        ))
         result[partition]=' / '.join(labels) if any(scope in scopes for scope in selected) else ('完整持仓' if partition=='holdings' else partition)
     return result
 
@@ -53,10 +56,11 @@ def validate(manifest,connection,connections,snapshots,*,code='PARTITION'):
 def account_partition(manifest, scope, summary=None):
     """A display group never changes the physical head, grant or cost identity."""
     summary = summary or {}
-    scopes = manifest.get('scopes', {})
-    spec = scopes.get(scope, {})
+    raw_scopes = manifest.get('scopes', {}) if isinstance(manifest, dict) else {}
+    scopes = raw_scopes if isinstance(raw_scopes, dict) else {}
+    spec = scopes.get(scope) if isinstance(scopes.get(scope), dict) else {}
     key = summary.get('identity_partition') or spec.get('identity_partition') or scope
-    root = scopes.get(key, {})
+    root = scopes.get(key) if isinstance(scopes.get(key), dict) else {}
     # Display the signed root title verbatim. Never infer a title from punctuation.
     label = (summary.get('partition_title') or root.get('label') or
              summary.get('connector_scope_label') or spec.get('label') or key)
@@ -64,42 +68,45 @@ def account_partition(manifest, scope, summary=None):
 
 
 def account_partition_names(manifest):
-    scopes = manifest.get('scopes', {})
-    groups = dict(account_partition(manifest, name) for name in scopes)
+    raw_scopes = manifest.get('scopes', {}) if isinstance(manifest, dict) else {}
+    if not isinstance(raw_scopes, dict):
+        return []
+    groups = dict(account_partition(manifest, name) for name, spec in raw_scopes.items() if isinstance(name, str) and isinstance(spec, dict))
     return list(groups.values())
 
 
-def account_scope_status(package, account_id, connections):
-    """Per-scope state for display. A physical partition never implies consent."""
-    if not package or not package.get('installed'):
+def account_scope_status(package, account_id, connections, *, vault=None, blobs=None):
+    """Per-scope state for display derived from the single host runtime state."""
+    from .state import connection_state, package_state
+    pkg = package_state(vault, package, blobs=blobs)
+    if not pkg.installed or pkg.manifest is None:
         return []
-    ident = package['id']
-    manifest = package['manifest']
-    methods = {name: set(spec['scopes']) for name, spec in manifest['methods'].items()}
-    scopes = {key: spec for key, spec in manifest['scopes'].items()
+    ident = pkg.record['id']
+    manifest = pkg.manifest
+    methods = {name: set(spec.scopes) for name, spec in manifest.methods.items()}
+    scopes = {key: spec for key, spec in manifest.scopes.items()
               if any(key in targets for targets in methods.values())}
-    coverage = {key: set(spec.get('covers') or [key]) for key, spec in scopes.items()}
-    selected, authorized, verified = set(), set(), set()
+    coverage = {key: set(spec.covers or [key]) for key, spec in scopes.items()}
+    selected, authorized, ready, verified, executable = set(), set(), set(), set(), set()
     for c in connections:
         if c['account_id'] != account_id or c['adapter_id'] != ident:
             continue
-        targets = methods.get(c['method'], set())
+        status = connection_state(pkg, c, vault=vault)
+        if status.task_removed:
+            continue
         chosen = set(c['scopes'])
-        if not chosen <= targets or not targets or manifest['methods'][c['method']]['kind'] != c['kind']:
-            continue
         selected.update(chosen)
-        grant = c.get('grant') or {}
-        if not (package.get('enabled') and
-                grant.get('package_digest') == package['active'] and
-                grant.get('publisher') == package['publisher'] and
-                grant.get('permissions') == package['permissions'] and
-                grant.get('connection_id') == c['id'] and grant.get('account_id') == account_id and
-                grant.get('method') == c['method'] and set(grant.get('scopes', [])) == chosen):
-            continue
-        authorized.update(chosen)
-        if c.get('verified'):
+        if status.authorized:
+            authorized.update(chosen)
+        if status.ready:
+            ready.update(chosen)
+        if status.verified:
             verified.update(chosen)
-    return [{'id': key, 'label': spec['label'], 'selected': key in selected,
-             'authorized': key in authorized, 'verified': key in verified,
+        if status.executable:
+            executable.update(chosen)
+    return [{'id': key, 'label': spec.label, 'selected': key in selected,
+             'installed': pkg.installed, 'enabled': pkg.enabled,
+             'authorized': key in authorized, 'ready': key in ready,
+             'verified': key in verified, 'executable': key in executable,
              'overlaps': [other for other in coverage if other != key and coverage[key] & coverage[other]]}
             for key, spec in scopes.items()]

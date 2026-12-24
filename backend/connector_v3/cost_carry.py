@@ -31,4 +31,8 @@ def describe(manifest, batch, receipts, method):
         return {'statement_calendar': policy.model_dump(mode='json')}
     if policy.mode != POLICY or batch.valuation != 'source':
         return {}
-    return {'cost_carry':POLICY}
+    result = {'cost_carry': POLICY}
+    note = getattr(policy, 'confirmation_note', '')
+    if note:
+        result['cost_carry_note'] = note
+    return result

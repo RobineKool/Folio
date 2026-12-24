@@ -2,6 +2,8 @@
   "id": "eastmoney",
   "market": "cn_fund",
   "name": "天天基金 · 公布净值",
+  "quote_source": "天天基金 · 公布单位净值",
+  "basis": "天天基金公布日增长率，口径以来源为准",
   "codec": "nav-series.v1",
   "url": "https://fund.eastmoney.com/pingzhongdata/{symbol}.js"
 }

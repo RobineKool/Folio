@@ -23,12 +23,13 @@ def connection_scope(vault, target, records):
             raise HTTPException(409,'连接历史与其他平台或账户冲突，请先核对导入来源。')
     if not connection and not selected:
         raise HTTPException(404, '连接或其导入记录已不存在，请刷新后重试。')
+    from .connector_v3.state import safe_manifest
     adapter_id = connection['adapter_id'] if connection else (selected[0].get('adapter') or {}).get('id', '')
-    adapter_name = vault.get('connector_package',adapter_id,{}).get('manifest', {}).get('name', adapter_id or '适配包')
+    manifest = safe_manifest(vault.get('connector_package', adapter_id))
+    adapter_name = manifest.get('name') or adapter_id or '适配包'
     account_id = connection['account_id'] if connection else selected[0].get('account_id')
     name = adapter_name + ' · ' + vault.get('account', account_id, {}).get('name', '账户连接')
     if connection:
-        manifest=vault.get('connector_package',adapter_id,{}).get('manifest',{})
         method=manifest.get('methods',{}).get(connection['method'],{}).get('label',connection['method'])
         scopes='、'.join(manifest.get('scopes',{}).get(s,{}).get('label',s) for s in connection['scopes'])
         name+=' · '+method+' · '+scopes

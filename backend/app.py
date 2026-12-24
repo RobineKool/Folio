@@ -306,9 +306,15 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
 
     @app.get('/api/dashboard')
     def get_dashboard(base: Literal['USD', 'CNY', 'HKD', 'SGD'] = 'USD'):
+        from .connector_v3.state import blob_ids, package_state
         state = dashboard(vault, base)
         state['platforms'] = vault.all('platform')
-        state['installed_adapters'] = [p['id'] for p in vault.all('connector_package') if engine.connectors.enabled and p.get('installed') and p.get('enabled') and vault.get('connector_blob', p['active'])]
+        blobs = blob_ids(vault) if engine.connectors.enabled else None
+        state['installed_adapters'] = [
+            p['id'] for p in vault.all('connector_package')
+            if engine.connectors.enabled and isinstance(p, dict) and isinstance(p.get('id'), str)
+            and package_state(vault, p, blobs=blobs).executable
+        ]
         state['history'] = sorted([x for x in vault.all('observation') if x['base'] == base], key=lambda x: x['date'])[-180:]
         state['jobs'] = engine.list()
         state['events'] = recent_events(vault)

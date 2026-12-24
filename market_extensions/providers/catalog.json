@@ -7,8 +7,8 @@
     "fx": "ecb"
   },
   "providers": {
-    "eastmoney": "f96ecc59d7fdf8a4929e3008d7e772ccb9c05c57d67abd84c7fd9af5f0a0e03e",
-    "yahoo": "a480cdcdf063798356a0a3fdec77d792f0074551413888e80ecd78e411b93339",
+    "eastmoney": "eb5c801703059761e498f141e3d44e5db5882cdd193aad8d9d7b255e7b8654ff",
+    "yahoo": "07249f2231b3fcfd6e70dd78cee9a7aae38c61f71e25f7c2b8a175aa9420a356",
     "cross": "33f889bb17decdc94a1fe53fa4b20c998230fc85adece07e8d98ea6729472197",
     "coinbase": "097c9a1cc22eddf1ff774c88ac9390995403ca4b0c4951a136b8e2e10a738bb5",
     "ecb": "1e61ad195ce08069ef7ddee855388d652bb972d1444f65d3a222f712b075f37c"

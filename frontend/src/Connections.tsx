@@ -10,14 +10,14 @@ import {MarketBar} from './PortfolioTools';
 import {FileDropZone} from './FileDropZone';
 import {ImportHistory} from './ImportHistory';
 import './connections.css';
-import {adapterTasks,connectionDisplayName} from './adapterAccounts';
+import {adapterTasks,connectionDisplayName,taskReadiness} from './adapterAccounts';
 import {AccountWizard} from './AccountWizard';
 import {SyncDataSummary,type SyncDataScope} from './SyncDataSummary';
 import {useTaskDisposal,type TaskLink} from './TaskDisposal';
 
 type Api = (path:string, body?:unknown, method?:string)=>Promise<any>;
 type Schedule = {mode:string; minutes:number; times:string[]; timezone:string; catch_up:boolean};
-export type Job = {syncData?:SyncDataScope[];adapterConnection?:any;adapterId?:string;platformId?:string;platformName?:string;id:string; name:string; configured:boolean; running:boolean; config:{schedule:Schedule; mail_provider?:string; username?:string; host?:string; sender?:string; subject?:string; expected_account?:string}; state:{status?:string; message?:string; last_success?:string; next_run?:string; finished_at?:string}};
+export type Job = {syncData?:SyncDataScope[];adapterConnection?:any;adapterId?:string;platformId?:string;platformName?:string;id:string; name:string; configured:boolean; ready?:boolean; readinessReason?:string|null; running:boolean; config:{schedule:Schedule; mail_provider?:string; username?:string; host?:string; sender?:string; subject?:string; expected_account?:string}; state:{status?:string; message?:string; last_success?:string; next_run?:string; finished_at?:string}};
 type SyncEvent = {id?:string;source:string;name?:string;version?:string;policy_version?:string;code?:string; at:string; status:string; message:string};
 type Props = {
   state:{jobs:Job[]; events:SyncEvent[]; installed_adapters?:string[]; market:any; valuation:any};
@@ -44,22 +44,27 @@ export function SyncEventList({events,sourceNames}:{events:SyncEvent[];sourceNam
 export function JobCard({job,pending,onSync,onSettings,onConnect,grip}:{job:Job;pending?:boolean;onSync:()=>void;onSettings:()=>void;onConnect:()=>void;grip?:ReactNode}) {
   const running=job.running||pending;
   const desktop=job.adapterConnection?.kind==='desktop';
+  const readiness=taskReadiness(job.adapterConnection);
+  const blocked=!running&&!readiness.ready;
   const needsReview=job.adapterConnection?.protocol_version===3&&!job.configured;
   const schedule=job.config.schedule;
   const Icon=job.adapterConnection?.kind==='mail'?Mail:job.id==='fx'?Globe2:Landmark;
-  return <article className={'sync-task'+(job.state.status==='error'&&!running?' needs-attention':'')}>
-    <div className="sync-task-heading">{grip}<span className="sync-task-icon"><Icon size={18}/></span><h3>{job.name}</h3><span className={'status '+(running||job.state.status==='waiting'?'pending':job.state.status==='error'?'error':job.configured?'success':'')}>{running?'同步中':job.state.status==='waiting'?'等待前台':job.state.status==='error'?'需检查':needsReview?'待核对':(desktop||job.adapterConnection?.protocol_version===3)&&job.state.status==='success'?'同步成功':job.configured?'已就绪':'待配置'}</span></div>
+  const statusClass=running||job.state.status==='waiting'?'pending':(blocked||job.state.status==='error')?'error':job.configured?'success':'';
+  const statusLabel=running?'同步中':blocked?readiness.badge:job.state.status==='waiting'?'等待前台':job.state.status==='error'?'需检查':needsReview?'待核对':(desktop||job.adapterConnection?.protocol_version===3)&&job.state.status==='success'?'同步成功':job.configured?'已就绪':'待配置';
+  const nextRunText=blocked?readiness.nextRunLabel:needsReview?'等待核对':schedule.mode==='off'?'手动触发':date(job.state.next_run);
+  return <article className={'sync-task'+((job.state.status==='error'||blocked)&&!running?' needs-attention':'')}>
+    <div className="sync-task-heading">{grip}<span className="sync-task-icon"><Icon size={18}/></span><h3>{job.name}</h3><span className={'status '+statusClass}>{statusLabel}</span></div>
     <dl className="sync-task-facts">
       <div><dt>同步计划</dt><dd>{schedule.mode==='off'?'仅手动':schedule.mode==='interval'?`每 ${schedule.minutes} 分钟`:`每日 ${schedule.times.join('、')}`}{schedule.mode==='daily'&&<small>{schedule.timezone}</small>}</dd></div>
       <div><dt>最近成功</dt><dd>{job.state.last_success?date(job.state.last_success):'尚未同步'}</dd></div>
-      <div><dt>下次执行</dt><dd>{needsReview?'等待核对':schedule.mode==='off'?'手动触发':date(job.state.next_run)}</dd></div>
+      <div><dt>下次执行</dt><dd>{nextRunText}</dd></div>
     </dl>
     <SyncDataSummary items={job.syncData||[]} compact/>
-    <div className="sync-task-feedback" role="status" aria-live="polite">{running&&job.state.status!=='running'?<p>正在准备同步…</p>:job.state.message?<p className={job.state.status==='error'?'negative':''}>{job.state.message}</p>:<p>{job.configured?(desktop?'可手动显示应用并同步，核对预览后保存。':'可立即同步，核对结果后再开启自动计划。'):'完成连接配置后，即可同步此来源。'}</p>}{desktop&&!running&&job.state.finished_at&&<small>本次结束：{date(job.state.finished_at)}</small>}</div>
+    <div className="sync-task-feedback" role="status" aria-live="polite">{running&&job.state.status!=='running'?<p>正在准备同步…</p>:blocked?<p className="negative">{readiness.message}</p>:job.state.message?<p className={job.state.status==='error'?'negative':''}>{job.state.message}</p>:<p>{job.configured?(desktop?'可手动显示应用并同步，核对预览后保存。':'可立即同步，核对结果后再开启自动计划。'):'完成连接配置后，即可同步此来源。'}</p>}{desktop&&!running&&job.state.finished_at&&<small>本次结束：{date(job.state.finished_at)}</small>}</div>
     {desktop&&<p className="help">桌面来源仅支持手动同步。读取时会显示应用并提示进度与结果，请保持目标应用在前台。</p>}
     <div className="sync-task-actions">
       <button className="text-button" aria-label={'设置 '+job.name} onClick={onSettings}><Settings2 size={15}/>{needsReview?'检查连接':job.adapterConnection?.kind==='mail'?'邮件规则与计划':'设置计划'}</button>
-      {job.configured?<button className="secondary" onClick={onSync} disabled={running} aria-label={(desktop?'显示应用并同步 ':'立即同步 ')+job.name}>{running?<LoaderCircle size={15} className="spin"/>:<RefreshCw size={15}/>} {running?'同步中…':desktop?'显示应用并同步':'立即同步'}</button>:<button className="secondary" onClick={onConnect} disabled={running}>{needsReview?'继续核对':'去配置'} <ChevronRight size={15}/></button>}
+      {job.configured?<button className="secondary" onClick={onSync} disabled={running} aria-label={(desktop?'显示应用并同步 ':'立即同步 ')+job.name}>{running?<LoaderCircle size={15} className="spin"/>:<RefreshCw size={15}/>} {running?'同步中…':desktop?'显示应用并同步':'立即同步'}</button>:<button className="secondary" onClick={onConnect} disabled={running}>{blocked?readiness.actionLabel:needsReview?'继续核对':'去配置'} <ChevronRight size={15}/></button>}
     </div>
   </article>;
 }
@@ -109,8 +114,8 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
     event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
   const running=tasks.filter(j=>j.running).length;
-  const errors=tasks.filter(j=>j.state.status==='error'&&!j.running).length;
-  const scheduled=tasks.filter(j=>j.config.schedule.mode!=='off').length;
+  const errors=tasks.filter(j=>(j.state.status==='error'||!taskReadiness(j.adapterConnection).ready)&&!j.running).length;
+  const scheduled=tasks.filter(j=>j.configured&&j.config.schedule.mode!=='off').length;
   const configured=tasks.filter(j=>j.configured).length;
   const platformOf=(j:Job)=>j.platformId||'other';
   const groups=[...new Set(tasks.map(platformOf))].map(id=>({id,title:adapterData.platforms.find((p:any)=>p.id===id)?.name||tasks.find(j=>j.platformId===id)?.platformName||'汇率与其他数据',
@@ -135,7 +140,7 @@ export function Connections({state,api,csrfToken,sourceNames,notify,refresh,onAd
         <div className="connection-inline-note"><Clock3 size={16}/><span>自动计划需要本机后台运行。关闭浏览器后仍可同步，关机或休眠时暂停。</span></div>
         {groups.filter(group=>group.jobs.length>0).map(group=><section className="sync-task-group" key={group.id} aria-label={group.title}>
           <div className="sync-group-heading" data-task-layout><div><h3>{group.title}<span>{group.jobs.length} 项</span></h3><p>{group.description}</p></div></div>
-          <div className="sync-task-grid">{group.jobs.map(job=><div key={job.id} data-task-id={job.id} data-task-layout className={'sync-task-shell'+(disposal.removing===job.adapterConnection?.id?' task-removing':'')} {...disposal.bindings(taskLink(job.adapterConnection?.id))}><JobCard grip={disposal.grip(taskLink(job.adapterConnection?.id))} job={job} pending={pending.includes(job.id)} onSync={()=>void sync(job.id)} onSettings={()=>job.adapterConnection&&!job.configured?setEditing({...job,initialStep:2}):setSelected(job)} onConnect={()=>job.adapterConnection?setEditing({...job,initialStep:3}):setSection('settings')}/></div>)}</div>
+          <div className="sync-task-grid">{group.jobs.map(job=><div key={job.id} data-task-id={job.id} data-task-layout className={'sync-task-shell'+(disposal.removing===job.adapterConnection?.id?' task-removing':'')} {...disposal.bindings(taskLink(job.adapterConnection?.id))}><JobCard grip={disposal.grip(taskLink(job.adapterConnection?.id))} job={job} pending={pending.includes(job.id)} onSync={()=>void sync(job.id)} onSettings={()=>job.adapterConnection&&!job.configured?setEditing({...job,initialStep:2}):setSelected(job)} onConnect={()=>job.adapterConnection?setEditing({...job,initialStep:taskReadiness(job.adapterConnection).ready?3:2}):setSection('settings')}/></div>)}</div>
         </section>)}
         {!tasks.length&&<Empty text="暂时没有同步任务，请先配置数据来源。"/>}
         <section className="sync-task-group" aria-label="行情与估值" data-task-layout><div className="sync-group-heading"><div><h3>行情与估值</h3><p>只更新价格与估值，持仓份额仍以最近一次同步或导入为准。</p></div></div><MarketBar status={state.market} valuation={state.valuation} api={api} onChange={refresh} notify={notify}/></section>

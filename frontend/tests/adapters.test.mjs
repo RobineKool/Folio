@@ -15,17 +15,19 @@ before(async()=>{
 });
 after(async()=>{await server?.close()});
 
-test('permissions show full document scope, host boundary and retention with escaped author text',()=>{
+test('permissions show host-derived capability scope, reader boundary, requirement and retention with escaped author text',()=>{
  const html=renderToStaticMarkup(createElement(AdapterPermissionTable,{permissions:[
-  {data:'document_text',reader:'parser',purpose:'<img src=https://evil.example onerror=alert(1)>',recipient:'仅本机',required:true,retention:'不保存全文'},
-  {data:'api_credentials',reader:'host',purpose:'受核验认证',recipient:'https://broker.example',required:true,retention:'本机加密保存'}
+  {data:'statement',label:'读取本次选择的本地文件',reader:'parser',purpose:'<img src=https://evil.example onerror=alert(1)>',recipient:'仅本机',required:true,required_label:'此方式必需',retention:'不保存原文'},
+  {data:'stock_quote',label:'可选来源报价查询',reader:'host',purpose:'受核验报价',recipient:'GET https://broker.example/quote',required:false,required_label:'可选（受来源报价开关控制）',retention:'仅在开启来源报价时查询'}
  ]}));
- assert.match(html,/所选文档全文（可能含姓名、账号）/);
+ assert.match(html,/读取本次选择的本地文件/);
+ assert.match(html,/可选来源报价查询/);
+ assert.match(html,/可选（受来源报价开关控制）/);
  assert.match(html,/仅主程序/);
  assert.match(html,/本机解析器/);
- assert.match(html,/不保存全文/);
+ assert.match(html,/不保存原文/);
  assert.match(html,/&lt;img/);
- assert.doesNotMatch(html,/<img|<script|<iframe/);
+ assert.doesNotMatch(html,/<img|<script|<iframe|仅加密 PDF 需要/);
 });
 
 test('new-user adapter page keeps imports uncommitted and explains first review',()=>{

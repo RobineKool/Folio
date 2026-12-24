@@ -1,7 +1,7 @@
 import './accountScopes.css';
 
 type Scope = {
-  id: string; label: string; selected: boolean; authorized: boolean; verified: boolean; overlaps: string[];
+  id: string; label: string; selected: boolean; enabled?: boolean; authorized: boolean; ready?: boolean; verified: boolean; executable?: boolean; overlaps: string[];
 };
 
 export function AccountScopes({account, manifest, classic = false}: {
@@ -21,14 +21,22 @@ export function AccountScopes({account, manifest, classic = false}: {
       <span>可用范围 {scopes.length}</span><span>已选 {selected.length}</span>
       <span>最近已核验 {selected.filter(s => s.verified).length}</span>
     </div>
-    {scopes.map(s =>
-      <div className="scope-detail" key={s.id}>
+    {scopes.map(s => {
+      const ready = s.executable !== false && s.ready !== false;
+      const ok = s.verified && ready;
+      const text = ok ? '已核验'
+        : s.verified ? '已核验 · 待恢复就绪'
+        : s.authorized ? '已授权 · 待核验'
+        : s.selected && s.enabled === false ? '已选 · 适配包未启用'
+        : s.selected ? '已选 · 待授权'
+        : '未选';
+      return <div className="scope-detail" key={s.id}>
         <span>{s.label}</span>
-        <strong className={s.verified ? 'scope-ok' : s.selected ? 'scope-pending' : ''}>
-          {s.verified ? '已核验' : s.authorized ? '已授权 · 待核验' : s.selected ? '已选 · 待授权' : '未选'}
+        <strong className={ok ? 'scope-ok' : s.selected ? 'scope-pending' : ''}>
+          {text}
         </strong>
-      </div>
-    )}
+      </div>;
+    })}
     {scopes.some(s => s.overlaps.length > 0) &&
       <div className="scope-note">部分范围覆盖同一批资产。总览按核验结果更新，重叠部分只计一次。</div>}
   </div>;

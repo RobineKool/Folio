@@ -33,6 +33,8 @@ class ConnectionRecord(Strict):
 
 
 def portable_record(kind,ident,value):
+    if not isinstance(value, dict):
+        raise ValueError('Invalid connector record')
     if kind in ('connector_cost_basis','connector_cost_basis_history','connector_cost_report','connector_cost_report_history'):
         from .cost_pools import portable
         return portable(kind,ident,value)
@@ -49,8 +51,12 @@ def portable_record(kind,ident,value):
     if kind=='connector_package':
         if clean['manifest']['id']!=ident or not any(v['digest']==clean['active'] and v['publisher']==clean['publisher'] for v in clean['versions']):
             raise ValueError('Invalid package history')
-        from ..adapters.trust import check_release
-        check_release(ident, clean['manifest']['version'], clean['publisher'])
+        # Portable backups carry inert historical metadata only (no package bytes,
+        # credentials or execution grants). Retired versions remain backupable and
+        # restorable so historical assets stay owned by the user, while execution,
+        # install, enable and rollback still enforce check_release().
+        from ..adapters.trust import check_publisher
+        check_publisher(ident, clean['publisher'])
         clean.update(installed=False,enabled=False,permissions=None)
     else:
         from .schema import json_size

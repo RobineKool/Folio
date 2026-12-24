@@ -25,6 +25,7 @@ from .runtime import RunContext,run
 from .schema import Strict,Name,PackageId,WireManifest,configured
 from .coverage import slots
 from .partitions import validate as validate_partitions
+from .state import HOST_CAPABILITIES, blob_ids, connection_state, package_state
 
 
 class ConnectionBody(Strict):
@@ -100,27 +101,30 @@ class ConnectorService:
     @staticmethod
     def _stored_manifest(record):
         """Read metadata for display without executing, decoding a blob or trusting an obsolete proof."""
-        try:
-            manifest = WireManifest.model_validate(record['manifest'])
-            if manifest.id != record['id']:
-                return None
-            validate_method_proofs(manifest)
-            return manifest
-        except ValueError:
-            return None
+        return package_state(None, record).manifest
+
+    def package_status(self, ident, *, blobs=None):
+        return package_state(self.vault, self.vault.get('connector_package', ident), blobs=blobs)
+
+    def connection_status(self, connection, *, package=None, blobs=None):
+        pkg = package or self.package_status(connection['adapter_id'], blobs=blobs)
+        return connection_state(pkg, connection, vault=self.vault)
 
     def load(self,ident,*,inactive=False):
         self.available()
         record=self.vault.get('connector_package',ident)
-        if not record or not record.get('installed') or (not inactive and not record['enabled']):
+        if not isinstance(record, dict) or not record.get('installed') or (not inactive and not record.get('enabled')):
             raise ConnectorError('NOT_FOUND')
+        pkg = package_state(self.vault, record)
+        if pkg.incompatible or pkg.missing:
+            raise ConnectorError('PACKAGE')
         blob=self.vault.get('connector_blob',record['active'])
         if not blob:raise ConnectorError('PACKAGE')
         try:
             raw = base64.b64decode(blob['data'], validate=True)
         except (KeyError, TypeError, ValueError):
             raise ConnectorError('PACKAGE') from None
-        package=inspect_package(raw,host_version=APP_VERSION)
+        package=inspect_package(raw,host_version=APP_VERSION,host_capabilities=HOST_CAPABILITIES)
         manifest,_=package.contents()
         if package.digest!=record['active'] or package.publisher!=record['publisher'] or manifest.id!=ident:
             raise ConnectorError('PACKAGE')
@@ -131,9 +135,11 @@ class ConnectorService:
         self.available()
         package=inspect_package(data,host_version=APP_VERSION)
         manifest,_=package.contents()
-        old=self.vault.get('connector_package',manifest.id)
-        if expected is not None and (not old or old['revision']!=expected):raise ConnectorError('CONFLICT')
-        if old and any(v['version']==manifest.version and v['digest']!=package.digest for v in old['versions']):
+        raw_old=self.vault.get('connector_package',manifest.id)
+        old=raw_old if isinstance(raw_old, dict) else None
+        if expected is not None and (not old or old.get('revision')!=expected):raise ConnectorError('CONFLICT')
+        old_versions=[v for v in (old.get('versions') if old and isinstance(old.get('versions'), list) else []) if isinstance(v, dict)]
+        if any(v.get('version')==manifest.version and v.get('digest')!=package.digest for v in old_versions):
             raise ConnectorError('PACKAGE')
         capabilities={'workflow.v1',*HostBroker.capabilities}
         if set(manifest.required_host_capabilities)-capabilities:raise ConnectorError('COMPATIBILITY')
@@ -145,18 +151,18 @@ class ConnectorService:
             validate_manifest(manifest)
         finally:validator.close()
         permissions=permission_digest(manifest)
-        trust_changed=bool(old and old['publisher']!=package.publisher)
+        old_manifest=old.get('manifest') if old and isinstance(old.get('manifest'), dict) else {}
+        trust_changed=bool(old and isinstance(old.get('publisher'), str) and old['publisher']!=package.publisher)
         public={'manifest':self._ui_manifest(manifest),'digest':package.digest,'publisher':package.publisher,
             'permission_hash':permissions,'permissions':self._permissions(manifest),'trust_changed':trust_changed,
-            'previous_version':old['manifest']['version'] if old else None,'protocol_version':3}
-        return self._preview('install',{'package':package,'old_revision':old['revision'] if old else None,
+            'previous_version':old_manifest.get('version') if isinstance(old_manifest.get('version'), str) else None,'protocol_version':3}
+        return self._preview('install',{'package':package,'old_revision':old.get('revision') if old else None,
             'action':action,'trust_changed':trust_changed},public)
 
     @staticmethod
     def _permissions(manifest):
-        return [{'data':key,'reader':'parser','purpose':op.purpose,'required':True,'recipient':'仅本机',
-                 'retention':'仅处理期间；保存规范化持仓与来源摘要','capability':op.capability,'spec':op.spec}
-                for key,op in manifest.operations.items()]
+        from .permissions import describe_permissions
+        return describe_permissions(manifest)
 
     @staticmethod
     def _ui_manifest(manifest):
@@ -178,16 +184,18 @@ class ConnectorService:
             item=self._take(token,'install')
             package=inspect_package(item['package'].raw,host_version=APP_VERSION)
             manifest,_=package.contents()
-            old=self.vault.get('connector_package',manifest.id)
+            raw_old=self.vault.get('connector_package',manifest.id)
+            old=raw_old if isinstance(raw_old, dict) else None
             if (accepted_digest!=package.digest or permissions!=permission_digest(manifest) or
-                    (old['revision'] if old else None)!=item['old_revision'] or (item['trust_changed'] and not renew_trust)):
+                    (old.get('revision') if old else None)!=item['old_revision'] or (item['trust_changed'] and not renew_trust)):
                 raise ConnectorError('AUTHORIZATION')
             if any(v['adapter_id']==manifest.id for v in self.active.values()):raise ConnectorError('BUSY')
-            versions=copy.deepcopy(old['versions']) if old else []
+            raw_versions=old.get('versions') if old and isinstance(old.get('versions'), list) else []
+            versions=copy.deepcopy([v for v in raw_versions if isinstance(v, dict) and isinstance(v.get('digest'), str)])
             if not any(v['digest']==package.digest for v in versions):
                 versions.append({'digest':package.digest,'version':manifest.version,'publisher':package.publisher})
             if len(versions)>200:raise ConnectorError('LIMIT')
-            changed=old and old['active']!=package.digest
+            changed=old and old.get('active')!=package.digest
             for c in self.vault.all('connector_connection'):
                 if c['adapter_id']!=manifest.id:continue
                 if old and (changed or not old.get('enabled')):
@@ -212,10 +220,12 @@ class ConnectorService:
         self.available()
         with self.lock,self.vault.transaction():
             record=self.vault.get('connector_package',ident)
-            if not record or record['revision']!=expected:raise ConnectorError('CONFLICT')
+            if not isinstance(record, dict) or record.get('revision')!=expected:raise ConnectorError('CONFLICT')
             if action in ('enable','rollback'):
-                selected=selected_digest if action=='rollback' else record['active']
-                if selected not in [v['digest'] for v in record['versions']]:raise ConnectorError('PACKAGE')
+                raw_versions=record.get('versions') if isinstance(record.get('versions'), list) else []
+                selected=selected_digest if action=='rollback' else record.get('active')
+                if not isinstance(selected, str) or selected not in [v.get('digest') for v in raw_versions if isinstance(v, dict)]:
+                    raise ConnectorError('PACKAGE')
                 blob=self.vault.get('connector_blob',selected)
                 if not blob:raise ConnectorError('PACKAGE')
                 return self.inspect(base64.b64decode(blob['data']),action=action,expected=expected)
@@ -235,7 +245,9 @@ class ConnectorService:
                 self.vault.put('connector_connection',c['id'],c)
             if action=='uninstall':
                 record['installed']=False
-                for v in record['versions']:self.vault.delete('connector_blob',v['digest'])
+                for v in (record.get('versions') if isinstance(record.get('versions'), list) else []):
+                    if isinstance(v, dict) and isinstance(v.get('digest'), str):
+                        self.vault.delete('connector_blob', v['digest'])
             self.vault.put('connector_package',ident,record)
             return {'ok':True}
 
@@ -246,23 +258,36 @@ class ConnectorService:
         issues=[]
         releases=bundled.packages(issues)
         records=self.vault.all('connector_package')
-        counts=catalog_inventory(self.vault, set(releases) | {r['id'] for r in records})
-        with self.vault.transaction():
-            blobs={key for key, in self.vault.db.execute("SELECT id FROM records WHERE kind='connector_blob'")}
+        valid_ids = {r['id'] for r in records if isinstance(r, dict) and isinstance(r.get('id'), str) and r['id']}
+        counts=catalog_inventory(self.vault, set(releases) | valid_ids)
+        blobs=blob_ids(self.vault)
+        empty_data={'accounts':0,'connections':0,'credentials':0,'imports':0,'holdings':0,'history':0,'has_data':False}
         result={'issues':issues,'bundled':bundled.catalog(self,releases,counts),'installed':[],'retained':[]}
         for record in records:
-            manifest=self._stored_manifest(record)
+            if not isinstance(record, dict) or not isinstance(record.get('id'), str) or not record['id']:
+                issues.append('发现损坏的适配包记录，已隔离，不影响其他平台与历史数据。')
+                continue
+            ident=record['id']
+            raw_manifest=record.get('manifest') if isinstance(record.get('manifest'), dict) else {}
+            raw_versions=record.get('versions') if isinstance(record.get('versions'), list) else []
+            pkg=package_state(self.vault,record,blobs=blobs)
+            manifest=pkg.manifest
             display = self._ui_manifest(manifest) if manifest else {
-                'id':record['id'], 'name':record['manifest'].get('name') or record['id'],
-                'version':record['manifest'].get('version'), 'methods':{}, 'scopes':{}, 'capabilities':[],
+                'id':ident, 'name':raw_manifest.get('name') if isinstance(raw_manifest.get('name'), str) and raw_manifest.get('name') else ident,
+                'version':raw_manifest.get('version') if isinstance(raw_manifest.get('version'), str) else '',
+                'methods':{}, 'scopes':{}, 'capabilities':[],
                 'description':'当前声明无法通过核验，请导入受支持的版本。'}
             # Release history remains in the vault; rollback choices need their archive bytes.
-            item={**record,'versions':[v for v in record['versions'] if v['digest'] in blobs],
-                'manifest':display,'official':record['publisher']==official_key(),
-                'incompatible':manifest is None, 'enabled':bool(manifest and record.get('enabled')),
-                'access':self._permissions(manifest) if manifest else [],'update_channel':'bundled' if record['id'] in releases else 'manual','local_data':counts[record['id']],
-                'missing':record['active'] not in blobs}
-            result['installed' if record['installed'] else 'retained'].append(item)
+            safe_versions=[v for v in raw_versions if isinstance(v, dict) and isinstance(v.get('digest'), str) and v['digest'] in blobs]
+            installed=bool(record.get('installed'))
+            item={**record,'id':ident,'installed':installed,'versions':safe_versions,
+                'manifest':display,'official':record.get('publisher')==official_key(),
+                'retired':pkg.retired, 'incompatible':pkg.incompatible, 'enabled':pkg.enabled,
+                'executable':pkg.executable, 'runtime_state':pkg.summary(),
+                'access':self._permissions(manifest) if manifest else [],'update_channel':'bundled' if ident in releases else 'manual',
+                'local_data':counts.get(ident, empty_data),
+                'missing':pkg.missing}
+            result['installed' if installed else 'retained'].append(item)
         return result
 
     def create_account(self,ident,name):
@@ -363,19 +388,25 @@ class ConnectorService:
 
     def connections(self):
         if not self.enabled:return []
-        packages = {p['id']: p for p in self.vault.all('connector_package')}
-        manifests = {k: self._stored_manifest(p) for k, p in packages.items()}
+        blobs = blob_ids(self.vault)
+        states = {
+            p['id']: package_state(self.vault, p, blobs=blobs)
+            for p in self.vault.all('connector_package')
+            if isinstance(p, dict) and isinstance(p.get('id'), str)
+        }
+        empty_pkg = package_state(self.vault, None, blobs=blobs)
         result = []
         for c in self.vault.all('connector_connection'):
-            record = packages.get(c['adapter_id'])
-            manifest = manifests.get(c['adapter_id'])
-            obsolete = not manifest or not task_available(manifest, c)
-            ready = bool(record and record.get('installed') and record.get('enabled') and not obsolete)
+            pkg = states.get(c['adapter_id'], empty_pkg)
+            status = connection_state(pkg, c, vault=self.vault)
+            ready = pkg.executable and not status.task_removed
             key = c['id']
             result.append({
                 **{k:v for k,v in c.items() if k not in ('grant','mail_profile')},
-                'protocol_version': 3, 'task_removed': obsolete,
-                'authorized': bool(c.get('grant')) and not obsolete,
+                'protocol_version': 3, 'task_removed': status.task_removed,
+                'authorized': status.authorized, 'ready': status.ready,
+                'verified': status.verified, 'executable': status.executable,
+                'retired': pkg.retired, 'runtime_state': status.summary(),
                 'partition_id': c['partition_map'][c['scopes'][0]],
                 'state': self.vault.get('connector_job',key,{}),
                 'running': key in self.active, 'baseline': self._baseline_status(c) if ready else None,
@@ -458,7 +489,8 @@ class ConnectorService:
         return session(self.vault,package,manifest,connection,account,require_credentials=require_credentials)
 
     def _baseline_status(self,connection):
-        raw=self.vault.get('connector_package',connection['adapter_id'],{}).get('manifest',{})
+        from .state import safe_manifest
+        raw=safe_manifest(self.vault.get('connector_package',connection['adapter_id']))
         declaration=raw.get('methods',{}).get(connection['method'],{}).get('baseline')
         if not declaration or declaration['scope'] not in connection['scopes']:return None
         try:
@@ -759,10 +791,12 @@ class ConnectorService:
             with self.browser_sessions.committing(parsed.get('browser_stage'),retain=save_browser_session):
                 saved=[]
                 for snap in parsed['snapshots']:
+                    from .. import quote_sources
                     from ..identities import stable
                     for holding in snap.holdings:
+                        market_spec = quote_sources.MARKETS.get(holding.market)
                         if (approve_quotes and not automatic and snap.summary.get('valuation')!='source'
-                                and holding.market in ('crypto','us_stock','cn_fund')):
+                                and market_spec and market_spec.kind != 'fx'):
                             self.vault.put('quote_approval',stable('quote',snap.account_id,holding.market,holding.symbol),
                                 {'account_id':snap.account_id,'market':holding.market,'symbol':holding.symbol})
                         holding.quote_approved=bool(self.vault.get('quote_approval',stable('quote',snap.account_id,holding.market,holding.symbol)))
@@ -899,18 +933,22 @@ class ConnectorService:
         self.browser_sessions.expire_stages()
         if not self.enabled:return
         with self.lock:
+            blobs = blob_ids(self.vault)
+            states = {
+                p['id']: package_state(self.vault, p, blobs=blobs)
+                for p in self.vault.all('connector_package')
+                if isinstance(p, dict) and isinstance(p.get('id'), str)
+            }
+            empty_pkg = package_state(self.vault, None, blobs=blobs)
             for c in self.vault.all('connector_connection'):
                 if c['kind']=='desktop':
                     self._pause_desktop_plan(c)
                     continue
-                package=self.vault.get('connector_package',c['adapter_id'],{})
-                if c['schedule']['mode']=='off' or not c['verified'] or not package.get('enabled') or c['id'] in self.active:continue
+                status = connection_state(states.get(c['adapter_id'], empty_pkg), c, vault=self.vault)
+                if c['schedule']['mode']=='off' or not status.verified or not status.executable or c['id'] in self.active:continue
                 state=self.vault.get('connector_job',c['id'],{})
                 due=state.get('next_run')
                 if due and datetime.fromisoformat(due)<=datetime.now(timezone.utc):
-                    manifest = self._stored_manifest(package)
-                    if not manifest or not task_available(manifest,c):
-                        continue
                     # Move the deadline before dispatch so repeated ticks cannot
                     # enqueue the same connection before its worker acquires a lock.
                     state['next_run']=next_run(Schedule.model_validate(c['schedule']),datetime.now(timezone.utc)).isoformat()

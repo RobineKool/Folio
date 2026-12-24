@@ -58,7 +58,7 @@ def test_all_ten_signed_previews_are_offline_and_do_not_inspect_records(vault, m
         service.close()
 
 
-def test_release_floor_guards_import_execution_rollback_and_portable_restore(vault):
+def test_release_floor_guards_import_execution_rollback_and_portable_restore(vault, tmp_path):
     data = (ROOT / 'tests/fixtures/connector_packages/binance-2.3.0.folio-adapter').read_bytes()
     envelope = read_signed_archive(data)
     manifest = read_json(envelope['files']['manifest.json'])
@@ -70,14 +70,27 @@ def test_release_floor_guards_import_execution_rollback_and_portable_restore(vau
     try:
         with pytest.raises(ConnectorError, match='PACKAGE'):
             service.inspect(data)
-        with pytest.raises(ValueError, match='已停用'):
-            portable_record('connector_package', ident, item)
+        # Retired packages stay exportable/restorable as inert retained metadata
+        # so historical ledger assets remain owned by the user, with zero authority.
+        inert = portable_record('connector_package', ident, item)
+        assert not inert['installed'] and not inert['enabled'] and inert['permissions'] is None
         vault.put('connector_package', ident, item)
         vault.put('connector_blob', key, {'data':base64.b64encode(data).decode()})
         with pytest.raises(ConnectorError, match='PACKAGE'):
             service.load(ident)
         with pytest.raises(ConnectorError, match='PACKAGE'):
             service.action(ident, 'rollback', 'demo', key)
+        with pytest.raises(ConnectorError, match='PACKAGE'):
+            service.action(ident, 'enable', 'demo')
+        archive = backup.export_backup(vault, 'synthetic-retired-backup')
+        restored = Vault(tmp_path / 'restored-retired', test_key=b'Y' * 32)
+        try:
+            backup.restore_backup(restored, archive, 'synthetic-retired-backup')
+            require_current(restored)
+            row = restored.get('connector_package', ident)
+            assert row and not row['installed'] and not row['enabled'] and not restored.all('connector_blob')
+        finally:
+            restored.db.close()
         assert vault.get('connector_package', ident) == item
         assert not vault.all('connector_connection')
     finally:

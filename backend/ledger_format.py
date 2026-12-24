@@ -1,5 +1,5 @@
 """Reject incompatible platform data before constructing execution services."""
-from .adapters.trust import check_release
+from .adapters.trust import check_publisher
 
 
 def check_account(row):
@@ -36,9 +36,11 @@ def check_snapshot(row):
 
 
 def require_current(vault):
+    from .portfolio import migrate_manual_holding_ids
     with vault.transaction():
         protocol = vault.get('meta', 'platform_protocol')
         if protocol == 3:
+            migrate_manual_holding_ids(vault)
             return
         if protocol is not None:
             raise ValueError('账本协议不受支持。请保留原账本，使用独立数据目录启动。')
@@ -48,10 +50,12 @@ def require_current(vault):
             OR (kind='meta' AND id LIKE 'connector-migration:%') LIMIT 1""").fetchone():
             raise ValueError('此账本包含旧版连接或迁移记录。请保留原账本，使用独立数据目录启动。')
         for item in vault.all('connector_package'):
+            if not isinstance(item, dict) or not isinstance(item.get('manifest'), dict):
+                raise ValueError('仅支持协议 3 适配包。')
             manifest = item['manifest']
             if manifest.get('format_version') != 2 or manifest.get('protocol_version') != 3:
                 raise ValueError('仅支持协议 3 适配包。')
-            check_release(item['id'], manifest['version'], item['publisher'])
+            check_publisher(item['id'], item['publisher'])
         from .connector_v3.backup import portable_record
         for item in vault.all('connector_connection'):
             portable_record('connector_connection', item['id'], item)
@@ -62,3 +66,4 @@ def require_current(vault):
         for row in vault.all('snapshot'):
             check_snapshot(row)
         vault.put('meta', 'platform_protocol', 3)
+        migrate_manual_holding_ids(vault)

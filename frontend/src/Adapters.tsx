@@ -46,7 +46,7 @@ export function Adapters({api,onChange}:{api:Api;onChange:()=>void}){
  </div>
 }
 
-export function AdapterPermissionTable({permissions}:{permissions:any[]}){return (<div className="table-wrap"><table><thead><tr><th>数据范围</th><th>谁能读取</th><th>用途</th><th>接收方</th><th>必需与保存方式</th></tr></thead><tbody>{permissions.map((p:any)=><tr key={p.data}><td>{{document_text:'所选文档全文（可能含姓名、账号）',api_response:'本账户 API 响应',mail_credentials:'邮箱授权',pdf_password:'PDF 密码',api_credentials:'API 凭证'}[p.data as string]||p.data}</td><td>{p.reader==='host'?'仅主程序':'本机解析器'}</td><td>{p.purpose}</td><td>{p.recipient}</td><td>{p.required?"此方式必需":"仅加密 PDF 需要"} · {p.retention}</td></tr>)}</tbody></table></div>);}
+export function AdapterPermissionTable({permissions}:{permissions:any[]}){return (<div className="table-wrap"><table><thead><tr><th>数据与能力</th><th>谁能读取</th><th>用途</th><th>接收方</th><th>必需与保存方式</th></tr></thead><tbody>{permissions.map((p:any)=><tr key={p.data}><td>{p.label||p.data}{p.label&&p.label!==p.data&&<small> · {p.data}</small>}</td><td>{p.reader_label||(p.reader==='host'?'仅主程序':'本机解析器')}</td><td>{p.purpose}</td><td>{p.recipient}</td><td>{p.required_label||(p.required?'此方式必需':'按需启用')} · {p.retention}</td></tr>)}</tbody></table></div>);}
 
 export function AdapterUpdateControl({adapter,busy,onCheck,releases=[],onReview}:{adapter:any;busy:boolean;onCheck:()=>void;releases?:any[];onReview?:(release:any)=>void}){
  const versions=releases.map(r=><div className="adapter-update-release" key={r.digest}><strong>发现新版 {r.version}</strong><button className="secondary" disabled={busy||!onReview} aria-label={"检查更新版本 "+r.version} onClick={()=>onReview?.(r)}>检查此版本</button></div>);
