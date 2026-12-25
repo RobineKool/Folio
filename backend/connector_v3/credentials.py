@@ -69,5 +69,6 @@ def validate_manifest(manifest):
             if spec.auth.clock_recovery:required.add('auth.clock.v1')
             if spec.auth.external_clock:required.add('auth.external_clock.v1')
             if spec.requires_structure():required.add('http.structure.v1')
+            if spec.response_errors:required.add('http.response_errors.v1')
             if required - set(manifest.required_host_capabilities):
                 raise ConnectorError('COMPATIBILITY')

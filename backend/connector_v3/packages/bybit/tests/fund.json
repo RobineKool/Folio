@@ -73,6 +73,61 @@
             }
           },
           "rows": {},
+          "response_errors": [
+            {
+              "field": "retCode",
+              "values": [
+                10003,
+                10004,
+                10007,
+                33004
+              ],
+              "reason": "API_CREDENTIALS"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10005
+              ],
+              "reason": "API_PERMISSION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10009,
+                10024
+              ],
+              "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10010
+              ],
+              "reason": "API_IP"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10006
+              ],
+              "reason": "API_RATE_LIMIT"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10002
+              ],
+              "reason": "API_TIMESTAMP"
+            },
+            {
+              "field": "result.readOnly",
+              "values": [
+                0
+              ],
+              "reason": "API_READ_ONLY"
+            }
+          ],
           "max_bytes": 2097152
         },
         "arguments": {}
@@ -176,6 +231,54 @@
               "max_rows": 1000
             }
           },
+          "response_errors": [
+            {
+              "field": "retCode",
+              "values": [
+                10003,
+                10004,
+                10007,
+                33004
+              ],
+              "reason": "API_CREDENTIALS"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10005
+              ],
+              "reason": "API_PERMISSION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10009,
+                10024
+              ],
+              "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10010
+              ],
+              "reason": "API_IP"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10006
+              ],
+              "reason": "API_RATE_LIMIT"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10002
+              ],
+              "reason": "API_TIMESTAMP"
+            }
+          ],
           "max_bytes": 2097152
         },
         "arguments": {}
@@ -285,6 +388,54 @@
               "max_rows": 1000
             }
           },
+          "response_errors": [
+            {
+              "field": "retCode",
+              "values": [
+                10003,
+                10004,
+                10007,
+                33004
+              ],
+              "reason": "API_CREDENTIALS"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10005
+              ],
+              "reason": "API_PERMISSION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10009,
+                10024
+              ],
+              "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10010
+              ],
+              "reason": "API_IP"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10006
+              ],
+              "reason": "API_RATE_LIMIT"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10002
+              ],
+              "reason": "API_TIMESTAMP"
+            }
+          ],
           "max_bytes": 2097152
         },
         "arguments": {}
@@ -373,6 +524,61 @@
             }
           },
           "rows": {},
+          "response_errors": [
+            {
+              "field": "retCode",
+              "values": [
+                10003,
+                10004,
+                10007,
+                33004
+              ],
+              "reason": "API_CREDENTIALS"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10005
+              ],
+              "reason": "API_PERMISSION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10009,
+                10024
+              ],
+              "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10010
+              ],
+              "reason": "API_IP"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10006
+              ],
+              "reason": "API_RATE_LIMIT"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10002
+              ],
+              "reason": "API_TIMESTAMP"
+            },
+            {
+              "field": "result.readOnly",
+              "values": [
+                0
+              ],
+              "reason": "API_READ_ONLY"
+            }
+          ],
           "max_bytes": 2097152
         },
         "arguments": {}

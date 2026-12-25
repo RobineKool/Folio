@@ -91,11 +91,23 @@ DESKTOP_PROVIDER_FAULTS = {
 }
 
 
+API_HTTP_REASONS = {
+    'API_CREDENTIALS': '远程服务拒绝了当前 API 凭证（密钥无效、签名错误或已过期），请检查 API Key、Secret 及有效期',
+    'API_PERMISSION': '当前 API 密钥缺少所选范围所需的只读权限，请核对向导第 2 步各范围权限说明并在平台 API 管理页补充只读权限后重试',
+    'API_IP': '当前网络出口 IP 不在 API 密钥的白名单中，请检查本地代理出口或平台的 IP 白名单设置',
+    'API_REGION': '当前网络出口地区受远程服务访问限制，请检查代理节点地区后重试',
+    'API_RATE_LIMIT': '远程 API 请求过于频繁，请稍后重试',
+    'API_TIMESTAMP': '请求时间戳与远程服务器偏差过大，请校准本机系统时间后重试',
+    'API_READ_ONLY': '远程服务报告此 API 密钥并非只读密钥（Read-Only），出于安全限制已拒绝同步；请改用只读密钥',
+    'API_ACCOUNT_MODE': '当前账户模式暂不支持此只读同步范围（例如组合保证金、现货对冲或旧版账户模式），请核对所选范围说明',
+}
+
 HTTP_REASONS = {**{f'HTTP_{status}':f'服务返回 HTTP {status}' for status in (400,401,403,404,405,408,418,429,451,500,502,503,504)},
     'FAKE_IP':'本机 DNS 返回保留地址，使用 Clash TUN 时请在「连接设置 → 网络与代理」选择 TUN 兼容模式',
     'DNS_TIMEOUT':'查询 HTTPS DNS 超时，请检查 TUN 路由或本地代理',
     'DNS_CONNECT':'无法连接 HTTPS DNS 服务，请检查 TUN 路由或本地代理',
-    'DNS':'域名解析失败','PROXY':'本地代理连接失败','TLS':'HTTPS 安全连接失败','TIMEOUT':'网络请求超时'}
+    'DNS':'域名解析失败','PROXY':'本地代理连接失败','TLS':'HTTPS 安全连接失败','TIMEOUT':'网络请求超时',
+    **API_HTTP_REASONS}
 
 
 class ConnectorError(ValueError):
@@ -109,7 +121,11 @@ class ConnectorError(ValueError):
         self.desktop_stage=desktop_stage if provider and isinstance(desktop_stage,str) and desktop_stage in DESKTOP_PROVIDER_STAGES else ''
         self.desktop_fault=desktop_fault if provider and isinstance(desktop_fault,str) and desktop_fault in DESKTOP_PROVIDER_FAULTS else ''
         message=MESSAGES[self.code]
-        if self.http_reason:message+=' 原因：'+HTTP_REASONS[self.http_reason]+'。'
+        if self.http_reason:
+            if self.http_reason in API_HTTP_REASONS:
+                message='远程 API 拒绝了本次只读核对。原持仓保留。 原因：'+HTTP_REASONS[self.http_reason]+'。'
+            else:
+                message+=' 原因：'+HTTP_REASONS[self.http_reason]+'。'
         if self.code=='START_PAGE' and start_page:
             message=f'请先将目标软件切换到“{start_page}”页面，再运行此任务。原持仓保留。'
         if self.desktop_reason:message+=' 定位：'+reason_labels[self.desktop_reason]+'。'

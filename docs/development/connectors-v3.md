@@ -281,7 +281,7 @@ Set-Location ..\Folio
 
 声明流水时必须指定 `lookback_days`（1 到 89 天）和 `quote_asset`。声明合并成本时必须指定 `costs.reward_group`。宿主验证窗口上限、授权范围和完整性，奖励组名称由包提供。
 
-- **网络与鉴权隔离**：所有请求须指向签名清单声明的精确公网 HTTPS `origin`（拒绝内网/保留地址与任何 HTTP 重定向，DNS 解析校验公网 IP 后固定连接并验证 TLS 证书，单次运行最多 200 次请求且保持最小 100ms 节流间隔）。支持 HMAC 查询签名、Header / Bearer 注入，以及同源公开时间端点的单次时钟偏差校准重试。
+- **网络与鉴权隔离**：所有请求须指向签名清单声明的精确公网 HTTPS `origin`（拒绝内网/保留地址与任何 HTTP 重定向，DNS 解析校验公网 IP 后固定连接并验证 TLS 证书，单次运行最多 200 次请求且保持最小 100ms 节流间隔）。支持 HMAC 查询签名、Header / Bearer 注入，以及同源公开时间端点的单次时钟偏差校准重试；启用 `http.response_errors.v1` 后，还可在 `HttpSpec.response_errors` 中将 HTTP 200 JSON 业务错误字段（如权限不足、凭证无效、IP/地区限制、限流、时间窗超限、非只读密钥或不支持的账户模式）映射为宿主固定诊断码，绝不向界面暴露原始远端响应文本。
 - **两轮双读与扩展能力按需声明**：
   - **分页核验**：支持游标分页（`cursor`）与严格页码分页（`http.numbered_pages.v1`），首末核验稳定账户身份与 `readOnly` 标志，并连续完整读取两轮确保期间无变动。
   - **多源求和与混合标的映射**：`http.quantity_sources.v1` 支持多字段相加（如 `free + locked`）或多子来源聚合；`http.instruments.v1` 与 `http.inventory_filters.v1` 支持按精确代码或前缀规则（如 `EQ_`）在同一钱包中安全区分加密资产、稳定币与美股标的。

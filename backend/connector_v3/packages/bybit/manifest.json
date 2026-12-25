@@ -6,8 +6,8 @@
   "author": "持仓簿",
   "description": "读取 Bybit 国际版资金钱包、受限统一账户现货、活期理财和非 LST 链上质押本金。",
   "license": "MIT",
-  "version": "2.2.0",
-  "min_app": "0.6.0",
+  "version": "2.3.0",
+  "min_app": "0.6.1",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
@@ -18,33 +18,34 @@
     "auth.hmac_sha256.v1",
     "auth.clock.v1",
     "http.quantity_sources.v1",
-    "http.instruments.v1"
+    "http.instruments.v1",
+    "http.response_errors.v1"
   ],
   "scopes": {
     "earn_flexible": {
       "label": "活期理财（本金）",
-      "description": "FlexibleSaving 全币种在投本金，需 Earn 读取权限。不含待分配收益、固定储蓄和结构化理财；借贷抵押冻结时拒绝导入。",
+      "description": "FlexibleSaving 全币种在投本金，需在只读 API 密钥勾选 Earn → Earn Products 权限。不含待分配收益、固定储蓄和结构化理财；借贷抵押冻结时拒绝导入。",
       "kind": "quantity",
       "covers": [],
       "identity_partition": null
     },
     "earn_onchain": {
       "label": "链上质押（非 LST 本金）",
-      "description": "OnChain 中 Active、无冻结且已核验为非 LST 的质押本金，需 Earn 读取权限。不含未结算收益；处理中或未知产品会阻止本次导入。bbSOL 等 LST 通过资金/交易账户凭证余额导入。",
+      "description": "OnChain 中 Active、无冻结且已核验为非 LST 的质押本金，需在只读 API 密钥勾选 Earn → Earn Products 权限。不含未结算收益；处理中或未知产品会阻止本次导入。bbSOL 等 LST 通过资金/交易账户凭证余额导入。",
       "kind": "quantity",
       "covers": [],
       "identity_partition": null
     },
     "fund": {
       "label": "FUND 资金账户",
-      "description": "FUND 全币种资金账户余额，排除赠金。其他范围需单独勾选；LST 凭证保持自身币种，不折算并重复计入质押本金。",
+      "description": "FUND 全币种资金账户余额（排除赠金）。Bybit V5 需在只读 API 密钥的 Assets → Wallet 下勾选 Account Transfer（只读模式下仅放行余额查询，不可划转）；其他范围按需勾选，LST 凭证保持自身币种，不重复折算。",
       "kind": "quantity",
       "covers": [],
       "identity_partition": null
     },
     "unified": {
       "label": "UNIFIED 统一交易账户（现货）",
-      "description": "UTA 2.0 普通全仓或逐仓模式下的纯现货余额。需余额及合约、期权持仓读取权限以排除衍生品；有借贷、赠金、保证金占用或现货对冲时拒绝导入。",
+      "description": "UTA 2.0 普通全仓或逐仓模式下的纯现货余额。需在只读 API 密钥的 Unified Trading 下勾选 SPOT（Trade）、Contract（Orders / Positions）与 Options / Derivatives 读取权限以排除衍生品；有借贷、赠金、保证金占用或现货对冲时拒绝导入。",
       "kind": "quantity",
       "covers": [],
       "identity_partition": null
@@ -1116,6 +1117,77 @@
           }
         },
         "rows": {},
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          },
+          {
+            "field": "result.marginMode",
+            "values": [
+              "PORTFOLIO_MARGIN"
+            ],
+            "reason": "API_ACCOUNT_MODE"
+          },
+          {
+            "field": "result.spotHedgingStatus",
+            "values": [
+              "ON"
+            ],
+            "reason": "API_ACCOUNT_MODE"
+          },
+          {
+            "field": "result.unifiedMarginStatus",
+            "values": [
+              1,
+              3,
+              4
+            ],
+            "reason": "API_ACCOUNT_MODE"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -1205,6 +1277,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -1314,6 +1434,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -1404,6 +1572,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -1473,6 +1689,61 @@
           }
         },
         "rows": {},
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          },
+          {
+            "field": "result.readOnly",
+            "values": [
+              0
+            ],
+            "reason": "API_READ_ONLY"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -1537,6 +1808,23 @@
             "max_rows": 5000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {
@@ -1620,6 +1908,23 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -1712,6 +2017,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {
@@ -1817,6 +2170,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {
@@ -1922,6 +2323,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {
@@ -2026,6 +2475,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {
@@ -2202,6 +2699,54 @@
             "max_rows": 1000
           }
         },
+        "response_errors": [
+          {
+            "field": "retCode",
+            "values": [
+              10003,
+              10004,
+              10007,
+              33004
+            ],
+            "reason": "API_CREDENTIALS"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10005
+            ],
+            "reason": "API_PERMISSION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10009,
+              10024
+            ],
+            "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10010
+            ],
+            "reason": "API_IP"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10006
+            ],
+            "reason": "API_RATE_LIMIT"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10002
+            ],
+            "reason": "API_TIMESTAMP"
+          }
+        ],
         "max_bytes": 2097152
       },
       "parameters": {}
@@ -2210,7 +2755,7 @@
   "credentials": {
     "api_key": {
       "label": "API Key",
-      "description": "自己账户的系统生成 HMAC、Read-Only API Key。"
+      "description": "自己账户的系统生成（System-generated）HMAC、Read-Only（只读）API Key。按所选范围勾选对应只读权限：FUND 需勾选 Assets → Wallet → Account Transfer；UNIFIED 需勾选 Unified Trading（SPOT、Contract Orders/Positions、Options/Derivatives）；活期理财与链上质押需勾选 Earn → Earn Products。"
     },
     "api_secret": {
       "label": "API Secret",
@@ -2227,5 +2772,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "统一四个账户范围的现货标的识别。SOL 在资金账户与其他范围使用相同身份，保持未知代码原样。"
+  "changes": "适配当前 Bybit V5 只读 API 权限指引与业务错误提示：在范围与凭证说明中明确列出 FUND（Assets → Wallet → Account Transfer）、UNIFIED（Unified Trading）及理财（Earn → Earn Products）权限，并声明 Bybit V5 业务错误码与只读/账户模式校验，区分权限不足、密钥无效、IP/地区限制与非只读密钥。"
 }

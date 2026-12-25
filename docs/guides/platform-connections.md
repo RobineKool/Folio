@@ -43,9 +43,9 @@ flowchart LR
 - **② 查阅权限与兼容声明**：随时点击 **权限与发布信息 ›** 查看版本许可证、发布者指纹、外部客户端兼容说明及详细接口/字段读取清单。
 - **③ 导入可选或第三方适配包**：点击右上角（或列表末尾卡片）的 **导入适配包**，可导入本地 `.folio-adapter` 文件或公共 HTTPS 下载地址。[查看原图](../screenshots/v0.5.4/platforms.jpg)
 
-### 导入本地 `.folio-adapter` 适配包（以 Bybit 2.2.0 为例）
+### 导入本地 `.folio-adapter` 适配包（以 Bybit 2.3.0 为例）
 
-项目仓库在 [`packaging/optional/bybit-accounts-2.2.0.folio-adapter`](../../packaging/optional/bybit-accounts-2.2.0.folio-adapter) 提供了官方签名的 Bybit 国际版可选包：
+项目仓库在 [`packaging/optional/bybit-accounts-2.3.0.folio-adapter`](../../packaging/optional/bybit-accounts-2.3.0.folio-adapter) 提供了官方签名的 Bybit 国际版可选包：
 
 ![导入适配包：选择本地签名包或 HTTPS 地址](../screenshots/v0.5.4/annotated/adapter-import.svg)
 
@@ -55,7 +55,7 @@ flowchart LR
 
 - **①** 核对包作者、发布者公钥指纹（官方包指纹以 `5005ee03...` 开头）及所有声明的网络请求或本机读取权限；**②** 勾选底部同意复选框；**③** 点击 **确认安装此版本**。[查看原图](../screenshots/v0.5.4/adapter-install.jpg)
 
-Bybit 2.2.0 在 FUND 范围增加 SOL 的明确映射，要求 Folio v0.6.0。安装后重新核对账户、授权范围和计划。旧版使用的资产映射已经停用。未识别的资产保留原代码和数量，等待获得可核验的映射。
+Bybit 2.3.0 适配当前 Bybit V5 只读权限指引与 HTTP-200 业务错误码诊断（需要 Folio v0.6.1，已安装的 2.2.0 仍可继续使用）。安装后重新核对账户、授权范围和计划。旧版（2.1.0 及更早）使用的资产映射已经停用。未识别的资产保留原代码和数量，等待获得可核验的映射。
 
 ### 管理已安装的适配包与平台数据
 
@@ -111,20 +111,26 @@ Bybit 2.2.0 在 FUND 范围增加 SOL 的明确映射，要求 Folio v0.6.0。�
 - **LD 理财凭证自动去重说明**：现货钱包中有时会出现代表活期理财份额的 `LD*` 凭证（如 `LDSOL`）。当同一账户、同一连接同时勾选并新鲜读取了 `Simple Earn` 对应币种正余额时，Folio 会自动将已对账的 `LD` 凭证标为重复记录排除估值，避免双倍计算，同时保留原始份额供你在总览底部查阅；若未勾选 `Simple Earn` 或存在歧义，则保留待核对提示，不会擅自删除资产。
 - 若需按成交重建股票持仓，在账户向导单独选择「股票成交重建（高级）」。首次使用须核对并保存完整期初持仓基线，随后按预览核对成交与剩余数量。
 
-### 2. Bybit 国际版（可选包 · 2.2.0）
+### 2. Bybit 国际版（可选包 · 2.3.0）
 
-在 [Bybit API 管理页](https://www.bybit.com/app/user/api-management) 创建 **System-generated（HMAC）** 且权限为 **Read-Only** 的 API Key（接入域名固定为国际版主网 `https://api.bybit.com`）：
+在 [Bybit API 管理页](https://www.bybit.com/app/user/api-management) 创建 **System-generated（HMAC）** 且顶层模式为 **Read-Only（只读）** 的 API Key（接入域名固定为国际版主网 `https://api.bybit.com`）：
 
 ![Bybit 可选包：按需勾选资金、统一现货与理财范围](../screenshots/v0.5.4/annotated/method-bybit.svg)
 
-- **①** 选择 **只读 API**；**②** 首次配置建议先保留默认的 **`FUND 资金账户`** 完成核对，后续再返回第 2 步按需加选其余范围；**③** 点击 **下一步**。[查看原图](../screenshots/v0.5.4/method-bybit.jpg)
+- **①** 选择 **只读 API**；**②** 首次配置建议先保留默认的 **`FUND 资金账户`**（或只勾你已开启对应只读权限的范围）完成核对，后续再返回第 2 步按需加选其余范围；**③** 点击 **下一步**。[查看原图](../screenshots/v0.5.4/method-bybit.jpg)
 
-| Bybit 范围 | 导入口径与安全校验边界 |
-| --- | --- |
-| **`FUND 资金账户`** | 全币种资金账户钱包余额（自动排除平台赠金 `bonus`）。 |
-| **`UNIFIED 统一交易账户（现货）`** | 支持 **UTA 2.0 普通全仓（Regular Margin）与逐仓（Isolated Margin）模式下的纯现货余额**（兼容逐仓钱包中无借款币种 `accruedInterest` 返回空字符串的情况）。需开启账户与合约/期权持仓只读权限以便宿主核验无衍生品与负债；若账户存在借贷、计息、保证金占用、合约/期权仓位或现货对冲，同步会安全中止并保留旧持仓。 |
-| **`活期理财（本金）`** | `FlexibleSaving` 在投本金（需开启 Earn 读取权限；不含未发放收益，已发放收益随接收钱包同步；存在借贷质押冻结时拒绝导入）。 |
-| **`链上质押（非 LST 本金）`** | `OnChain` 中状态为 `Active`、无冻结且核验为非流动性质押（非 LST）的本金（`bbSOL` 等 LST 凭证直接通过资金或统一账户余额统计，不重复折算）。 |
+#### Bybit V5 只读 API 权限勾选对照表
+
+Bybit 权限面板中没有单独名为“FUND 资金账户”的选项，不同同步范围需要勾选以下 **Read-Only** 权限（仅放行只读查询，**无法**执行划转、交易或提币）：
+
+| Folio 同步范围 | Bybit V5 权限面板勾选位置（均在 `Read-Only` 下） | 导入口径与安全校验边界 |
+| --- | --- | --- |
+| **`FUND 资金账户`** | **`Assets` → `Wallet` → `Account Transfer`**（下方虽写 *Query asset transfer records*，但 Bybit V5 资金账户余额接口 `/v5/asset/transfer/query-account-coins-balance` 强制要求此只读权限） | 全币种资金账户钱包余额（自动排除平台赠金 `bonus`）。 |
+| **`UNIFIED 统一交易账户（现货）`** | **`Unified Trading`** 下的 **`SPOT`（`Trade`）**、**`Contract`（`Orders`、`Positions`）** 以及 **`Options` / `Derivatives`** 只读权限 | 支持 **UTA 2.0 普通全仓（Regular Margin）与逐仓（Isolated Margin）模式下的纯现货余额**（兼容逐仓无借款币种 `accruedInterest` 返回空字符串的情况）。必须开启合约/期权只读权限以便宿主核验无衍生品与负债；若存在借贷、计息、保证金占用、合约/期权仓位、组合保证金或现货对冲，同步会安全中止并保留旧持仓。 |
+| **`活期理财（本金）`** | **`Earn` → `Earn Products`** | `FlexibleSaving` 在投本金（不含未发放收益，已发放收益随接收钱包同步；存在借贷质押冻结时拒绝导入）。 |
+| **`链上质押（非 LST 本金）`** | **`Earn` → `Earn Products`** | `OnChain` 中状态为 `Active`、无冻结且核验为非流动性质押（非 LST）的本金（`bbSOL` 等 LST 凭证直接通过资金或统一账户余额统计，不重复折算）。 |
+
+> 常见报错排查：若提示缺少只读权限，请按上表核对 Bybit 权限面板（最容易漏勾的是 `FUND` 对应的 `Assets → Wallet → Account Transfer`），保存后等待约 1 分钟再重试；若提示密钥无效或已过期，请注意 Bybit 未绑定 IP 的 API Key 默认 90 天过期；若提示出口地区受限，请切换代理节点地区后重试。
 
 默认只选 FUND。开启统一交易账户后，必须核查合约和期权空仓，才能确认权益未被仓位占用。活期和链上质押分别核对本金。钱包里的流动性质押凭证按原份额保留，避免再把它折算为一笔质押本金。
 

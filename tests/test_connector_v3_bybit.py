@@ -311,3 +311,45 @@ def test_absence_checks_keep_position_symbols_out_of_guest_and_block_nonzero(ins
     with pytest.raises(ConnectorError, match='EVIDENCE'):
         service.preview(connection)
     assert service.vault.all('current') == previous
+
+
+@pytest.mark.parametrize('scopes,target,payload,expected_reason', [
+    (['fund'], 'fund', {'retCode': 10005, 'retMsg': 'SYNTHETIC-PERM-TEXT', 'result': {}}, 'API_PERMISSION'),
+    (['fund'], 'identity', {'retCode': 10003, 'retMsg': 'SYNTHETIC-KEY-TEXT', 'result': {}}, 'API_CREDENTIALS'),
+    (['fund'], 'identity', {'retCode': 10004, 'retMsg': 'SYNTHETIC-SIGN-TEXT', 'result': {}}, 'API_CREDENTIALS'),
+    (['fund'], 'identity', {'retCode': 33004, 'retMsg': 'SYNTHETIC-EXPIRED-TEXT', 'result': {}}, 'API_CREDENTIALS'),
+    (['fund'], 'identity', {'retCode': 10010, 'retMsg': 'SYNTHETIC-IP-TEXT', 'result': {}}, 'API_IP'),
+    (['fund'], 'identity', {'retCode': 10009, 'retMsg': 'SYNTHETIC-REGION-TEXT', 'result': {}}, 'API_REGION'),
+    (['fund'], 'identity', {'retCode': 10024, 'retMsg': 'SYNTHETIC-COMPLIANCE-TEXT', 'result': {}}, 'API_REGION'),
+    (['fund'], 'identity', {'retCode': 10006, 'retMsg': 'SYNTHETIC-RATE-TEXT', 'result': {}}, 'API_RATE_LIMIT'),
+    (['fund'], 'identity', {'retCode': 0, 'result': {'readOnly': 0, 'userID': 123456}}, 'API_READ_ONLY'),
+    (['unified'], 'account', {'retCode': 0, 'result': {'unifiedMarginStatus': 5, 'marginMode': 'PORTFOLIO_MARGIN', 'spotHedgingStatus': 'OFF'}}, 'API_ACCOUNT_MODE'),
+    (['unified'], 'account', {'retCode': 0, 'result': {'unifiedMarginStatus': 5, 'marginMode': 'REGULAR_MARGIN', 'spotHedgingStatus': 'ON'}}, 'API_ACCOUNT_MODE'),
+    (['unified'], 'account', {'retCode': 0, 'result': {'unifiedMarginStatus': 3, 'marginMode': 'REGULAR_MARGIN', 'spotHedgingStatus': 'OFF'}}, 'API_ACCOUNT_MODE'),
+])
+def test_bybit_v5_http200_errors_report_host_owned_reasons_and_preserve_holdings(installed, api, scopes, target, payload, expected_reason):
+    from backend.connector_v3.host import HostBroker
+    from backend.connector_v3.package import inspect_package
+    service, _, _, raw = installed
+    with pytest.raises(ConnectorError, match='COMPATIBILITY'):
+        inspect_package(raw, host_capabilities={'workflow.v1', *(HostBroker.capabilities - {'http.response_errors.v1'})})
+    install(service, raw)
+    conn = configure(service, scopes)
+    service.commit(service.preview(conn)['preview_id'])
+    before = copy.deepcopy(service.vault.all('snapshot'))
+    api[0][target] = payload
+    with pytest.raises(ConnectorError) as caught:
+        service.preview(conn)
+    assert caught.value.code == 'HTTP' and caught.value.http_reason == expected_reason
+    assert 'SYNTHETIC-' not in str(caught.value)
+    assert service.vault.all('snapshot') == before
+
+
+def test_bybit_2_2_0_remains_compatible_and_not_retired():
+    from backend.adapters.schema import APP_VERSION
+    from backend.connector_v3.host import HostBroker
+    from backend.connector_v3.package import inspect_package
+    prev = ROOT.parents[3] / 'packaging/optional/bybit-accounts-2.2.0.folio-adapter'
+    pkg = inspect_package(prev.read_bytes(), host_version=APP_VERSION, host_capabilities={'workflow.v1', *HostBroker.capabilities})
+    manifest, _ = pkg.contents()
+    assert manifest.id == IDENT and manifest.version == '2.2.0'

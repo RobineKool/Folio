@@ -45,6 +45,23 @@ class HttpRows(Strict):
     max_rows: int = Field(default=1000, ge=1, le=10000)
 
 
+class HttpResponseError(Strict):
+    field: str = Field(pattern=r'^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$', max_length=200)
+    values: list[str | int | bool] = Field(min_length=1, max_length=20)
+    reason: Literal[
+        'API_CREDENTIALS', 'API_PERMISSION', 'API_IP', 'API_REGION',
+        'API_RATE_LIMIT', 'API_TIMESTAMP', 'API_READ_ONLY', 'API_ACCOUNT_MODE',
+    ]
+
+    @model_validator(mode='after')
+    def valid(self):
+        if any(isinstance(v, str) and len(v) > 100 for v in self.values):
+            raise ValueError('Response error match value too long')
+        if len({(type(v), v) for v in self.values}) != len(self.values):
+            raise ValueError('Duplicate response error value')
+        return self
+
+
 class SignPart(Strict):
     source: Literal['literal', 'timestamp', 'key', 'query', 'body', 'method', 'path']
     value: str = Field(default='', max_length=200)
@@ -141,7 +158,15 @@ class HttpSpec(Strict):
     auth: HttpAuth = Field(default_factory=HttpAuth)
     fields: dict[Name, HttpField] = Field(default_factory=dict, max_length=60)
     rows: dict[Name, HttpRows] = Field(default_factory=dict, max_length=10)
+    response_errors: list[HttpResponseError] = Field(default_factory=list, max_length=20)
     max_bytes: int = Field(default=2*1024*1024, ge=1, le=2*1024*1024)
+
+    @model_serializer(mode='wrap')
+    def compatible(self, handler):
+        value = handler(self)
+        if not self.response_errors:
+            value.pop('response_errors', None)
+        return value
 
     def requires_structure(self):
         fields=[*self.fields.values(),*(field for row in self.rows.values() for field in row.fields.values())]
@@ -202,6 +227,17 @@ def _reflects(value,sensitive):
     if not sensitive:return False
     decoded=unquote(value)
     return any(secret in value or secret in decoded or quote(secret,safe='') in value for secret in sensitive)
+
+
+def check_response_errors(source, rules):
+    """Fail fast with a fixed host-owned diagnostic when an API returns a declared error."""
+    for rule in rules:
+        try:
+            actual = select(source, rule.field)
+        except (KeyError, IndexError, TypeError):
+            continue
+        if any(type(actual) is type(v) and actual == v for v in rule.values):
+            raise ConnectorError('HTTP', http_reason=rule.reason)
 
 
 def project(source, spec, *, sensitive=()):
@@ -373,6 +409,7 @@ def acquire(spec, arguments, credentials, network, deadline, clock=None, recover
                     clock={'server_time':server_time,'received':time.monotonic()};recovered=True
                     continue
             break
+        check_response_errors(source, spec.response_errors)
         result = project(source, spec,sensitive=sensitive)
         # A service may reflect credentials or the signed URL in an otherwise
         # allowed field. Such a response is rejected, never exposed to Wasm.
@@ -400,7 +437,7 @@ def acquire(spec, arguments, credentials, network, deadline, clock=None, recover
 
 
 class HttpBroker:
-    capabilities = frozenset({'http.request', 'http.v1', 'http.structure.v1', 'http.numbered_pages.v1','http.quantity_sources.v1', 'http.instruments.v1', 'http.variable_fields.v1','http.conditional_empty.v1','http.accrual.v1', 'auth.header.v1', 'auth.bearer.v1', 'auth.hmac_sha256.v1', 'auth.clock.v1','auth.external_clock.v1'})
+    capabilities = frozenset({'http.request', 'http.v1', 'http.structure.v1', 'http.numbered_pages.v1','http.quantity_sources.v1', 'http.instruments.v1', 'http.variable_fields.v1','http.conditional_empty.v1','http.accrual.v1', 'http.response_errors.v1', 'auth.header.v1', 'auth.bearer.v1', 'auth.hmac_sha256.v1', 'auth.clock.v1','auth.external_clock.v1'})
     simulation = False
 
     def __init__(self, credentials=None, network=None):

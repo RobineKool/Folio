@@ -196,7 +196,7 @@ class ApiScope(Strict):
 
 def quantity_wire(spec):
     """Same request under another operation/projection name is not a new source."""
-    value=spec.model_dump(mode='json',exclude={'fields','rows','max_bytes'})
+    value=spec.model_dump(mode='json',exclude={'fields','rows','max_bytes','response_errors'})
     value['parameters']=sorted(spec.parameters)
     value['headers']={name.lower():v for name,v in value['headers'].items()}
     for field in ('key_header','signature_header','timestamp_header'):

@@ -46,3 +46,29 @@ def test_service_retains_fixed_reason_in_public_failure_and_history(setup,monkey
     assert state['code']=='HTTP' and 'HTTP 403' in state['message']
     assert 'HTTP 403' in service.vault.all('import_run')[0]['message']
     assert not service.vault.all('snapshot')
+
+
+@pytest.mark.parametrize('reason,snippet', [
+    ('API_CREDENTIALS', 'API 凭证'),
+    ('API_PERMISSION', '只读权限'),
+    ('API_IP', '白名单'),
+    ('API_REGION', '地区'),
+    ('API_RATE_LIMIT', '过于频繁'),
+    ('API_TIMESTAMP', '系统时间'),
+    ('API_READ_ONLY', '只读密钥'),
+    ('API_ACCOUNT_MODE', '账户模式'),
+])
+def test_api_response_error_reasons_use_api_host_message_and_transfer_through_worker(monkeypatch, reason, snippet):
+    from backend.connector_v3.isolate import _worker
+    from backend.adapters.package import read_json
+    monkeypatch.setattr('backend.adapters.limits.process_memory_limit', lambda: None)
+    def failed(**kwargs): raise ConnectorError('HTTP', http_reason=reason)
+    monkeypatch.setattr('backend.connector_v3.http.acquire', failed)
+    class Pipe:
+        def send_bytes(self, raw): self.value = read_json(raw)
+        def close(self): pass
+    pipe = Pipe(); _worker(pipe, 'http', {})
+    assert pipe.value == {'error': 'HTTP', 'http_reason': reason}
+    err = ConnectorError(pipe.value['error'], http_reason=pipe.value['http_reason'])
+    assert err.code == 'HTTP' and err.http_reason == reason and snippet in str(err)
+    assert '远程 API 拒绝了本次只读核对' in str(err)

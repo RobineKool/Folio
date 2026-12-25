@@ -260,3 +260,50 @@ def test_hanging_worker_is_terminated_and_reaped(monkeypatch,mode):
     finally:
         if timer:timer.cancel();timer.join()
     assert time.monotonic()-started<4
+
+
+def test_response_errors_map_http200_business_codes_without_leaking_remote_text(monkeypatch):
+    rules = [
+        {'field': 'retCode', 'values': [10005], 'reason': 'API_PERMISSION'},
+        {'field': 'retCode', 'values': [10003, 10004], 'reason': 'API_CREDENTIALS'},
+        {'field': 'retCode', 'values': [10002], 'reason': 'API_TIMESTAMP'},
+        {'field': 'result.readOnly', 'values': [0], 'reason': 'API_READ_ONLY'},
+    ]
+    value = spec(auth=hmac_auth(clock_recovery={'error': 'retCode', 'equals': 10002, 'server_time': 'time'}),
+                 response_errors=rules)
+    handler = [lambda req: httpx.Response(200, json={'retCode': 10005, 'retMsg': 'PRIVATE-REMOTE-DETAIL', 'result': {}})]
+    mock_http(monkeypatch, lambda req: handler[0](req))
+    # 1. Business permission error on HTTP 200 fails with host-owned API_PERMISSION, never EVIDENCE or raw message
+    with pytest.raises(ConnectorError) as err:
+        acquire(value.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
+    assert err.value.code == 'HTTP' and err.value.http_reason == 'API_PERMISSION'
+    assert 'PRIVATE-REMOTE-DETAIL' not in str(err.value)
+    # 2. Strict type equality: False must not match integer 0
+    handler[0] = lambda req: httpx.Response(200, json={'code': 0, 'retCode': 0, 'result': {'account': 'DEMO', 'readOnly': False, 'rows': []}})
+    ok = acquire(value.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
+    assert ok['data']['response']['code'] == 0
+    # 3. Clock recovery still runs before response_errors on attempt 0
+    calls = []
+    def recover(req):
+        calls.append(req)
+        if len(calls) == 1:
+            return httpx.Response(200, json={'retCode': 10002, 'time': 1700000000000, 'result': {}})
+        return httpx.Response(200, json={'code': 0, 'retCode': 0, 'result': {'account': 'DEMO', 'readOnly': 1, 'rows': []}})
+    handler[0] = recover
+    recovered = acquire(value.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
+    assert len(calls) == 2 and recovered['recovered']
+    # 4. If timestamp still fails after recovery, response_errors reports API_TIMESTAMP
+    handler[0] = lambda req: httpx.Response(200, json={'retCode': 10002, 'time': 1700000000000, 'result': {}})
+    with pytest.raises(ConnectorError) as ts_err:
+        acquire(value.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
+    assert ts_err.value.code == 'HTTP' and ts_err.value.http_reason == 'API_TIMESTAMP'
+
+
+def test_response_errors_validation_and_backwards_compatible_serialization():
+    assert 'response_errors' not in spec().model_dump(mode='json')
+    with pytest.raises(ValidationError):
+        spec(response_errors=[{'field': 'retCode', 'values': [10005], 'reason': 'CUSTOM_REASON'}])
+    with pytest.raises(ValidationError):
+        spec(response_errors=[{'field': 'retCode', 'values': [10005, 10005], 'reason': 'API_PERMISSION'}])
+    with pytest.raises(ValidationError):
+        spec(response_errors=[{'field': 'retCode', 'values': ['x' * 101], 'reason': 'API_PERMISSION'}])

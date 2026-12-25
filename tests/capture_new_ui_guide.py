@@ -526,7 +526,7 @@ def run():
             # Import optional Bybit package
             button('导入适配包').first.click()
             imp_dlg = page.get_by_role('dialog')
-            bybit_pkg = ROOT / 'packaging/optional/bybit-accounts-2.2.0.folio-adapter'
+            bybit_pkg = ROOT / 'packaging/optional/bybit-accounts-2.3.0.folio-adapter'
             imp_dlg.locator('input[type="file"]').set_input_files(str(bybit_pkg))
             shot('adapter-import', '导入适配包：选择本地签名包或 HTTPS 地址', [
                 ('切换本地文件或 HTTPS 地址导入', imp_dlg.locator('.seg')),
