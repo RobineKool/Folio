@@ -13,7 +13,7 @@ def verify(root=ROOT):
     from backend.adapters.package import read_json
     from backend.adapters.schema import APP_VERSION
     from backend.connector_v3.host import HostBroker
-    from backend.connector_v3.package import inspect_package, permission_digest
+    from backend.connector_v3.package import inspect_package, permission_digest, validate_declarations
     from backend.connector_v3.tooling import load_files
 
     root = Path(root).resolve()
@@ -45,6 +45,7 @@ def verify(root=ROOT):
         package = inspect_package(path.read_bytes(), host_version=host_version,
             host_capabilities={'workflow.v1', *HostBroker.capabilities})
         manifest, files = package.contents()
+        validate_declarations(manifest, host_capabilities={'workflow.v1', *HostBroker.capabilities})
         if (manifest.id != item['id'] or manifest.version != item['version'] or package.digest != item['sha256']
                 or package.publisher != item['publisher'] or package.publisher != trust
                 or permission_digest(manifest) != item['permission_hash'] or manifest.min_app != item['min_app']

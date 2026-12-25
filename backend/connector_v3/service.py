@@ -142,14 +142,8 @@ class ConnectorService:
         if any(v.get('version')==manifest.version and v.get('digest')!=package.digest for v in old_versions):
             raise ConnectorError('PACKAGE')
         capabilities={'workflow.v1',*HostBroker.capabilities}
-        if set(manifest.required_host_capabilities)-capabilities:raise ConnectorError('COMPATIBILITY')
-        validator=HostBroker(None,browser_manifest=manifest)
-        try:
-            for operation in manifest.operations.values():validator.validate(operation)
-            validate_method_proofs(manifest)
-            from .credentials import validate_manifest
-            validate_manifest(manifest)
-        finally:validator.close()
+        from .package import validate_declarations
+        validate_declarations(manifest,host_capabilities=capabilities)
         permissions=permission_digest(manifest)
         old_manifest=old.get('manifest') if old and isinstance(old.get('manifest'), dict) else {}
         trust_changed=bool(old and isinstance(old.get('publisher'), str) and old['publisher']!=package.publisher)

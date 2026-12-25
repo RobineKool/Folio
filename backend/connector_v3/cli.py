@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat
 from ..adapters.schema import APP_VERSION
 from ..adapters.package import build_package, canonical
 from .errors import ConnectorError
-from .package import inspect_package, permission_digest
+from .package import inspect_package, known_host_capabilities, permission_digest, validate_declarations
 from .runtime import RunContext
 from .schema import WireManifest, Step
 from .http import HttpSpec
@@ -62,14 +62,18 @@ def main(argv=None):
             raise ConnectorError('PACKAGE')
         data = build_package(load_files(args.directory),Ed25519PrivateKey.from_private_bytes(key_path.read_bytes()))
         package = inspect_package(data)
+        manifest,_ = package.contents()
+        validate_declarations(manifest, host_capabilities=known_host_capabilities())
         test_package(package)
         with Path(args.output).open('xb') as out:
             out.write(data)
     else:
         package = inspect_package(Path(args.package).read_bytes(),host_version=getattr(args,'host_version',None))
+        manifest,_ = package.contents()
+        if args.command == 'validate':
+            validate_declarations(manifest, host_capabilities=known_host_capabilities())
         if args.command == 'test':
             print(canonical(test_package(package)).decode())
-    manifest,_ = package.contents()
     # No source payload, state or identity values in CLI diagnostics.
     print(canonical({'id':manifest.id,'version':manifest.version,'publisher':package.publisher,
         'digest':package.digest,'permissions':permission_digest(manifest),'development_only':True}).decode())

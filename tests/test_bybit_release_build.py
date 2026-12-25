@@ -16,7 +16,7 @@ from backend.connector_v3.tooling import load_files
 ROOT = Path(__file__).parents[1]
 
 
-@pytest.mark.parametrize('state', ['next_version', 'identical_version', 'changed_without_version_increment'])
+@pytest.mark.parametrize('state', ['next_version', 'identical_version', 'changed_without_version_increment', 'missing_capability'])
 def test_optional_builder_preserves_identity_immutable_versions_and_exclusive_output(tmp_path, monkeypatch, state):
     root = tmp_path / 'source'
     files = load_files(ROOT / 'backend/connector_v3/packages/bybit')
@@ -29,10 +29,13 @@ def test_optional_builder_preserves_identity_immutable_versions_and_exclusive_ou
         path = source / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
-    previous = manifest['version'] if state != 'next_version' else '2.0.2'
+    previous = manifest['version'] if state not in ('next_version', 'missing_capability') else '2.0.2'
     recorded = digest(raw)
     if state == 'changed_without_version_increment':
         changed = {**manifest, 'description': manifest['description'] + ' Updated release description.'}
+        (source / 'manifest.json').write_bytes(canonical(changed))
+    elif state == 'missing_capability':
+        changed = {**manifest, 'required_host_capabilities': [c for c in manifest['required_host_capabilities'] if c != 'http.response_errors.v1']}
         (source / 'manifest.json').write_bytes(canonical(changed))
     (root / 'packaging').mkdir()
     (root / 'packaging/connector-release.json').write_bytes(canonical({'packages': [
@@ -51,6 +54,12 @@ def test_optional_builder_preserves_identity_immutable_versions_and_exclusive_ou
     monkeypatch.setattr(sys, 'argv', ['build_bybit.py', '--key', str(key_path), '--output', str(output)])
     if state == 'changed_without_version_increment':
         with pytest.raises(ValueError, match='immutable'):
+            main()
+        assert not output.exists() and samples == []
+        return
+    if state == 'missing_capability':
+        from backend.connector_v3.errors import ConnectorError
+        with pytest.raises(ConnectorError, match='COMPATIBILITY'):
             main()
         assert not output.exists() and samples == []
         return

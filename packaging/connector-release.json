@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "host_version": "0.6.1",
+  "host_version": "0.6.2",
   "status": "release",
   "packages": [
     {
@@ -41,13 +41,13 @@
     },
     {
       "id": "org.folio.bybit.accounts",
-      "version": "2.3.0",
+      "version": "2.3.1",
       "publisher": "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43",
-      "sha256": "a764db7d5ae15e936bf2da6afc07a95ead9b2d95887f83df0e53bc0b71290ab0",
-      "permission_hash": "29c73592c1fdc4d2c896a8c2009021d8b492c79e7232a0fd3152d7346d5255e5",
-      "min_app": "0.6.1",
+      "sha256": "943728d68c7a1dec8ee44d0b9a262234316714e7b4febb0c4dbe74f03ddfe4f8",
+      "permission_hash": "3b4fdcbaea54d1abb982bd041873c1a299cb177fca56638fc4f37f8eca4342c3",
+      "min_app": "0.6.2",
       "channel": "optional",
-      "path": "packaging/optional/bybit-accounts-2.3.0.folio-adapter",
+      "path": "packaging/optional/bybit-accounts-2.3.1.folio-adapter",
       "source": "backend/connector_v3/packages/bybit",
       "samples": 5
     }

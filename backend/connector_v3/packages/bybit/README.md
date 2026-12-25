@@ -1,8 +1,10 @@
 # Bybit 协议 3 可选包
 
-2.3.0 适配当前 Bybit V5 只读 API 权限指引与业务错误提示：启用宿主通用 `http.response_errors.v1` 能力，明确映射 Bybit V5 的权限不足（`10005`）、密钥/签名/过期（`10003`/`10004`/`10007`/`33004`）、IP 白名单（`10010`）、地区限制（`10009`/`10024`）、限流（`10006`）、时间窗超限（`10002`）、非只读密钥（`readOnly=0`）与不支持的账户模式（组合保证金/现货对冲/非 UTA 2.0）；同时在范围与 API Key 描述中写明 Bybit V5 权限面板对应的勾选路径（`FUND` 需在 `Assets → Wallet` 下勾选 `Account Transfer`）。
+2.3.1 修正 Bybit V5 业务错误码映射：将 `10024` 单独映射为通用合规限制（`API_COMPLIANCE`），补齐现货密钥过期码 `-2015`（`API_CREDENTIALS`），并配合 Folio 0.6.2 在 `10002` 缺少服务器时间时准确提示时间戳异常。
 
-当前可选版本为 **2.3.0**，官方包 ID 为 `org.folio.bybit.accounts`。此包需要 Folio 0.6.1（提供 `http.response_errors.v1`），四个范围均声明数量来源和标的映射，保留 `http.conditional_empty.v1` 核验。2.2.0 保持有效不强制退役；换包后需重新授权。
+当前可选版本为 **2.3.1**，官方包 ID 为 `org.folio.bybit.accounts`。此包需要 Folio 0.6.2（提供 `http.response_errors.v1` 及 `API_COMPLIANCE`），四个范围均声明数量来源和标的映射，保留 `http.conditional_empty.v1` 核验。2.2.0 与 2.3.0 保持有效不强制退役；换包后需重新授权。
+
+2.3.0 适配当前 Bybit V5 只读 API 权限指引与业务错误提示：启用宿主通用 `http.response_errors.v1` 能力，映射权限不足（`10005`）、密钥/签名/过期（`10003`/`10004`/`10007`/`33004`）、IP 白名单（`10010`）、地区限制（`10009`）、限流（`10006`）、时间窗超限（`10002`）、非只读密钥（`readOnly=0`）与不支持的账户模式；同时在范围与 API Key 描述中写明 Bybit V5 权限面板对应的勾选路径（`FUND` 需在 `Assets → Wallet` 下勾选 `Account Transfer`）。
 
 2.2.0 在 FUND 范围明确识别 SOL，与其他三个范围使用相同的标的映射。
 

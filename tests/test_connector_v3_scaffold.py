@@ -77,3 +77,22 @@ def test_staging_failure_leaves_no_partial_project_or_temporary_directory(tmp_pa
     with pytest.raises(SdkError) as caught: create(project)
     assert caught.value.diagnostic == dict(stage='project_write',reason='io',created=False)
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize('template', TEMPLATES)
+def test_every_template_packs_and_validates_with_compiled_example_wasm(tmp_path, template, capsys):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
+    project = tmp_path / f'proj-{template}'
+    create_project(project, template=template, package_id='dev.independent.' + template,
+        name='Synthetic ' + template, author='Independent Publisher')
+    (project / 'connector.wasm').write_bytes((ROOT / 'examples' / template / 'connector.wasm').read_bytes())
+    key = tmp_path / f'{template}.key'
+    key.write_bytes(Ed25519PrivateKey.generate().private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption()))
+    archive = tmp_path / f'{template}.folio-adapter'
+    main(['pack', str(project), '--key', str(key), '--output', str(archive)])
+    assert archive.is_file()
+    capsys.readouterr()
+    main(['validate', str(archive)])
+    validated = json.loads(capsys.readouterr().out)
+    assert validated['id'] == 'dev.independent.' + template and validated['development_only']

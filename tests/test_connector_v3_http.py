@@ -297,6 +297,17 @@ def test_response_errors_map_http200_business_codes_without_leaking_remote_text(
     with pytest.raises(ConnectorError) as ts_err:
         acquire(value.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
     assert ts_err.value.code == 'HTTP' and ts_err.value.http_reason == 'API_TIMESTAMP'
+    # 5. If 10002 arrives WITHOUT a valid server_time, clock_recovery falls back to response_errors (API_TIMESTAMP)
+    handler[0] = lambda req: httpx.Response(200, json={'retCode': 10002, 'retMsg': 'PRIVATE-CLOCK-DETAIL', 'result': {}})
+    with pytest.raises(ConnectorError) as missing_time_err:
+        acquire(value.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
+    assert missing_time_err.value.code == 'HTTP' and missing_time_err.value.http_reason == 'API_TIMESTAMP'
+    assert 'PRIVATE-CLOCK-DETAIL' not in str(missing_time_err.value)
+    # Without response_errors, missing server_time keeps generic HTTP failure
+    plain = spec(auth=hmac_auth(clock_recovery={'error': 'retCode', 'equals': 10002, 'server_time': 'time'}))
+    with pytest.raises(ConnectorError) as plain_err:
+        acquire(plain.model_dump(), {}, SECRETS, {'mode': 'direct'}, time.monotonic() + 5)
+    assert plain_err.value.code == 'HTTP' and not plain_err.value.http_reason
 
 
 def test_response_errors_validation_and_backwards_compatible_serialization():
@@ -307,3 +318,67 @@ def test_response_errors_validation_and_backwards_compatible_serialization():
         spec(response_errors=[{'field': 'retCode', 'values': [10005, 10005], 'reason': 'API_PERMISSION'}])
     with pytest.raises(ValidationError):
         spec(response_errors=[{'field': 'retCode', 'values': ['x' * 101], 'reason': 'API_PERMISSION'}])
+
+
+def test_sdk_validate_and_pack_reject_undeclared_response_errors_like_host_install(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
+    from backend.adapters.package import build_package
+    from backend.connector_v3.cli import main as cli_main
+    from tests.fixtures.synthetic_http_portfolio import synthetic_http_manifest_dict
+    from tests.test_connector_v3 import scripted
+
+    raw = synthetic_http_manifest_dict()
+    raw['id'] = 'dev.independent.undeclared'
+    raw['operations']['identity']['spec']['response_errors'] = [
+        {'field': 'retCode', 'values': [10005], 'reason': 'API_PERMISSION'},
+    ]
+    # Deliberately omit 'http.response_errors.v1' from required_host_capabilities
+    assert 'http.response_errors.v1' not in raw['required_host_capabilities']
+    files = {
+        'manifest.json': canonical(raw),
+        'connector.wasm': scripted({'error': {'code': 'INCOMPLETE'}}),
+        'tests/synthetic.json': b'{}',
+    }
+    key = Ed25519PrivateKey.generate()
+    archive = tmp_path / 'undeclared.folio-adapter'
+    archive.write_bytes(build_package(files, key))
+    with pytest.raises(ConnectorError, match='COMPATIBILITY'):
+        cli_main(['validate', str(archive)])
+    proj = tmp_path / 'proj'
+    for name, content in files.items():
+        p = proj / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(content)
+    key_path = tmp_path / 'dev.key'
+    key_path.write_bytes(key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption()))
+    out = tmp_path / 'packed.folio-adapter'
+    with pytest.raises(ConnectorError, match='COMPATIBILITY'):
+        cli_main(['pack', str(proj), '--key', str(key_path), '--output', str(out)])
+    assert not out.exists()
+
+    # 2. Unknown future host capability is rejected by both SDK validate and pack
+    future = synthetic_http_manifest_dict()
+    future['id'] = 'dev.independent.future'
+    future['required_host_capabilities'].append('future.capability.v1')
+    future_files = {**files, 'manifest.json': canonical(future)}
+    future_archive = tmp_path / 'future.folio-adapter'
+    future_archive.write_bytes(build_package(future_files, key))
+    with pytest.raises(ConnectorError, match='COMPATIBILITY'):
+        cli_main(['validate', str(future_archive)])
+
+    # 3. Feature min_app mismatch (API_COMPLIANCE requires >= 0.6.2; response_errors requires >= 0.6.1)
+    for reason, bad_min_app in [('API_PERMISSION', '0.6.0'), ('API_COMPLIANCE', '0.6.1')]:
+        mismatch = synthetic_http_manifest_dict()
+        mismatch['id'] = 'dev.independent.minapp'
+        mismatch['min_app'] = bad_min_app
+        mismatch['required_host_capabilities'].append('http.response_errors.v1')
+        mismatch['operations']['identity']['spec']['response_errors'] = [
+            {'field': 'retCode', 'values': [10024], 'reason': reason},
+        ]
+        m_archive = tmp_path / f'minapp-{bad_min_app}.folio-adapter'
+        m_archive.write_bytes(build_package({**files, 'manifest.json': canonical(mismatch)}, key))
+        with pytest.raises(ConnectorError, match='COMPATIBILITY'):
+            cli_main(['validate', str(m_archive)])
+        with pytest.raises(ConnectorError, match='COMPATIBILITY'):
+            cli_main(['validate', str(m_archive), '--host-version', bad_min_app])

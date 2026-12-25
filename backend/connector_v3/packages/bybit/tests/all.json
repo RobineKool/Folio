@@ -80,6 +80,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -97,10 +98,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -222,6 +229,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -239,10 +247,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -396,6 +410,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -413,10 +428,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -578,6 +599,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -595,10 +617,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -739,6 +767,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -756,10 +785,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -870,10 +905,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -982,10 +1023,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -1111,6 +1158,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -1128,10 +1176,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -1268,6 +1322,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -1285,10 +1340,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -1425,6 +1486,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -1442,10 +1504,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -1581,6 +1649,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -1598,10 +1667,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -1809,6 +1884,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -1826,10 +1902,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -1965,6 +2047,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -1982,10 +2065,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -2139,6 +2228,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -2156,10 +2246,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -2321,6 +2417,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -2338,10 +2435,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -2482,6 +2585,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -2499,10 +2603,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -2613,10 +2723,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -2725,10 +2841,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -2854,6 +2976,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -2871,10 +2994,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -3011,6 +3140,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -3028,10 +3158,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -3168,6 +3304,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -3185,10 +3322,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -3324,6 +3467,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -3341,10 +3485,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -3552,6 +3702,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -3569,10 +3720,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",
@@ -3703,6 +3860,7 @@
             {
               "field": "retCode",
               "values": [
+                -2015,
                 10003,
                 10004,
                 10007,
@@ -3720,10 +3878,16 @@
             {
               "field": "retCode",
               "values": [
-                10009,
-                10024
+                10009
               ],
               "reason": "API_REGION"
+            },
+            {
+              "field": "retCode",
+              "values": [
+                10024
+              ],
+              "reason": "API_COMPLIANCE"
             },
             {
               "field": "retCode",

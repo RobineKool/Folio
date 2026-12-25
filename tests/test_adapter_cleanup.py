@@ -15,7 +15,7 @@ IDENT = 'org.folio.bybit.accounts'
 @pytest.fixture
 def platform(setup):
     vault, engine, client = setup
-    data = (Path(__file__).parents[1] / 'packaging/optional/bybit-accounts-2.3.0.folio-adapter').read_bytes()
+    data = (Path(__file__).parents[1] / 'packaging/optional/bybit-accounts-2.3.1.folio-adapter').read_bytes()
     service = engine.connectors
     value = service.inspect(data)
     service.install(value['preview_id'], value['digest'], value['permission_hash'])
@@ -44,7 +44,7 @@ def test_uninstall_leaves_installed_catalog_but_preserves_history_and_can_reinst
     assert vault.get('snapshot', ident) and vault.get('account', account)
     assert vault.get('secret', 'connector:' + connection) is None
     value = engine.connectors.inspect(data)
-    assert value['previous_version'] == '2.3.0'
+    assert value['previous_version'] == '2.3.1'
     engine.connectors.install(value['preview_id'], value['digest'], value['permission_hash'])
     catalog = client.get('/api/adapters').json()
     assert len(catalog['installed']) == 1 and catalog['retained'] == []

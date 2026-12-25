@@ -62,3 +62,26 @@ def permission_descriptor(manifest):
 
 def permission_digest(manifest):
     return digest(canonical(permission_descriptor(manifest)))
+
+
+def known_host_capabilities():
+    from .host import HostBroker
+    from .browser import BrowserBroker
+    return frozenset({'workflow.v1', *HostBroker.capabilities, *BrowserBroker.capabilities})
+
+
+def validate_declarations(manifest, *, host_capabilities=None):
+    """Shared offline check for operation specs, proof rules, and capability consistency."""
+    if host_capabilities is not None and set(manifest.required_host_capabilities) - set(host_capabilities):
+        raise ConnectorError('COMPATIBILITY')
+    from .host import HostBroker
+    from .evidence import validate_method_proofs
+    from .credentials import validate_manifest
+    validator = HostBroker(None, browser_manifest=manifest)
+    try:
+        for operation in manifest.operations.values():
+            validator.validate(operation)
+        validate_method_proofs(manifest)
+        validate_manifest(manifest)
+    finally:
+        validator.close()

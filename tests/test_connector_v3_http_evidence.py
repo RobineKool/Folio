@@ -11,21 +11,11 @@ from backend.connector_v3.runtime import RunOutput
 from backend.connector_v3.schema import Manifest
 from backend.connector_v3.evidence import verify, validate_method_proofs
 from backend.connector_v3.errors import ConnectorError
-
-PACKAGE=Path(__file__).parents[1]/'backend/connector_v3/packages/bybit'
+from tests.fixtures.synthetic_http_portfolio import synthetic_http_output
 
 
 def output(name='all'):
-    manifest=Manifest.model_validate(read_json((PACKAGE/'manifest.json').read_bytes()))
-    fixture=read_json((PACKAGE/'tests'/f'{name}.json').read_bytes())
-    at=datetime.now(timezone.utc).isoformat()
-    result=copy.deepcopy(fixture['expected'])
-    for batch in result['batches']:batch['as_of']=at
-    receipts={'r'+str(i+1):{'operation':next(n for n,op in manifest.operations.items()
-        if op.spec==step['request']['spec']), 'arguments':step['request']['arguments'],
-        'data':step['response']['data'],'complete':False,'empty':False,'at':at}
-        for i,step in enumerate(fixture['transcript'])}
-    return manifest,RunOutput('synthetic','a'*64,'b'*64,result,receipts,False,'api',at)
+    return synthetic_http_output(name)
 
 
 @pytest.mark.parametrize('name',['all','fund','empty'])

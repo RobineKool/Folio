@@ -6,8 +6,8 @@
   "author": "持仓簿",
   "description": "读取 Bybit 国际版资金钱包、受限统一账户现货、活期理财和非 LST 链上质押本金。",
   "license": "MIT",
-  "version": "2.3.0",
-  "min_app": "0.6.1",
+  "version": "2.3.1",
+  "min_app": "0.6.2",
   "entry": "connector.wasm",
   "required_host_capabilities": [
     "workflow.v1",
@@ -1121,6 +1121,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -1138,10 +1139,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -1281,6 +1288,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -1298,10 +1306,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -1438,6 +1452,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -1455,10 +1470,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -1576,6 +1597,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -1593,10 +1615,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -1693,6 +1721,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -1710,10 +1739,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -1812,10 +1847,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -1912,10 +1953,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -2021,6 +2068,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -2038,10 +2086,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -2174,6 +2228,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -2191,10 +2246,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -2327,6 +2388,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -2344,10 +2406,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -2479,6 +2547,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -2496,10 +2565,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -2703,6 +2778,7 @@
           {
             "field": "retCode",
             "values": [
+              -2015,
               10003,
               10004,
               10007,
@@ -2720,10 +2796,16 @@
           {
             "field": "retCode",
             "values": [
-              10009,
-              10024
+              10009
             ],
             "reason": "API_REGION"
+          },
+          {
+            "field": "retCode",
+            "values": [
+              10024
+            ],
+            "reason": "API_COMPLIANCE"
           },
           {
             "field": "retCode",
@@ -2772,5 +2854,5 @@
   ],
   "source_url": "",
   "update_url": null,
-  "changes": "适配当前 Bybit V5 只读 API 权限指引与业务错误提示：在范围与凭证说明中明确列出 FUND（Assets → Wallet → Account Transfer）、UNIFIED（Unified Trading）及理财（Earn → Earn Products）权限，并声明 Bybit V5 业务错误码与只读/账户模式校验，区分权限不足、密钥无效、IP/地区限制与非只读密钥。"
+  "changes": "修正 Bybit V5 业务错误码映射：将 10024 区分映射为通用合规限制（API_COMPLIANCE），补齐现货密钥过期码 -2015（API_CREDENTIALS），配合 Folio 0.6.2 在 10002 缺少服务器时间时准确提示时间戳异常。"
 }

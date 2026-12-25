@@ -2,7 +2,7 @@
 
 [返回文档导航](../README.md) · [平台连接全攻略](../guides/platform-connections.md) · [公开源码与签名资源维护](../maintenance/public-release.md)
 
-Folio 持仓簿（v0.6.0）采用 **连接器协议 3（包格式 2 / `protocol_version: 3`）** 作为统一的平台扩展架构。无论是内置随附的盈立 SG、微信理财通、币安，可选分发的 Bybit，还是第三方开发者自建的平台适配包，均运行在同一套 **无系统导入 WebAssembly 状态机 + 宿主受控能力驱动 + 独立金融证明复核** 机制之上。
+Folio 持仓簿（v0.6.2）采用 **连接器协议 3（包格式 2 / `protocol_version: 3`）** 作为统一的平台扩展架构。无论是内置随附的盈立 SG、微信理财通、币安，可选分发的 Bybit，还是第三方开发者自建的平台适配包，均运行在同一套 **无系统导入 WebAssembly 状态机 + 宿主受控能力驱动 + 独立金融证明复核** 机制之上。
 
 > 平台接入只支持包格式 2、协议 3。签名有效的早期协议包同样会被拒绝。宿主无原生平台读取器、旧策略入口或迁移分派。
 
@@ -153,15 +153,14 @@ python -m tests.check_microkernel_ui
   --author "My Company"
 ```
 
-SDK 内置五种脚手架模板，每个生成的项目均自带 Rust 源码、项目内 `.folio-sdk`、锁定依赖（`Cargo.lock`）、合成回放测试样本与 MIT 许可证：
+SDK 内置四种可安装的脚手架模板，每个生成的项目均自带 Rust 源码、项目内 `.folio-sdk`、锁定依赖（`Cargo.lock`）、合成回放测试样本与 MIT 许可证：
 
 | `--template` | 适用读取方式 | 内置宿主独立证明模型 |
 | --- | --- | --- |
 | `statement` | 本地文件 / 邮箱附件 | `json_statement`：宿主重读声明路径，核验账户身份、截止时间、完整标志与币种汇总 |
-| `api` | 只读 HTTP API | `http_portfolio`：首末稳定账户身份与只读标志核验、完整两轮分页双读比对 |
+| `api` | 只读 HTTP API（含分页） | `http_portfolio`：首末稳定账户身份与只读标志核验、完整两轮有界分页双读比对 |
 | `browser` | 独立 Edge 网页读取 | `browser_portfolio`：固定 DOM 选择器，两轮共八次 `[身份, 汇总, 明细, 身份]` 稳定间隔核验 |
 | `desktop` | Windows 桌面 UIA | `desktop_balances`：前后稳定账户编号、双次余额读取及 `可用+冻结 = 净资产−证券市值` 交叉核验 |
-| `paged` | 早期分页状态机教学 | 演示多页遍历、缺页检测与账户变动中止（真实 API 开发请使用 `api` 模板） |
 
 ### 3. 编译 Wasm、生成签名密钥与打包验证
 
@@ -281,7 +280,7 @@ Set-Location ..\Folio
 
 声明流水时必须指定 `lookback_days`（1 到 89 天）和 `quote_asset`。声明合并成本时必须指定 `costs.reward_group`。宿主验证窗口上限、授权范围和完整性，奖励组名称由包提供。
 
-- **网络与鉴权隔离**：所有请求须指向签名清单声明的精确公网 HTTPS `origin`（拒绝内网/保留地址与任何 HTTP 重定向，DNS 解析校验公网 IP 后固定连接并验证 TLS 证书，单次运行最多 200 次请求且保持最小 100ms 节流间隔）。支持 HMAC 查询签名、Header / Bearer 注入，以及同源公开时间端点的单次时钟偏差校准重试；启用 `http.response_errors.v1` 后，还可在 `HttpSpec.response_errors` 中将 HTTP 200 JSON 业务错误字段（如权限不足、凭证无效、IP/地区限制、限流、时间窗超限、非只读密钥或不支持的账户模式）映射为宿主固定诊断码，绝不向界面暴露原始远端响应文本。
+- **网络与鉴权隔离**：所有请求须指向签名清单声明的精确公网 HTTPS `origin`（拒绝内网/保留地址与任何 HTTP 重定向，DNS 解析校验公网 IP 后固定连接并验证 TLS 证书，单次运行最多 200 次请求且保持最小 100ms 节流间隔）。支持 HMAC 查询签名、Header / Bearer 注入，以及同源公开时间端点的单次时钟偏差校准重试；启用 `http.response_errors.v1` 后，还可在 `HttpSpec.response_errors` 中将 HTTP 200 JSON 业务错误字段（如权限不足、凭证无效、IP/地区/合规限制、限流、时间窗超限、非只读密钥或不支持的账户模式）映射为宿主固定诊断码，绝不向界面暴露原始远端响应文本。
 - **两轮双读与扩展能力按需声明**：
   - **分页核验**：支持游标分页（`cursor`）与严格页码分页（`http.numbered_pages.v1`），首末核验稳定账户身份与 `readOnly` 标志，并连续完整读取两轮确保期间无变动。
   - **多源求和与混合标的映射**：`http.quantity_sources.v1` 支持多字段相加（如 `free + locked`）或多子来源聚合；`http.instruments.v1` 与 `http.inventory_filters.v1` 支持按精确代码或前缀规则（如 `EQ_`）在同一钱包中安全区分加密资产、稳定币与美股标的。

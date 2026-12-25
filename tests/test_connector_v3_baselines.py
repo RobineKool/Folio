@@ -1,29 +1,100 @@
 """User-confirmed financial baselines are scoped resources, never remote proof."""
 import copy
 from datetime import datetime,timezone,timedelta
+from pathlib import Path
 import threading
 import time
+from urllib.parse import parse_qs,urlsplit
 
 import pytest
+import wasmtime
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from pydantic import ValidationError
 
 from backend.adapters.package import build_package,canonical,read_json
+from backend.connector_v3 import runtime
 from backend.connector_v3.baselines import (BaselineBody,BaselineData,BaselineClear,BaselineBroker,CURRENT,HISTORY,
     session,current,view,history_key,parse_csv)
 from backend.connector_v3.errors import ConnectorError
-from backend.connector_v3.schema import Manifest,Operation
+from backend.connector_v3.http import HttpBroker,acquire
+from backend.connector_v3.schema import Manifest,Operation,Step
+from backend.connector_v3.service import ConnectionBody,ConnectorService
+from backend.connector_v3.tooling import load_files
 from backend.connector_v3.authorization import method_operations
 from backend.connector_v3.host import HostBroker
 from backend.backup import export_backup,restore_backup
 from backend.models import Schedule
-from backend.portfolio import latest_snapshots
 from backend.vault import Vault
-from tests.test_connector_v3_bybit import installed,api,fast_wasm,configure,install
 
-
-DECLARATION={'scope':'fund','label':'Opening positions','market':'crypto','currency':'USD',
+API_EXAMPLE=Path(__file__).parents[1]/'backend/connector_v3/examples/api'
+IDENT='dev.synthetic.baseline'
+DECLARATION={'scope':'holdings','label':'Opening positions','market':'crypto','currency':'USD',
     'categories':['crypto','stablecoin'],'max_age_days':366,'max_holdings':1000}
-OPERATION={'capability':'portfolio.baseline.read','purpose':'Read confirmed opening positions','spec':{'scope':'fund'}}
+OPERATION={'capability':'portfolio.baseline.read','purpose':'Read confirmed opening positions','spec':{'scope':'holdings'}}
+
+
+@pytest.fixture
+def fast_wasm(monkeypatch):
+    config=wasmtime.Config();config.consume_fuel=True;config.wasm_threads=False
+    engine=wasmtime.Engine(config);modules={}
+    def step(content,payload,*,fuel,deadline,cancel):
+        if content not in modules:modules[content]=wasmtime.Module(engine,content)
+        store=wasmtime.Store(engine);store.set_fuel(fuel);store.set_limits(memory_size=128*1024*1024)
+        exports=wasmtime.Instance(store,modules[content],[]).exports(store);memory=exports['memory']
+        raw=canonical(payload);pointer=exports['alloc'](store,len(raw));memory.write(store,raw,pointer)
+        packed=exports['step'](store,pointer,len(raw))&((1<<64)-1);start,length=packed>>32,packed&0xffffffff
+        return Step.model_validate(read_json(bytes(memory.read(store,start,start+length)))),store.get_fuel()
+    monkeypatch.setattr(runtime,'execute_step',step)
+
+
+@pytest.fixture
+def api(monkeypatch):
+    values={
+        'identity':{'success':True,'accountId':'DEMO-001','readOnly':True},
+        'inventory':{'success':True,'accountId':'DEMO-001','page':1,'total':1,'items':[{'asset':'USDT','quantity':'100'}]},
+    }
+    calls=[]
+    def fetch(url,**kwargs):
+        parsed=urlsplit(url);assert parsed.netloc=='broker.example'
+        name='identity' if parsed.path=='/v1/identity' else 'inventory'
+        calls.append(name)
+        resp=values[name](parse_qs(parsed.query)) if callable(values[name]) else values[name]
+        return canonical(resp)
+    monkeypatch.setattr('backend.adapters.network.fetch',fetch)
+    monkeypatch.setattr('backend.connector_v3.isolate.execute',lambda kind,payload,**limits:acquire(**payload))
+    original=HttpBroker.execute
+    def execute(self,*a,**kw):self.last_call=None;return original(self,*a,**kw)
+    monkeypatch.setattr(HttpBroker,'execute',execute)
+    return values,calls
+
+
+@pytest.fixture
+def installed(tmp_path,fast_wasm):
+    key=Ed25519PrivateKey.generate()
+    vault=Vault(tmp_path/'vault',test_key=b'B'*32);service=ConnectorService(vault,enabled=True)
+    files=load_files(API_EXAMPLE);raw=read_json(files['manifest.json'])
+    raw['id']=IDENT;raw['version']='1.0.0'
+    raw['scopes']['other']={'label':'合成其他范围','description':'仅用于多范围授权测试。','kind':'quantity'}
+    method=raw['methods']['api']
+    method['scopes']=['holdings','other'];method['default_scopes']=['holdings']
+    method['proof']['scopes']['other']=copy.deepcopy(method['proof']['scopes']['holdings'])
+    files['manifest.json']=canonical(raw)
+    yield service,key,files,build_package(files,key)
+    service.close();vault.db.close()
+
+
+def install(service,raw):
+    p=service.inspect(raw);service.install(p['preview_id'],p['digest'],p['permission_hash'])
+
+
+def configure(service,selected,account=None,existing=None):
+    account=account or service.create_account(IDENT,'合成基线账户')['id'];p=service.vault.get('connector_package',IDENT)
+    old=service.connection(existing) if existing else None
+    body_obj=ConnectionBody(adapter_id=IDENT,account_id=account,method='api',scopes=selected,
+        accepted_digest=p['active'],accepted_permissions=p['permissions'],expected_revision=old['revision'] if old else None)
+    c=service.configure(body_obj,existing)['id']
+    if not old:service.credentials(c,{'api':{'api_key':'SYNTHETIC-KEY'}})
+    return c
 
 
 def package_files(files):
@@ -38,7 +109,7 @@ def package_files(files):
 
 def prepare(installed,scopes=None):
     service,key,files,_=installed;files=package_files(files);install(service,build_package(files,key))
-    return service,configure(service,scopes or ['fund'])
+    return service,configure(service,scopes or ['holdings'])
 
 
 def body(service,c,*,quantity='2',cost='70',**changes):
@@ -81,11 +152,11 @@ def test_publisher_constraints_and_time_are_checked_without_network(installed,ap
     elif bad=='old':value['as_of']=(datetime.now(timezone.utc)-timedelta(days=367)).isoformat()
     elif bad in ('market','category','currency'):value['holdings'][0][bad]={'market':'us_stock','category':'stock','currency':'CNY'}[bad]
     else:
-        record=service.vault.get('connector_package','org.folio.bybit.accounts')
+        record=service.vault.get('connector_package',IDENT)
         # A fresh package declaration with a lower row limit has to be signed.
         key=installed[1];files=package_files(installed[2]);raw=read_json(files['manifest.json'])
         raw['version']='1.0.1';raw['methods']['api']['baseline']['max_holdings']=1;files['manifest.json']=canonical(raw)
-        install(service,build_package(files,key));configure(service,['fund'],service.connection(c)['account_id'],c)
+        install(service,build_package(files,key));configure(service,['holdings'],service.connection(c)['account_id'],c)
         value=body(service,c).model_dump(mode='json');value['holdings'].append({**value['holdings'][0],'symbol':'ETH'})
     with pytest.raises(ConnectorError):service.save_baseline(c,BaselineBody.model_validate(value))
     assert not api[1] and not service.vault.all(CURRENT) and not service.vault.all('snapshot')
@@ -120,7 +191,7 @@ def test_a_guest_cannot_choose_a_different_scope_or_unconfirmed_resource(install
     service,c=prepare(installed);service.save_baseline(c,body(service,c));broker=HostBroker(service.vault,baseline_session=context(service,c))
     try:
         with pytest.raises(ConnectorError,match='AUTHORIZATION'):
-            broker.execute(Operation.model_validate({**OPERATION,'spec':{'scope':'unified'}}),{},deadline=time.monotonic()+3,cancel=threading.Event())
+            broker.execute(Operation.model_validate({**OPERATION,'spec':{'scope':'other'}}),{},deadline=time.monotonic()+3,cancel=threading.Event())
         with pytest.raises(ConnectorError,match='AUTHORIZATION'):
             broker.execute(Operation.model_validate(OPERATION),{'account_id':'other'},deadline=time.monotonic()+3,cancel=threading.Event())
     finally:broker.close()
@@ -142,15 +213,15 @@ def test_baseline_gets_source_identity_only_after_verified_import_confirmation(i
     service,c=prepare(installed);service.save_baseline(c,body(service,c));preview=service.preview(c)
     assert not service.baseline(c)['identity_bound']
     service.commit(preview['preview_id']);assert service.baseline(c)['identity_bound']
-    before=copy.deepcopy(service.vault.all('snapshot'));api[0]['identity']['result']['userID']=987654
-    api[0]['fund']['result']['memberId']='987654'
+    before=copy.deepcopy(service.vault.all('snapshot'));api[0]['identity']['accountId']='DEMO-002'
+    api[0]['inventory']['accountId']='DEMO-002'
     with pytest.raises(ConnectorError,match='IDENTITY'):service.preview(c)
     assert service.vault.all('snapshot')==before
 
 
 def test_changed_credentials_cannot_read_old_baseline_until_user_reconfirms(installed,api):
     service,c=prepare(installed);service.save_baseline(c,body(service,c));old=service.baseline(c)['data']
-    service.credentials(c,{'api':{'api_key':'OTHER-SYNTHETIC-KEY','api_secret':'OTHER-SYNTHETIC-SECRET'}})
+    service.credentials(c,{'api':{'api_key':'OTHER-SYNTHETIC-KEY'}})
     assert service.baseline(c)['data']==old and not service.baseline(c)['valid']
     with pytest.raises(ConnectorError,match='BASELINE'):service.preview(c)
     assert not api[1]
@@ -178,8 +249,8 @@ def test_optimistic_revisions_and_active_run_protect_baseline_writes(installed):
 
 
 def test_grants_for_unselected_scope_do_not_include_baseline_resource(installed):
-    service,c=prepare(installed,['unified']);connection=service.connection(c);manifest,_=service.load(connection['adapter_id']).contents()
-    assert 'opening' not in method_operations(manifest,'api',['unified']) and service.connections()[0]['baseline'] is None
+    service,c=prepare(installed,['other']);connection=service.connection(c);manifest,_=service.load(connection['adapter_id']).contents()
+    assert 'opening' not in method_operations(manifest,'api',['other']) and service.connections()[0]['baseline'] is None
     with pytest.raises(ConnectorError,match='AUTHORIZATION'):service.baseline(c)
 
 
@@ -202,7 +273,7 @@ def test_baseline_access_needs_explicit_versioned_scope_consent(installed,bad):
     elif bad=='scope':method['baseline']['scope']='not_present'
     elif bad=='method':method['kind']='file'
     elif bad=='missing_declaration':method.pop('baseline')
-    elif bad=='other_scope':raw['operations']['opening']['spec']['scope']='unified'
+    elif bad=='other_scope':raw['operations']['opening']['spec']['scope']='other'
     elif bad=='parameters':raw['operations']['opening']['parameters']={'account':{'label':'Account'}}
     elif bad=='duplicate_operation':method['operations'].append('second');raw['operations']['second']=copy.deepcopy(OPERATION)
     else:method['baseline']['max_age_days']=True
@@ -234,7 +305,7 @@ def test_foreign_connection_or_publisher_cannot_read_baseline_data(installed):
 def test_destructive_connection_cleanup_clears_resources_but_disconnect_retains_history(installed):
     from backend.connection_removal import delete_connection
     service,c=prepare(installed);service.save_baseline(c,body(service,c))
-    assert service.local_data('org.folio.bybit.accounts')['history']>=2
+    assert service.local_data(IDENT)['history']>=2
     with service.vault.transaction():delete_connection(service.vault,{'key':c,'secret_key':'connector:'+c,'jobs':[c],'adapter_connection':None},set())
     assert not service.vault.all(CURRENT) and not service.vault.all(HISTORY)
 
@@ -275,11 +346,11 @@ def test_baseline_http_endpoints_keep_confirmation_separate_from_csv_parsing(ins
 def test_unrelated_scope_changes_do_not_discard_the_confirmed_baseline(installed):
     service,c=prepare(installed);service.save_baseline(c,body(service,c));before=service.baseline(c)['data']
     account=service.connection(c)['account_id']
-    configure(service,['fund','unified'],account,c)
+    configure(service,['holdings','other'],account,c)
     assert service.baseline(c)['valid'] and service.baseline(c)['data']==before
-    configure(service,['unified'],account,c)
+    configure(service,['other'],account,c)
     with pytest.raises(ConnectorError,match='AUTHORIZATION'):service.baseline(c)
-    configure(service,['fund'],account,c)
+    configure(service,['holdings'],account,c)
     assert service.baseline(c)['valid'] and service.baseline(c)['data']==before
 
 
@@ -310,11 +381,11 @@ def test_user_baseline_receipt_cannot_replace_remote_acquisition_proof(installed
     from backend.connector_v3.runtime import RunOutput
     from backend.connector_v3.package import permission_digest
     from backend.models import now
-    service,c=prepare(installed);service.save_baseline(c,body(service,c));package=service.load('org.folio.bybit.accounts')
+    service,c=prepare(installed);service.save_baseline(c,body(service,c));package=service.load(IDENT)
     manifest,_=package.contents();raw=manifest.model_dump(mode='json');raw['methods']['api']['proof']=None
     manifest=Manifest.model_validate(raw);stamp=now()
     result={'identity':{'kind':'stable','value':'synthetic-account','evidence':['r1']},'batches':[
-        {'scope':'fund','kind':'quantity','as_of':stamp,'timestamp_kind':'retrieved','evidence':['r1'],
+        {'scope':'holdings','kind':'quantity','as_of':stamp,'timestamp_kind':'retrieved','evidence':['r1'],
          'holdings':[{'market':'crypto','symbol':'BTC','name':'BTC','currency':'USD','category':'crypto','quantity':'2'}]}]}
     receipts={'r1':{'operation':'opening','data':{'baseline':service.baseline(c)['data']},'complete':complete_flag,'empty':False,'at':stamp}}
     output=RunOutput('synthetic',package.digest,permission_digest(manifest),result,receipts,False,'api',stamp)
@@ -328,9 +399,9 @@ def test_independent_publisher_can_read_its_own_confirmed_resource_without_a_pol
     files['manifest.json']=canonical(raw);p=service.inspect(build_package(files,Ed25519PrivateKey.generate()))
     service.install(p['preview_id'],p['digest'],p['permission_hash'])
     account=service.create_account(raw['id'],'Synthetic independent account')['id']
-    c=service.configure(ConnectionBody(adapter_id=raw['id'],account_id=account,method='api',scopes=['fund'],
+    c=service.configure(ConnectionBody(adapter_id=raw['id'],account_id=account,method='api',scopes=['holdings'],
         accepted_digest=p['digest'],accepted_permissions=p['permission_hash']))['id']
-    service.credentials(c,{'api':{'api_key':'SYNTHETIC-KEY','api_secret':'SYNTHETIC-SECRET'}})
+    service.credentials(c,{'api':{'api_key':'SYNTHETIC-KEY'}})
     service.save_baseline(c,body(service,c));broker=HostBroker(service.vault,baseline_session=context(service,c))
     try:
         read=broker.execute(Operation.model_validate(OPERATION),{},deadline=time.monotonic()+3,cancel=threading.Event())

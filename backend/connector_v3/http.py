@@ -49,7 +49,7 @@ class HttpResponseError(Strict):
     field: str = Field(pattern=r'^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$', max_length=200)
     values: list[str | int | bool] = Field(min_length=1, max_length=20)
     reason: Literal[
-        'API_CREDENTIALS', 'API_PERMISSION', 'API_IP', 'API_REGION',
+        'API_CREDENTIALS', 'API_PERMISSION', 'API_IP', 'API_REGION', 'API_COMPLIANCE',
         'API_RATE_LIMIT', 'API_TIMESTAMP', 'API_READ_ONLY', 'API_ACCOUNT_MODE',
     ]
 
@@ -403,8 +403,12 @@ def acquire(spec, arguments, credentials, network, deadline, clock=None, recover
                 try:error=select(source,recovery.error)
                 except (KeyError,IndexError,TypeError):error=None
                 if type(error) is int and error==recovery.equals:
-                    server_time=select(source,recovery.server_time)
+                    try:
+                        server_time=select(source,recovery.server_time)
+                    except (KeyError,IndexError,TypeError):
+                        server_time=None
                     if type(server_time) is not int or not 946684800000<=server_time<=4102444800000:
+                        check_response_errors(source, spec.response_errors)
                         raise ConnectorError('HTTP')
                     clock={'server_time':server_time,'received':time.monotonic()};recovered=True
                     continue

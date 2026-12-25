@@ -11,14 +11,15 @@ from backend.connector_v3.errors import ConnectorError
 from backend.connector_v3.package import permission_digest
 from backend.connector_v3.schema import Manifest
 from backend.connector_v3.service import ConnectorService,ConnectionBody
-from backend.connector_v3.tooling import load_files
 from backend.vault import Vault
+from tests.fixtures.synthetic_http_portfolio import synthetic_http_manifest_dict
+from tests.test_connector_v3 import scripted
 
 
 @pytest.fixture
 def setup(tmp_path):
-    files=load_files(Path(__file__).parents[1]/'backend/connector_v3/packages/bybit')
-    manifest=read_json(files['manifest.json']);manifest.update(id='dev.independent.api',version='1.0.0');files['manifest.json']=canonical(manifest)
+    manifest=synthetic_http_manifest_dict();manifest.update(id='dev.independent.api',version='1.0.0')
+    files={'manifest.json':canonical(manifest),'connector.wasm':scripted({'error':{'code':'INCOMPLETE'}}),'tests/synthetic.json':b'{}'}
     key=Ed25519PrivateKey.generate();vault=Vault(tmp_path,test_key=b'h'*32)
     service=ConnectorService(vault,enabled=True)
     p=service.inspect(build_package(files,key));service.install(p['preview_id'],p['digest'],p['permission_hash'])

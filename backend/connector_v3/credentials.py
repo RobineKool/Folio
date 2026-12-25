@@ -52,12 +52,27 @@ def generation(vault,package,manifest,connection):
     return envelope['generation']
 
 
+CAPABILITY_MIN_APP = {
+    'http.response_errors.v1': '0.6.1',
+}
+
+RESPONSE_ERROR_MIN_APP = {
+    'API_COMPLIANCE': '0.6.2',
+}
+
+
 def validate_manifest(manifest):
+    from ..adapters.schema import version as parse_version
     used = set()
     for method in manifest.methods:
         used.update(uses(manifest, method))
     if used != set(manifest.credentials):
         raise ConnectorError('OPERATION')
+    min_required = None
+    for capability in manifest.required_host_capabilities:
+        needed = CAPABILITY_MIN_APP.get(capability)
+        if needed and (min_required is None or parse_version(needed) > parse_version(min_required)):
+            min_required = needed
     for operation in manifest.operations.values():
         if operation.capability.startswith('checkpoint.') and 'checkpoint.v1' not in manifest.required_host_capabilities:
             raise ConnectorError('COMPATIBILITY')
@@ -69,6 +84,13 @@ def validate_manifest(manifest):
             if spec.auth.clock_recovery:required.add('auth.clock.v1')
             if spec.auth.external_clock:required.add('auth.external_clock.v1')
             if spec.requires_structure():required.add('http.structure.v1')
-            if spec.response_errors:required.add('http.response_errors.v1')
+            if spec.response_errors:
+                required.add('http.response_errors.v1')
+                for rule in spec.response_errors:
+                    needed = RESPONSE_ERROR_MIN_APP.get(rule.reason)
+                    if needed and (min_required is None or parse_version(needed) > parse_version(min_required)):
+                        min_required = needed
             if required - set(manifest.required_host_capabilities):
                 raise ConnectorError('COMPATIBILITY')
+    if min_required and parse_version(manifest.min_app) < parse_version(min_required):
+        raise ConnectorError('COMPATIBILITY')

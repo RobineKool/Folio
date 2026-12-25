@@ -8,7 +8,7 @@ from .schema import Manifest
 from .sdk_errors import SdkError
 
 
-TEMPLATES = ('statement', 'paged', 'api', 'browser', 'desktop')
+TEMPLATES = ('statement', 'api', 'browser', 'desktop')
 ROOT = Path(__file__).resolve().parent
 PUBLISH_DELAYS = (.05, .1, .2, .4, .8)
 
@@ -96,7 +96,6 @@ def create_project(directory, *, template, package_id, name, author):
 def _instructions(template):
     guidance = {
         'statement': 'The JSON statement template supports file and mail with independent statement proof.',
-        'paged': 'The paged template teaches bounded traversal with simulated responses; it does not declare a live HTTP proof.',
         'api': 'The API template uses host-injected header authentication, two complete bounded page scans and stable identity checks. Replace the synthetic origin, field rules and fixtures together; never put keys in configuration or Wasm.',
         'browser': 'The browser template declares fixed DOM fields for the synthetic source.html contract, a stable account ID and two settled reads with exact totals. The source page is teaching material and is not included in signed packages. Replace selectors, source rules and fixtures together.',
         'desktop': 'The desktop template only reads a fixed synthetic UIA window and an eight-digit account ID. Available plus frozen cash must equal net assets minus positions in two readings. Start the independent test program yourself; this package cannot launch software or navigate controls.'

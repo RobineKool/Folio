@@ -94,7 +94,8 @@ def test_private_symbols_preserve_source_market_case_and_currency():
 
 
 def test_same_display_group_with_independent_coverage_cannot_share_edit_identity():
-    raw = read_json((PACKAGES / 'bybit/manifest.json').read_bytes())
+    from tests.fixtures.synthetic_http_portfolio import synthetic_http_manifest_dict
+    raw = synthetic_http_manifest_dict()
     raw.update(id='dev.example.custody', name='Example custody', coverage={})
     raw['required_host_capabilities'].append('portfolio.scoped_coverage.v1')
     for name, scope in raw['scopes'].items():

@@ -125,7 +125,7 @@ def main():
                      instance_label='0.5 候选 · 全部合成 · 无真实平台网络')
     service = app.state.engine.connectors
     if not vault.get('connector_package', 'org.folio.bybit.accounts'):
-        raw = (ROOT / 'packaging/optional/bybit-accounts-2.3.0.folio-adapter').read_bytes()
+        raw = (ROOT / 'packaging/optional/bybit-accounts-2.3.1.folio-adapter').read_bytes()
         preview = service.inspect(raw)
         service.install(preview['preview_id'], preview['digest'], preview['permission_hash'])
     try:

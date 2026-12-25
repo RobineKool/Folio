@@ -11,7 +11,8 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from backend.adapters.package import build_package, canonical, digest, read_json
 from backend.adapters.trust import official_key
 from backend.adapters.schema import APP_VERSION, version
-from backend.connector_v3.package import inspect_package
+from backend.connector_v3.host import HostBroker
+from backend.connector_v3.package import inspect_package, validate_declarations
 from backend.connector_v3.tooling import load_files, test_package
 
 
@@ -33,6 +34,8 @@ def main():
         raise ValueError('Unexpected optional package identity.')
     data = build_package(files, key)
     package = inspect_package(data, host_version=APP_VERSION)
+    parsed_manifest, _ = package.contents()
+    validate_declarations(parsed_manifest, host_capabilities={'workflow.v1', *HostBroker.capabilities})
     release = read_json((ROOT / 'packaging/connector-release.json').read_bytes())
     previous = next(item for item in release['packages'] if item['id'] == manifest['id'])
     if (version(manifest['version']) < version(previous['version']) or
