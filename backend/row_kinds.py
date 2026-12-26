@@ -2,6 +2,11 @@
 from decimal import Decimal, InvalidOperation
 
 
+def is_reconciliation(row):
+    """Use host-verified roles for receipts and rounding rows, independent of display metadata."""
+    return row.get('is_receipt') is True or row.get('row_kind') == 'adjustment'
+
+
 def check_adjustments(snapshot):
     # Even a small negative value must be a separately verified difference.
     for row in snapshot['holdings']:

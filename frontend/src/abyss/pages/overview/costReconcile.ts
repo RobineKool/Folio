@@ -106,7 +106,7 @@ export type ReconcileAction = 'add' | 'reduce';
 export type ReduceMethod = 'diluted' | 'average';
 
 export type ReconcileHolding = {
-  icon?: string;
+  is_receipt?: boolean;
   currency: string;
   quantity: string | null;
   cost_currency?: string;
@@ -184,7 +184,7 @@ export function getReconcileContext(h: ReconcileHolding): ReconcileContext | nul
 
   return {
     action,
-    isReceipt: h.icon === 'receipt',
+    isReceipt: h.is_receipt === true,
     prevQty: decToString(prevQty),
     currQty: decToString(currQty),
     deltaQty: decToString(deltaQty),

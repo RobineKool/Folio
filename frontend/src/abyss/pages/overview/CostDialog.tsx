@@ -146,7 +146,8 @@ export function CostDialog({h, onClose, onSaved, modal: Modal = Dialog, post = a
     ? (!tradeValid ? '请输入不小于 0 的均价' : !calc ? (ctx?.action === 'add' ? '请先填写本次加仓均价' : '请先填写本次减仓均价') : undefined)
     : (!valid ? '请输入不小于 0 的数字' : undefined);
 
-  return <Modal tag={review ? 'REVIEW' : 'COST'} title={(review ? '核对成本 · ' : h.cost == null ? '补充成本 · ' : '修改成本 · ') + h.symbol} onClose={() => (saved.current || onClose)()} busy={busy} error={error}
+  const title = [review ? '核对成本' : h.cost == null ? '补充成本' : '修改成本', h.symbol, h.accountTag].filter(Boolean).join(' · ');
+  return <Modal tag={review ? 'REVIEW' : 'COST'} title={title} onClose={() => (saved.current || onClose)()} busy={busy} error={error}
     actions={[cancelAction(), {label: actionLabel, kind: 'primary', icon: 'check', disabled: !canSave, note: actionNote, onClick: (close) => void save(close)}]}>
     <p className="am-sub">{h.name} · {h.account || h.source}{h.partition_label ? ' · ' + h.partition_label : ''}</p>
     {review && mode !== 'quick' && <div className="am-warn"><Icon name="alert" size={18}/><span>{
@@ -256,7 +257,7 @@ export function CostDialog({h, onClose, onSaved, modal: Modal = Dialog, post = a
       {ctx.action === 'reduce' && !ctx.isReceipt && reduceMethod === 'diluted' && <p className="am-quick-empty">摊薄已抵扣卖出回款。可另行手记盈亏，或选「持仓均价不变」同时记录。</p>}
       {canRecord && <div className="rp-sale" ref={fields}>
         <label className="am-confirm"><input type="checkbox" checked={record} disabled={busy} onChange={e => { setRecord(e.target.checked); setDuplicate(''); }}/><i aria-hidden="true"/>
-          <span>同时记录已实现盈亏 · 实验<small>我确认期间仅卖出 {fmtUnitPrice(ctx.deltaQty)} 份，原成本可用于计算本次盈亏。</small></span>
+          <span>同时记录已实现盈亏 · 实验<small>我确认{h.accountTag && `账户 ${h.accountTag} `}在此期间仅卖出 {fmtUnitPrice(ctx.deltaQty)} 份，原成本可用于计算本次盈亏。</small></span>
         </label>
         {recording && <div className="rp-form rp-pane">
           <div className="rp-pair">

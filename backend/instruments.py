@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from typing import get_args
 from .models import Category, Risk
+from .row_kinds import is_reconciliation
 
 EXPOSURES = {'USD': '美元相关', 'CNY': '人民币相关', 'HKD': '港元相关', 'SGD': '新元相关',
              'gold': '黄金', 'crypto': '加密资产', 'usd_linked': '美元挂钩稳定币',
@@ -85,7 +86,7 @@ def _identify(source, holding, category_override=None):
     if market and market != 'cash' and market not in quote_sources.MARKETS:
         return meta
     if holding.get('row_kind') == 'adjustment':
-        return {**meta, 'icon': 'adjustment', 'liquidity': 'unknown', 'note': '结单舍入差额，仅用于对账。'}
+        return {**meta, 'row_kind': 'adjustment', 'icon': 'adjustment', 'liquidity': 'unknown', 'note': '结单舍入差额，仅用于对账。'}
     if category == 'cash':
         return {**meta, 'id': 'cash:' + currency, 'exposure': currency if currency in EXPOSURES else 'other',
                 'liquidity': 'cash', 'icon': 'cash'}
@@ -138,7 +139,7 @@ def effective_risk_floor(meta):
 
 def apply_risk_floor(meta, level, reason):
     """Apply the market/product risk floor to any classified automatic risk level."""
-    if level not in RISK_ORDER or meta.get('icon') in ('receipt', 'adjustment'):
+    if level not in RISK_ORDER or is_reconciliation(meta):
         return level, reason
     floor = effective_risk_floor(meta)
     if floor and RISK_ORDER[level] < RISK_ORDER[floor]:
@@ -148,7 +149,7 @@ def apply_risk_floor(meta, level, reason):
 
 def default_risk(meta, measured=None):
     category = meta['category']
-    if meta['icon'] in ('receipt', 'adjustment'):
+    if is_reconciliation(meta):
         return 'unclassified', meta['note']
     if category == 'cash':
         return 'low', '现金产品规则；外币汇率、存放机构风险另行考虑。'

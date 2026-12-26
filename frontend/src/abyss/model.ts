@@ -107,7 +107,8 @@ export function attention(state: Dashboard, names: Record<string, string>): Atte
     out.push({key: 'value', kind: 'value', title: `${state.missing_valuations} 项缺少行情或汇率`, text: '合计和比例只算已估值部分', action: '去更新', target: {page: 'sync'}});
   }
   for (const h of state.holdings.filter((x) => x.pnl_needs_review && !x.hidden_by_default)) {
-    out.push({key: 'review:' + h.id, kind: 'review', title: h.name === h.symbol ? h.symbol : `${h.symbol} · ${h.name}`, text: '数量有变化，成本待核对', action: '核对成本', target: {holding: h.id}});
+    const title = [h.accountTag, h.symbol, h.name !== h.symbol && h.name].filter(Boolean).join(' · ');
+    out.push({key: 'review:' + h.id, kind: 'review', title, text: '数量有变化，成本待核对', action: '核对成本', target: {holding: h.id}});
   }
   return out;
 }

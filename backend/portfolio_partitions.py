@@ -5,6 +5,7 @@ from decimal import Decimal, localcontext
 
 from .connector_v3.partitions import account_partition
 from .identities import stable
+from .row_kinds import is_reconciliation
 
 
 def _sum(values):
@@ -63,7 +64,7 @@ def annotate(holdings, snapshots, base, manifests):
         platform = snap['platform_id']
         summary = snap['summary']
         row.update(projections[ident])
-        if (summary.get('kind') != 'quantity' or row['quantity'] is None or row.get('icon') in ('receipt', 'adjustment')
+        if (summary.get('kind') != 'quantity' or row['quantity'] is None or is_reconciliation(row)
                 or summary.get('identity_kind') != 'stable' or not summary.get('identity_namespace')
                 or not summary.get('account_fingerprint')):
             continue

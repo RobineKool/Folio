@@ -2,6 +2,7 @@
 // returns the same data does not re-render, so charts and lists do not replay their animations.
 import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {setPlatformNames} from '../portfolioGrouping';
+import {withAccountTags} from '../accountTags';
 import {api, csrfToken, setToken} from './api';
 import {SOURCE_NAMES} from './model';
 import type {Dashboard} from './types';
@@ -72,7 +73,7 @@ export function FolioProvider({children}: {children: ReactNode}) {
       setPlatformNames(next.platforms || []);
       // Commit the currency and its values together. A failed or slow request must never relabel old amounts.
       setBase(requestedBase);
-      setState(next);
+      setState({...next, holdings: withAccountTags(next.holdings)});
       return true;
     } catch (e) {
       if (serial === request.current) setError((e as Error).message || '连接中断');

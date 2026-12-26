@@ -89,6 +89,13 @@ def test_non_official_partition_projection_is_precise_and_preserves_sources():
     assert total['base_cost'] is None and total['unrealized'] is None
     assert set(total['partition_members']) == {'left','right'}
     assert not any('partition_total' in row for row in (a,b))
+    a.update(icon='receipt', is_receipt=False)
+    assert project() == [total]
+    a.update(icon='asset', is_receipt=True)
+    assert not project()
+    a.update(is_receipt=False, row_kind='adjustment')
+    assert not project()
+    a.update(row_kind='asset')
     for key,value in [('platform_id','different'), ('account_id','other')]:
         original = second[key]
         second[key] = value

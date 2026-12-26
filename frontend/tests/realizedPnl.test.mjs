@@ -1,6 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {journalOrigins, realizedTotals, signedAmount, magnitude, netSale, localDay} from '../src/realizedPnl.ts';
+import {withAccountTags} from '../src/accountTags.ts';
+import {holdingLocation} from '../src/portfolioGrouping.ts';
+import {partitionChoices, partitionRows} from '../src/partitionProjection.ts';
+
+test('holdings keep the same account tag through filtering, partition selection and cost review', () => {
+  const a = {account_id:'a123456', source:'demo', account:'同名', symbol:'SAIL', partition_name:'主仓', partition_key:'left'};
+  const b = {...a, account_id:'b123456', partition_key:'right'};
+  const [first, second, single] = withAccountTags([a, b, {...a, source:'other', account_id:'c123456'}]);
+  assert.equal(single.accountTag, undefined);
+  assert.equal(first.account, a.account);
+  assert.equal(a.accountTag, undefined);
+  const origin = journalOrigins([a,b], [], {});
+  for (const h of [first, second]) {
+    const [part] = partitionRows([first,second], h.partition_key);
+    const choice = partitionChoices([first,second]).find(c => c.key === h.partition_key);
+    const prefix = '#' + h.account_id + ' · ';
+    assert.ok(holdingLocation(part, {}).startsWith(prefix));
+    assert.ok(choice.label.startsWith(prefix));
+    assert.ok(origin(h).startsWith(prefix));
+  }
+});
 
 test('same-name accounts share stable picker and history labels even after closing positions', () => {
   const a = {account_id: 'local-1abc123', account: '长期', source: 'demo', partition_label: '现货', symbol: 'DEMO'};

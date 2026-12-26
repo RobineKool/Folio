@@ -6,7 +6,7 @@ export function partitionChoices(rows:Row[]) {
   for(const row of rows)if(row.partition_key && row.partition_name)parts.set(row.partition_key,row);
   const multiple=new Set([...parts.values()].map(row=>row.account_id)).size>1;
   return [...parts].map(([key,row])=>({
-    key, label:multiple ? row.account+' · '+row.partition_name : row.partition_name!
+    key, label:multiple ? [row.accountTag,row.account,row.partition_name].filter(Boolean).join(' · ') : row.partition_name!
   }));
 }
 

@@ -133,7 +133,7 @@ def _save(vault, entry, allow_duplicate, *, creating=True):
 def record_reduction(vault, h, body: Reduction, remaining, previous_cost_at):
     """Caller owns the cost transaction. Recompute the basis independently of the client."""
     # Unmatched receipts are visible, but their units do not represent sales of the underlying.
-    if h['icon'] == 'receipt':
+    if h['is_receipt']:
         raise HTTPException(400, '凭证份额变化不能用于推算已实现盈亏。请核实成交后单独记账。')
     previous = h.get('pnl_manual') or {}
     if (not body.confirmed or not previous_cost_at or previous_cost_at != previous.get('at')

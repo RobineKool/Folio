@@ -1,5 +1,6 @@
 """Exercise the built UIs and real journal API against disposable synthetic vaults."""
 from contextlib import closing
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 import re
@@ -20,9 +21,20 @@ ACCOUNT_IDS = ('a' * 26 + 'f297bc', 'b' * 26 + '13ea05')
 
 def seed_boundaries(vault, client):
     pending_receipt(vault, client)
+    def reduction(account_id, account, symbol, name):
+        def position(day, qty):
+            save_snapshot(vault, Snapshot(source='manual', account=account, account_id=account_id,
+                as_of=NOW - timedelta(days=day), holdings=[Holding(symbol=symbol, name=name,
+                    category='stock', currency='USD', quantity=qty, value=15 * qty)]))
+
+        position(1, 2)
+        h = next(h for h in client.get('/api/dashboard').json()['holdings'] if h['account_id'] == account_id)
+        client.post('/api/holdings/' + h['id'] + '/cost', json={'snapshot_id': h['snapshot_id'], 'cost': '20'}).raise_for_status()
+        position(0, 1)
+
     for account_id in ACCOUNT_IDS:
-        save_snapshot(vault, Snapshot(source='manual', account='长期账户', account_id=account_id, as_of=NOW,
-            holdings=[Holding(symbol='SAIL', name='双桅科技', category='stock', currency='USD', quantity=2, value=30)]))
+        reduction(account_id, '长期账户', 'SAIL', '双桅科技')
+    reduction('c' * 32, '普通股票账户', 'RECEIPT', '示例普通股')
 
 
 def exercise(channel, width, classic=False, reduced=False, empty=False):
@@ -231,6 +243,52 @@ def exercise(channel, width, classic=False, reduced=False, empty=False):
                             expect(dialog.locator('.rp-context')).to_contain_text(tag)
                             action('取消')
                             closed()
+
+                        tab('持仓盈亏')
+                        holdings = page.locator('tr' if classic else '.pl-row')
+                        ordinary = holdings.filter(has_text='示例普通股')
+                        expect(ordinary).to_contain_text('RECEIPT')
+                        ordinary.get_by_role('button', name=re.compile('核对成本')).click()
+                        action('持仓均价不变')
+                        dialog.locator('.am-quick-field input').fill('15')
+                        expect(dialog.locator('.am-quick-pnl')).to_contain_text('+5.00')
+                        expect(dialog.locator('.rp-sale')).to_be_visible()
+                        action('取消')
+                        closed()
+                        twins = holdings.filter(has_text='SAIL')
+                        expect(twins).to_have_count(2)
+                        twins.first.evaluate("el=>el.scrollIntoView({block:'center', behavior:'instant'})")
+                        capture('same-name-rows')
+                        for index, account_id in enumerate(ACCOUNT_IDS):
+                            tag = '#' + account_id[-6:]
+                            row = twins.filter(has_text=tag)
+                            expect(row).to_have_count(1)
+                            row.get_by_role('button', name=re.compile('核对成本')).click()
+                            expect(dialog).to_have_accessible_name(re.compile(tag))
+                            action('持仓均价不变')
+                            dialog.locator('.am-quick-field input').fill('15')
+                            confirm = dialog.locator('.rp-sale .am-confirm')
+                            expect(confirm).to_contain_text(tag)
+                            confirm.click()
+                            expect(dialog.locator('.rp-preview')).to_be_in_viewport(ratio=0.9)
+                            dialog.get_by_placeholder('无费用请填 0').fill('1')
+                            expect(dialog.locator('.rp-preview')).to_contain_text('+4.00')
+                            if index == 0:
+                                capture('same-name-confirm')
+                                action('取消')
+                                closed()
+                            else:
+                                action('保存成本并记一笔')
+                                closed()
+                        amount('+776.80')
+                        sale = page.locator('.rp-record').filter(has_text='SAIL').filter(has_text='减仓核对')
+                        expect(sale).to_contain_text('#' + ACCOUNT_IDS[1][-6:])
+                        saved = client.get('/api/realized-pnl').json()[0]
+                        assert saved['location']['account_id'] == ACCOUNT_IDS[1] and saved['sale']
+                        updated = {h['account_id']: h for h in client.get('/api/dashboard').json()['holdings']}
+                        assert updated[ACCOUNT_IDS[0]]['pnl_needs_review']
+                        assert not updated[ACCOUNT_IDS[1]]['pnl_needs_review']
+                        assert Decimal(updated[ACCOUNT_IDS[1]]['cost']) == 10
                         assert not errors, errors
                     except Exception:
                         page.screenshot(path=str(OUT / f'{name}-failed.png'))

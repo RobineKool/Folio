@@ -158,10 +158,10 @@ def test_missing_stable_source_binding_does_not_exclude_receipt(pair,field):
 
 def test_matched_receipt_is_excluded_but_raw_snapshot_and_unknown_receipt_survive(pair):
     row=receipt(pair);state=dashboard(pair)
-    assert row['excluded'] and row['hidden_by_default'] and row['exclusion_reason']=='representation_receipt'
+    assert row['is_receipt'] and row['excluded'] and row['hidden_by_default'] and row['exclusion_reason']=='representation_receipt'
     assert row['base_value'] is None and row['unrealized'] is None and row['weight'] is None
     assert state['valuation']['excluded_count']==1 and state['missing_valuations']==4
-    unknown=next(h for h in state['holdings'] if h['symbol']=='R-UNKNOWN');assert not unknown['excluded']
+    unknown=next(h for h in state['holdings'] if h['symbol']=='R-UNKNOWN');assert not unknown['excluded'] and not unknown['is_receipt']
     raw=next(s for s in pair.all('snapshot') if s['partition_id']=='wallet')
     assert raw['holdings'][0]['quantity']=='2' and len(raw['holdings'])==2
 

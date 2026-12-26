@@ -546,7 +546,7 @@ def dashboard(vault, base='USD', include_estimates=None):
         return None
 
     from .asset_visibility import visible_snapshots
-    from .row_kinds import is_adjustment
+    from .row_kinds import is_adjustment, is_reconciliation
     from .quote_sources import convert_cost
     original_snapshots = latest_snapshots(vault,include_empty=True)
     from .connector_v3.coverage import managed
@@ -573,8 +573,8 @@ def dashboard(vault, base='USD', include_estimates=None):
             (snap.get('adapter') or {}).get('protocol') == 3 and snap['method'] == 'connector')
         for h0 in snap['holdings']:
             h = {**h0, 'row_kind': 'adjustment' if is_adjustment(snap, h0) else 'asset'}
-            representation = receipt_declaration(snap,h0)
-            receipt_match = match_representation(snap,h0,snapshots) if representation else None
+            h['is_receipt'] = receipt_declaration(snap, h0) is not None
+            receipt_match = match_representation(snap,h0,snapshots) if h['is_receipt'] else None
             identity = holding_id(snap, h)
             override = vault.get('override', identity, {})
             manual_profit = vault.get('pnl_override', identity)
@@ -596,8 +596,8 @@ def dashboard(vault, base='USD', include_estimates=None):
             source_instrument = h.get('market','')+':'+h['symbol']
             h = apply_quote_approval(vault, snap, h)
             meta = identify(snap['source'], h, category_override=override.get('category'))
-            if representation:
-                meta={**meta,'market':'none','icon':'receipt','category':'other','proxy':None,
+            if h['is_receipt']:
+                meta={**meta,'is_receipt':True,'market':'none','icon':'receipt','category':'other','proxy':None,
                     'note':'凭证原始份额保留待核对；不能与对应资产数量相加或用差额推算收益。'}
             h['custom_tags'] = [custom_tags[t] for t in taxonomy['assignments'].get(meta['id'], []) if t in custom_tags]
             h['category'] = meta['category']
@@ -611,7 +611,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             provisional = False
             if risk_mode == 'auto':
                 h['risk'] = automatic
-                if automatic == 'unclassified' and meta['icon'] not in ('receipt', 'adjustment'):
+                if automatic == 'unclassified' and not is_reconciliation(h):
                     if h0['risk'] != 'unclassified':
                         h['risk'], risk_reason = h0['risk'], '沿用导入记录中的风险分类。'
                     elif connector_source and meta.get('risk_floor'):
@@ -647,7 +647,7 @@ def dashboard(vault, base='USD', include_estimates=None):
             if include_estimates and estimate and selected and estimate.get('anchor_date') == selected.get('nav_date'):
                 if datetime.fromisoformat(estimate['as_of']) > datetime.fromisoformat(selected['as_of']):
                     selected = estimate
-            if selected and not representation and not connector_source and h['quantity'] is not None and h['category'] not in ('cash', 'money_fund'):
+            if selected and not h['is_receipt'] and not connector_source and h['quantity'] is not None and h['category'] not in ('cash', 'money_fund'):
                 qtime = datetime.fromisoformat(selected['as_of'])
                 old_time = datetime.fromisoformat(h['price_as_of']) if h.get('price_as_of') else None
                 # Convert quote currency into the holding's original currency; cost remains in that currency.
@@ -681,7 +681,7 @@ def dashboard(vault, base='USD', include_estimates=None):
                 h.update(excluded=True, exclusion_reason='representation_receipt',
                          valuation_note='对应资产已纳入统计，本条仅保留原始凭证份额供核对；不同单位不相加、不单独估值或计算盈亏。')
                 excluded_count += 1
-            elif representation:
+            elif h['is_receipt']:
                 h.update(valuation_note=meta['note'],price_source='凭证待核对')
             value = convert(h['value'], h['currency'])
             cost = convert_cost(h, snap, selected, convert, lambda key: vault.get('market_data', key, {}).get('quote'))

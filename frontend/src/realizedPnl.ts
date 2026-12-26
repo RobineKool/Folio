@@ -1,5 +1,6 @@
 import {addDec, decToString, fmtUnitPrice, parseDecimal, subDec} from './abyss/pages/overview/costReconcile.ts';
 import type {Row} from './main';
+import {accountTags} from './accountTags.ts';
 
 export type RealizedEntry = {
   id: string; version: string; name: string; amount: string; currency: string; day: string; note: string; edited: boolean;
@@ -12,29 +13,10 @@ type Origin = Pick<Row, 'source' | 'account' | 'account_id' | 'symbol' | 'partit
 
 /** Use the same local account suffix in the picker, saved records and edits, including closed positions. */
 export function journalOrigins(rows: Origin[], entries: RealizedEntry[], names: Record<string, string>) {
-  const groups = new Map<string, Set<string>>();
-  const group = (h: Origin) => JSON.stringify([h.source, h.account.trim()]);
-  function include(h: Origin) {
-    if (!h.account_id) return;
-    const key = group(h);
-    if (!groups.has(key)) groups.set(key, new Set());
-    groups.get(key)!.add(h.account_id);
-  }
-  rows.forEach(include);
-  for (const entry of entries) if (entry.location) include(entry.location);
-  const widths = new Map<string, number>();
-  for (const [key, ids] of groups) {
-    if (ids.size < 2) continue;
-    const accounts = [...ids];
-    let width = 6;
-    while (new Set(accounts.map(id => id.slice(-width))).size < ids.size) width++;
-    widths.set(key, width);
-  }
+  const tag = accountTags([...rows, ...entries.flatMap(entry => entry.location || [])]);
   return (h: Origin, name?: string) => {
-    const width = widths.get(group(h));
     // Keep the distinguishing part visible even when a narrow native select clips its text.
-    const tag = width && h.account_id ? '#' + h.account_id.slice(-width) : '';
-    return [tag, name, h.symbol, names[h.source] || h.source, h.account, h.partition_label].filter(Boolean).join(' · ');
+    return [tag(h), name, h.symbol, names[h.source] || h.source, h.account, h.partition_label].filter(Boolean).join(' · ');
   };
 }
 

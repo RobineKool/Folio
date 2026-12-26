@@ -33,7 +33,7 @@ test('detects add position from unit_cost manual baseline and preserves exact cr
 });
 
 test('receipt units can be reconciled without deriving a sale or reference P&L', () => {
-  const h = {icon: 'receipt', currency: 'USD', quantity: '1', pnl_needs_review: true,
+  const h = {is_receipt: true, icon: 'asset', currency: 'USD', quantity: '1', pnl_needs_review: true,
     pnl_manual: {mode: 'total_cost', amount: '20', currency: 'USD', quantity: '2'}};
   const ctx = getReconcileContext(h);
   assert.equal(ctx.isReceipt, true);
@@ -41,7 +41,7 @@ test('receipt units can be reconciled without deriving a sale or reference P&L',
     assert.equal(calculateReconcileCost(ctx, '15', method).realizedPnl, null);
   }
   assert.equal(calculateReconcileCost(ctx, '', 'average').totalCost, '10');
-  const asset = getReconcileContext({...h, icon: 'other'});
+  const asset = getReconcileContext({...h, is_receipt: false, icon: 'receipt', symbol: 'RECEIPT'});
   assert.equal(calculateReconcileCost(asset, '15', 'average').realizedPnl, '5');
 });
 

@@ -12,8 +12,8 @@ let platformNames:Record<string,string>={};
 export function setPlatformNames(items:{id:string;name:string}[]){platformNames=Object.fromEntries(items.flatMap(p=>[[p.id,p.name],['custom.'+p.id,p.name]]));}
 export const platform=(s:string)=>platformNames[s]||sourceNames[s]||'其他平台';
 
-export function holdingLocation(h:Pick<Row,'symbol'|'source'|'account'|'partition_label'>,names:Record<string,string>){
- return [h.symbol,h.account||names[h.source]||platform(h.source),h.partition_label].filter(Boolean).join(' · ');
+export function holdingLocation(h:Pick<Row,'symbol'|'source'|'account'|'accountTag'|'partition_label'>,names:Record<string,string>){
+ return [h.accountTag,h.symbol,h.account||names[h.source]||platform(h.source),h.partition_label].filter(Boolean).join(' · ');
 }
 
 function builtinLabel(h:Row,mode:GroupMode):string{

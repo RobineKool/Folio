@@ -70,9 +70,33 @@ def pending_receipt(vault, client):
     wallet.holdings[0].quantity = Decimal('1')
     save_snapshot(vault, wallet)
     h = receipt(vault)
-    assert h['icon'] == 'receipt' and not h['excluded'] and not h['receipt_match']
+    assert h['is_receipt'] and not h['excluded'] and not h['receipt_match']
     assert h['pnl_needs_review'] and h['pnl_manual']['quantity'] == '2' and h['quantity'] == '1'
     return h
+
+
+@pytest.mark.parametrize('category', ['stock', 'crypto'])
+def test_receipt_ticker_is_a_regular_investment(ledger, category):
+    vault, client = ledger
+
+    def position(day, quantity):
+        asset = Holding(symbol='RECEIPT', name='普通标的', category=category, currency='USD',
+                        quantity=quantity, value=15 * quantity, risk='high')
+        save_snapshot(vault, Snapshot(source='manual', account='A', as_of=f'2025-04-0{day}T00:00:00Z',
+                                      holdings=[asset]))
+        return stock(vault)
+
+    h = position(1, 2)
+    path = '/api/holdings/' + h['id'] + '/cost'
+    client.post(path, json={'snapshot_id': h['snapshot_id'], 'cost': '20'}).raise_for_status()
+    h = position(2, 1)
+    sale = dict(id=uuid4().hex, price='15', fee='0', day=TODAY, confirmed=True)
+    result = client.post(path, json=dict(snapshot_id=h['snapshot_id'], previous_cost_at=h['pnl_manual']['at'],
+                                         cost='10', realized=sale))
+    assert result.status_code == 200, result.text
+    assert h['is_receipt'] is False and h['risk'] == 'high'
+    assert Decimal(result.json()['entry']['amount']) == 5
+    assert Decimal(stock(vault)['cost']) == 10
 
 
 def test_pending_receipt_cannot_generate_sale_but_can_be_recorded_manually(ledger):
