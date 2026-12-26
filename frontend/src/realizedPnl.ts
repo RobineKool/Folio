@@ -42,13 +42,32 @@ export function signedAmount(raw: string) {
   return (n && n.value > 0n ? '+' : '') + fmtUnitPrice(raw);
 }
 
-export function realizedTotals(rows: RealizedEntry[], currency: string) {
-  const selected = rows.filter(row => row.currency === currency);
+// Valid currency codes are uppercase, including ALL (Albanian lek).
+export const ALL_CURRENCIES = 'all';
+
+function summarize(currency: string, rows: RealizedEntry[]) {
   let gain = parseDecimal('0')!, loss = gain;
-  for (const row of selected) {
+  for (const row of rows) {
     const value = parseDecimal(row.amount)!;
     if (value.value > 0n) gain = addDec(gain, value);
     else loss = addDec(loss, value);
   }
-  return {selected, gain: decToString(gain), loss: decToString(loss), net: decToString(addDec(gain, loss))};
+  return {currency, gain: decToString(gain), loss: decToString(loss), net: decToString(addDec(gain, loss))};
+}
+
+export function realizedView(rows: RealizedEntry[], base: string, filter = base) {
+  const groups = new Map<string, RealizedEntry[]>();
+  for (const row of rows) {
+    if (!groups.has(row.currency)) groups.set(row.currency, []);
+    groups.get(row.currency)!.push(row);
+  }
+  const units = [base, ...[...groups.keys()].filter(unit => unit !== base).sort()];
+  const all = filter === ALL_CURRENCIES;
+  const selectedUnit = all || groups.has(filter) ? filter : base;
+  // Preserve the API's global date order for the list. Only totals are grouped by currency.
+  const selected = all ? rows : groups.get(selectedUnit) ?? [];
+  const totals = all
+    ? units.filter(unit => groups.has(unit)).map(unit => summarize(unit, groups.get(unit)!))
+    : [summarize(selectedUnit, selected)];
+  return {units, all, selectedUnit, selected, totals};
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {journalOrigins, realizedTotals, signedAmount, magnitude, netSale, localDay} from '../src/realizedPnl.ts';
+import {ALL_CURRENCIES, journalOrigins, realizedView, signedAmount, magnitude, netSale, localDay} from '../src/realizedPnl.ts';
 import {withAccountTags} from '../src/accountTags.ts';
 import {holdingLocation} from '../src/portfolioGrouping.ts';
 import {partitionChoices, partitionRows} from '../src/partitionProjection.ts';
@@ -59,16 +59,43 @@ test('same-name accounts share stable picker and history labels even after closi
 });
 
 test('sums each currency independently, preserving sub-cent digits and signs', () => {
-  const results = realizedTotals([
+  const results = realizedView([
     {currency:'USD', amount:'9007199254740993.002'},
     {currency:'USD', amount:'-9007199254740993.001'},
     {currency:'USD', amount:'0'},
     {currency:'CNY', amount:'-2'},
   ], 'USD');
   assert.equal(results.selected.length, 3);
-  assert.equal(signedAmount(results.net), '+0.001');
-  assert.equal(signedAmount(results.loss), '-9,007,199,254,740,993.001');
+  assert.equal(signedAmount(results.totals[0].net), '+0.001');
+  assert.equal(signedAmount(results.totals[0].loss), '-9,007,199,254,740,993.001');
   assert.equal(signedAmount('0'), '0.00');
+});
+
+test('all currencies preserve date order and show separate exact totals, base first', () => {
+  const rows = [
+    {currency:'USD', amount:'1.01'}, {currency:'CNY', amount:'80'},
+    {currency:'USD', amount:'-0.11'}, {currency:'CNY', amount:'-115'},
+  ];
+  const view = realizedView(rows, 'CNY', ALL_CURRENCIES);
+  assert.deepEqual(view.selected, rows);
+  assert.deepEqual(view.totals, [
+    {currency:'CNY', gain:'80', loss:'-115', net:'-35'},
+    {currency:'USD', gain:'1.01', loss:'-0.11', net:'0.9'},
+  ]);
+  assert.equal(realizedView(rows, 'CNY').selectedUnit, 'CNY');
+  assert.equal(realizedView(rows, 'CNY', 'USD').selected.length, 2);
+});
+
+test('the base is selectable without entries and ALL is a currency distinct from the all filter', () => {
+  const rows = [{currency:'ALL', amount:'4'}, {currency:'USD', amount:'-3'}];
+  for (const filter of ['', 'SGD']) {
+    const view = realizedView(rows, 'HKD', filter);
+    assert.equal(view.selectedUnit, 'HKD');
+    assert.deepEqual(view.units, ['HKD', 'ALL', 'USD']);
+    assert.deepEqual(view.selected, []);
+  }
+  assert.equal(realizedView(rows, 'HKD', 'ALL').selected.length, 1);
+  assert.equal(realizedView(rows, 'HKD', ALL_CURRENCIES).totals.length, 2);
 });
 
 test('sale preview requires explicit fees, including zero', () => {

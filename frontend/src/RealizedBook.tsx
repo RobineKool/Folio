@@ -3,7 +3,7 @@ import type {Row} from './main';
 import type {Dialog} from './abyss/ui/Dialog';
 import {AssetTile} from './abyss/ui/AssetTile';
 import {fmtUnitPrice, parseDecimal, decToString} from './abyss/pages/overview/costReconcile';
-import {entryId, journalOrigins, localDay, magnitude, realizedTotals, signedAmount, type RealizedEntry, type SaveResult} from './realizedPnl';
+import {ALL_CURRENCIES, entryId, journalOrigins, localDay, magnitude, realizedView, signedAmount, type RealizedEntry, type SaveResult} from './realizedPnl';
 import './realized.css';
 
 type Api = (path: string, body?: unknown) => Promise<any>;
@@ -20,7 +20,7 @@ export function useJournal() {
   const refresh = () => setReload(n => n + 1);
   const saved = (entry: RealizedEntry | null) => {
     setRecent(entry);
-    if (entry) setCurrency(entry.currency);
+    if (entry) setCurrency(current => current === ALL_CURRENCIES ? current : entry.currency);
     setVisible(true);
     refresh();
   };
@@ -55,10 +55,10 @@ export function RealizedBook({book, active, children, ...props}: Props) {
     window.addEventListener('focus', load);
     return () => { live = false; window.removeEventListener('focus', load); };
   }, [active, reload, api]);
-  const units = useMemo(() => [...new Set(entries?.map(r => r.currency))], [entries]);
+  useEffect(() => setCurrency(''), [base, setCurrency]);
   const origin = useMemo(() => journalOrigins(props.rows, entries || [], names), [props.rows, entries, names]);
-  const selectedUnit = units.includes(currency) ? currency : units.includes(base) ? base : units[0] || base;
-  const totals = useMemo(() => realizedTotals(entries || [], selectedUnit), [entries, selectedUnit]);
+  const {units, all, selectedUnit, selected, totals} = useMemo(
+    () => realizedView(entries || [], base, currency), [entries, base, currency]);
   return <>
     <div className="rp-tools">
       <div className="rp-switch" role="group" aria-label="盈亏明细">
@@ -74,31 +74,37 @@ export function RealizedBook({book, active, children, ...props}: Props) {
         : !entries.length ? <div className="rp-empty"><b>还没有已实现盈亏记录</b><p>已清仓的标的也可以直接补记。只需填写日期和扣费后的盈亏金额。</p>
           <button className="text-link text-button" onClick={() => setDraft({})}>记下第一笔 ›</button></div>
         : <>
-          <div className="rp-totals" aria-live="polite">
-            <div><span>已实现净额</span><Amount value={totals.net} currency={selectedUnit}/></div>
-            <div><span>盈利</span><Amount value={totals.gain}/></div>
-            <div><span>亏损</span><Amount value={totals.loss}/></div>
+          <div className={'rp-summary' + (totals.length > 1 ? ' rp-multi' : '')} aria-live="polite">
+            {totals.map(t => <div className="rp-totals" key={t.currency} role="group" aria-label={t.currency}>
+              <div><span>已实现净额</span><Amount value={t.net} currency={t.currency}/></div>
+              <div><span>盈利</span><Amount value={t.gain}/></div>
+              <div><span>亏损</span><Amount value={t.loss}/></div>
+            </div>)}
           </div>
-          <div className="rp-caption"><span>{totals.selected.length} 笔记录 · 按发生日期倒序</span>
-            {units.length > 1 && <label>原币 <select value={selectedUnit} aria-label="已实现盈亏币种" onChange={e => setCurrency(e.target.value)}>
+          <div className="rp-caption"><span>{selected.length} 笔记录 · 按发生日期倒序</span>
+            <label>原币 <select value={selectedUnit} aria-label="已实现盈亏币种" onChange={e => setCurrency(e.target.value)}>
+              <option value={ALL_CURRENCIES}>全部</option>
               {units.map(unit => <option key={unit}>{unit}</option>)}
-            </select></label>}
+            </select></label>
           </div>
-          <ol className="rp-rows" key={selectedUnit}>{totals.selected.map(row => {
+          {!selected.length && <div className="rp-empty">暂无 {selectedUnit} 记录。
+            <button className="text-link text-button" onClick={() => setCurrency(ALL_CURRENCIES)}>查看全部 {entries.length} 笔 ›</button>
+          </div>}
+          <ol className="rp-rows" key={selectedUnit}>{selected.map(row => {
             const source = row.sale ? '减仓核对' : '手动记录';
             return <li key={row.id}>
               <button className={'rp-record' + (row.version === recent?.version ? ' rp-new' : '')} onClick={() => setDraft({entry: row})}>
                 <AssetTile asset={{name: row.name, symbol: row.location?.symbol || row.name, category: row.location?.category || 'other'}}/>
                 <span className="rp-name"><b>{row.name}</b><small>{row.location && origin(row.location) + ' · '}{source}{row.edited && ' · 已修改'}</small></span>
                 <time dateTime={row.day}>{row.day.replaceAll('-', '.')}</time>
-                <Amount value={row.amount}/><span aria-hidden="true" className="rp-go">›</span>
+                <Amount value={row.amount} currency={all ? row.currency : undefined}/><span aria-hidden="true" className="rp-go">›</span>
               </button>
             </li>;
           })}</ol>
         </>}
         <p className="rp-hint">按原币统计已记录的净额。摊薄成本可能已包含卖出盈亏，请勿与持仓盈亏直接相加。</p>
       </div>}
-    {draft && <EntryEditor {...props} origin={origin} book={book} draft={draft} unit={visible ? selectedUnit : base}/>}
+    {draft && <EntryEditor {...props} origin={origin} book={book} draft={draft} unit={visible && !all ? selectedUnit : base}/>}
   </>;
 }
 
