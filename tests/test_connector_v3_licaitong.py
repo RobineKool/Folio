@@ -53,7 +53,7 @@ def compiled():
 @pytest.fixture
 def fast_wasm(monkeypatch,compiled):
     engine,module=compiled
-    def step(_bytes,payload,*,fuel,deadline,cancel):
+    def step(_bytes,payload,*,fuel,deadline,cancel,worker=None):
         assert not cancel.is_set() and time.monotonic()<deadline
         store=wasmtime.Store(engine);store.set_fuel(fuel);store.set_limits(memory_size=128*1024*1024)
         instance=wasmtime.Instance(store,module,[]);exports=instance.exports(store);memory=exports['memory']

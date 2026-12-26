@@ -54,6 +54,7 @@ DESKTOP_REASONS = {
 }
 
 DESKTOP_TREE_REASONS = {
+    'document_not_ready': '目标软件的页面尚未加载完成，请保持窗口在前台，待页面显示完整后重试',
     'tree_repeated_node': '窗口读取树出现重复控件',
     'tree_depth_exceeded': '窗口读取树超过声明层级',
     'tree_incomplete': '窗口未返回完整且唯一的控件树',

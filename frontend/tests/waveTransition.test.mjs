@@ -12,8 +12,34 @@ import {
   parseWaveConfigFromSearch,
   PRESET_DURATION_MS,
 } from '../src/abyss/wave/waveFlag.ts';
-import {computeWaveFrameMetrics, WAVE_MIDPOINT, WaveTransitionMachine} from '../src/abyss/wave/waveMachine.ts';
+import {computeWaveFrameMetrics, WAVE_MIDPOINT, WaveFrameClock, WaveTransitionMachine} from '../src/abyss/wave/waveMachine.ts';
 import {createTideBody, holdingWaveSeed, stepTideBody} from '../src/abyss/wave/tideSpring.ts';
+import {buildDropletTextures} from '../src/abyss/wave/dropletMap.ts';
+
+test('worker-ready water maps share normals and keep transparent glass neutral', () => {
+  const maps = buildDropletTextures();
+  const {glData, svgData, width, height} = structuredClone(maps, {
+    transfer: [maps.glData.buffer, maps.svgData.buffer],
+  });
+  assert.equal(glData.length, width * height * 4);
+  assert.equal(svgData.length, glData.length);
+  let glass = 0, drops = 0;
+  for (let i = 0; i < glData.length; i += 4) {
+    assert.equal(svgData[i + 2], 128);
+    assert.equal(svgData[i + 3], 255);
+    if (glData[i + 2] === 0) {
+      assert.equal(svgData[i], 128);
+      assert.equal(svgData[i + 1], 128);
+      glass++;
+    } else if (glData[i + 2] > 3) {
+      assert.equal(svgData[i], glData[i]);
+      assert.equal(svgData[i + 1], glData[i + 1]);
+      assert.ok(glData[i + 3] > 0);
+      drops++;
+    }
+  }
+  assert.ok(drops > 0 && glass > drops);
+});
 
 test('URL overrides can disable wave mode or override palette, direction, retreat style, scope and speed presets', () => {
   assert.deepEqual(parseWaveConfigFromSearch(''), {});
@@ -35,6 +61,20 @@ test('URL overrides can disable wave mode or override palette, direction, retrea
   assert.equal(normalizeWaveDirection('right-left'), 'right-left');
   assert.equal(normalizeWaveDirection('auto'), 'auto');
   assert.equal(normalizeWaveDirection('invalid'), null);
+});
+
+test('a cold paint cannot skip the retreat and the next wave starts on time', () => {
+  const clock = new WaveFrameClock();
+  assert.equal(clock.start(1000), 1000);
+  assert.equal(clock.tick(998), 1000);
+  assert.equal(clock.tick(1016), 1016);
+  assert.equal(clock.tick(1106), 1048);
+  assert.equal(clock.tick(1122), 1068);
+  for (let now = 1138; now <= 1362; now += 16) clock.tick(now);
+  assert.equal(clock.tick(1378), 1378);
+  assert.equal(clock.tick(1578), 1498);
+  assert.equal(clock.start(1600), 1600);
+  assert.equal(clock.tick(1616), 1616);
 });
 
 test('transition machine commits DOM swap once at opaque wave peak and settles cleanly', () => {

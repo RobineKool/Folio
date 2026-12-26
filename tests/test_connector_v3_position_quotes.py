@@ -56,14 +56,16 @@ def test_scope_coverage_cannot_hide_another_wallet_without_explicit_consent(bad)
 @pytest.fixture
 def enrichment(monkeypatch):
     state={'calls':[],'error':None,'closed':False}
-    class Broker:
-        def __init__(self,*args):self.calls=0;self.last_call=None
+    class Broker(quotes.HttpBroker):
         def execute(self,operation,args,*,deadline,cancel):
+            assert not self.worker.closed
             self.calls+=1;state['calls'].append((args,deadline));assert set(args)=={'symbol'}
-            if state['error']:raise ConnectorError(state['error'])
+            if state['error']:
+                self.worker.close()
+                raise ConnectorError(state['error'])
             value={'symbol':args['symbol'],'bid_price':'100','ask_price':'102'}
             return Observation({'response':value,'response_hash':'a'*64},False,False)
-        def close(self):state['closed']=True
+        def close(self):super().close();state['closed']=True
     monkeypatch.setattr(quotes,'HttpBroker',Broker)
     monkeypatch.setattr('backend.connector_v3.credentials.load',lambda *args:{'api_key':'SYNTHETIC-KEY'})
     manifest=build();at=datetime.now(timezone.utc).isoformat()
@@ -95,6 +97,17 @@ def test_quote_budget_is_shared_with_inventory_and_never_raises_unknown_quantity
     run();assert len(state['calls'])==(1 if budget=='calls' else 0)
     assert batch._position_quotes['observations']['us_stock:MSFT']=={'available':False,'reason':'budget'}
     assert [(h.symbol,h.quantity) for h in batch.holdings]==[('AAPL','2'),('MSFT','2')]
+
+
+def test_failed_quote_consumes_the_last_request_without_resetting_budget(enrichment):
+    state,batch,_,previous,run=enrichment
+    previous.http.calls=199
+    state['error']='HTTP'
+    run()
+    assert len(state['calls'])==1
+    assert batch._position_quotes['observations']=={
+        'us_stock:AAPL':{'available':False,'reason':'unavailable'},
+        'us_stock:MSFT':{'available':False,'reason':'budget'}}
 
 
 @pytest.mark.parametrize('code',['HTTP','INPUT','EVIDENCE','TIMEOUT','LIMIT'])

@@ -109,6 +109,9 @@ const HIGHLIGHT_KEY = 'folio-holdings-highlight';
 const configListeners = new Set<(config: WaveConfig) => void>();
 const highlightListeners = new Set<(style: HighlightStyle) => void>();
 const waveReplayListeners = new Set<() => void>();
+const readinessListeners = new Set<() => void>();
+type WaveReadiness = 'loading' | 'ready' | 'unavailable';
+let readiness: WaveReadiness = 'loading';
 const tidePulseListeners = new Set<() => void>();
 
 export function subscribeWaveConfig(fn: (config: WaveConfig) => void): () => void {
@@ -124,6 +127,17 @@ export function subscribeHighlightStyle(fn: (style: HighlightStyle) => void): ()
 export function subscribeWaveReplay(fn: () => void): () => void {
   waveReplayListeners.add(fn);
   return () => { waveReplayListeners.delete(fn); };
+}
+
+export const waveReadiness = () => readiness;
+export function subscribeWaveReadiness(fn: () => void) {
+  readinessListeners.add(fn);
+  return () => { readinessListeners.delete(fn); };
+}
+export function setWaveReadiness(next: WaveReadiness) {
+  if (readiness === next) return;
+  readiness = next;
+  for (const fn of readinessListeners) fn();
 }
 
 export function requestWaveReplay(): void {

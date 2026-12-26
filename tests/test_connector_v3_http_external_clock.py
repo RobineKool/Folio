@@ -330,7 +330,7 @@ def test_proxy_dns_clock_and_signed_request_keep_credentials_on_the_original_ser
     calls=[]
     def remote(request):
         calls.append(request)
-        if request.url.host=='1.1.1.1':return httpx.Response(200,json=dns_answer())
+        if request.url.host=='cloudflare-dns.com':return httpx.Response(200,json=dns_answer())
         if request.url.path=='/v1/time':return httpx.Response(200,json={'server':{'ms':STAMP}})
         signed_query(request)
         return httpx.Response(200,json=SUCCESS)

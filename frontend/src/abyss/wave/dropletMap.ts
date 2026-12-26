@@ -1,14 +1,14 @@
 // Deterministic screen-space glass water droplet generator.
-// Produces TWO strictly pixel-aligned textures in a single offscreen pass (~4ms):
-// 1. `webglCanvas`: R=nx, G=ny, B=convex mask height, A=per-droplet evaporation order (0..255)
-// 2. `svgNormalUrl`: R=nx, G=ny, B=128, A=255 EVERYWHERE (neutral 128,128 outside drops)
+// Produces two pixel-aligned RGBA buffers without a DOM or canvas readback.
+// 1. R=nx, G=ny, B=convex mask height, A=per-droplet evaporation order (0..255)
+// 2. R=nx, G=ny, B=128, A=255 EVERYWHERE (neutral 128,128 outside drops)
 //    so SVG <feDisplacementMap> refracts live DOM without premultiplied-alpha edge artifacts.
 
 export type DropletTextureBundle = {
   width: number;
   height: number;
-  webglCanvas: HTMLCanvasElement;
-  svgNormalUrl: string;
+  glData: Uint8Array<ArrayBuffer>;
+  svgData: Uint8ClampedArray<ArrayBuffer>;
 };
 
 type DropSpec = {
@@ -131,20 +131,7 @@ function createDropletSpecs(width: number, height: number, seed: number): DropSp
   return drops;
 }
 
-/**
- * Generates synchronized WebGL and SVG normal/height textures on offscreen 512×512 canvases.
- */
 export function buildDropletTextures(seed = 20261126, width = 512, height = 512): DropletTextureBundle {
-  const glCanvas = document.createElement('canvas');
-  glCanvas.width = width;
-  glCanvas.height = height;
-  const glCtx = glCanvas.getContext('2d')!;
-
-  const svgCanvas = document.createElement('canvas');
-  svgCanvas.width = width;
-  svgCanvas.height = height;
-  const svgCtx = svgCanvas.getContext('2d')!;
-
   const count = width * height;
   const nxBuf = new Float32Array(count);
   const nyBuf = new Float32Array(count);
@@ -214,10 +201,8 @@ export function buildDropletTextures(seed = 20261126, width = 512, height = 512)
     }
   }
 
-  const glImg = glCtx.createImageData(width, height);
-  const svgImg = svgCtx.createImageData(width, height);
-  const glData = glImg.data;
-  const svgData = svgImg.data;
+  const glData = new Uint8Array(count * 4);
+  const svgData = new Uint8ClampedArray(count * 4);
 
   for (let i = 0; i < count; i++) {
     const o = i * 4;
@@ -238,13 +223,5 @@ export function buildDropletTextures(seed = 20261126, width = 512, height = 512)
     svgData[o + 3] = 255;
   }
 
-  glCtx.putImageData(glImg, 0, 0);
-  svgCtx.putImageData(svgImg, 0, 0);
-
-  return {
-    width,
-    height,
-    webglCanvas: glCanvas,
-    svgNormalUrl: svgCanvas.toDataURL('image/png'),
-  };
+  return {width, height, glData, svgData};
 }

@@ -28,8 +28,9 @@ ROOT=Path(__file__).resolve().parents[1]/'backend/connector_v3/packages/usmart'
 
 class SGTree:
     """Synthetic application with pages, group menus and four accessibility tables."""
-    def __init__(self,data):
+    def __init__(self,data,*,nested=False):
         self.data=copy.deepcopy(data);self.page='home';self.group=0;self.menu=False;self.actions=[];self.closed=False
+        self.nested=nested
         self.cash_panel='美股碎股资产';self.cash_menu=False;self.reads=0;self.mutate=None
     def bind(self,target,**kw):assert target.title=='uSMART Trade'
     def check(self):pass
@@ -37,11 +38,11 @@ class SGTree:
         self.reads+=1
         if self.mutate:self.mutate(self)
         nodes=[]
-        def add(key,name,kind='TextControl',parent=1,route=''):
+        def add(key,name,kind='TextControl',parent=2 if self.nested else 1,route=''):
             nodes.append(dict(key=key,name=name,kind=kind,parent=parent,automation_id='',route=route,enabled=True,offscreen=False))
         add(1,'uSMART Trade','WindowControl',None)
         route='/renderer/sg.html#/'+('personal' if self.page=='home' else 'trade')
-        add(2,'','DocumentControl',route=route)
+        add(2,'','DocumentControl',parent=1,route=route)
         add(3,'退出登录' if self.data.get('logged_in') else '登录')
         add(4,'盈立号：'+self.data['identity']) if self.page=='home' else None
         add(5,self.data['version']);add(6,'交易','HyperlinkControl',route='/renderer/sg.html#/trade')
@@ -135,7 +136,7 @@ def fast_wasm(monkeypatch):
     engine=wasmtime.Engine(config);module=wasmtime.Module(engine,(ROOT/'connector.wasm').read_bytes())
     assert not module.imports
     from backend.adapters.package import canonical,read_json
-    def step(_module,payload,*,fuel,deadline,cancel):
+    def step(_module,payload,*,fuel,deadline,cancel,worker=None):
         assert not cancel.is_set() and time.monotonic()<deadline
         store=wasmtime.Store(engine);store.set_fuel(fuel);store.set_limits(memory_size=128*1024*1024)
         instance=wasmtime.Instance(store,module,[]);exports=instance.exports(store);memory=exports['memory']
@@ -174,7 +175,7 @@ def compare(result,data,scope):
     assert verify(Manifest.model_validate(read_json((ROOT/'manifest.json').read_bytes())),replace(result,simulation=False))
 
 
-@pytest.mark.parametrize('version',['V4.6.12','V4.6.13'])
+@pytest.mark.parametrize('version',['V4.6.12','V4.6.13','V4.6.14'])
 def test_cash_package_real_isolated_wasm_steps(package,version):
     data=cash_capture(frozen='2.50');data['version']=version
     result,driver,broker=execute(package,data,'cash');compare(result,data,'cash')
@@ -241,7 +242,7 @@ def test_cash_separates_live_valuation_from_balance_stability(package,fast_wasm,
         with pytest.raises(ConnectorError):execute(package,driver,'cash')
 
 
-@pytest.mark.parametrize('version',['V4.5.02','V4.6.12','V4.6.13'])
+@pytest.mark.parametrize('version',['V4.5.02','V4.6.12','V4.6.13','V4.6.14'])
 def test_stock_package_real_isolated_wasm_steps(package,version):
     data=capture();data['version']=version
     result,driver,_=execute(package,data);compare(result,data,'stocks')
@@ -283,7 +284,7 @@ def test_stock_inventory_change_after_initialization_still_stops(package,fast_wa
 class SGDocumentTree(SGTree):
     """Electron exposes an outer document as well as its renderer document."""
     def __init__(self,data,mode='shell'):
-        super().__init__(data);self.mode=mode
+        super().__init__(data,nested=True);self.mode=mode
     def scan(self,**kw):
         nodes=super().scan(**kw)
         renderer=nodes[1]
@@ -293,6 +294,44 @@ class SGDocumentTree(SGTree):
         renderer['parent']=outer['key']
         nodes.insert(1,outer)
         return nodes
+
+
+@pytest.mark.parametrize('scope',['stocks','cash'])
+@pytest.mark.parametrize('nested',[False,True],ids=['window','document'])
+def test_signed_desktop_reads_both_control_hierarchies(scope,nested):
+    package=inspect_package(Path('backend/adapters/bundled/org.folio.usmart.folio-adapter').read_bytes())
+    data=cash_capture() if scope=='cash' else capture()
+    data['version']='V4.6.14'
+    driver=SGTree(data,nested=nested)
+    result,_,broker=execute(package,driver,scope)
+    assert driver.reads==len(broker.calls)
+    compare(result,data,scope)
+
+
+@pytest.mark.parametrize('scope',['stocks','cash'])
+@pytest.mark.parametrize('logged_in',[True,False])
+def test_sg_4614_cold_document_before_login_check(package,fast_wasm,scope,logged_in):
+    class ColdSG(SGDocumentTree):
+        def scan(self,**kw):
+            nodes=super().scan(**kw)
+            if self.reads==1:
+                return [nodes[0],nodes[1],{**nodes[2],'route':''}]
+            return nodes
+    data=cash_capture() if scope=='cash' else capture_with_closed_rows()
+    data.update(version='V4.6.14',logged_in=logged_in)
+    driver=ColdSG(data)
+    if not logged_in:
+        with pytest.raises(ConnectorError,match='LOGIN_REQUIRED'):execute(package,driver,scope)
+        assert driver.reads==2 and not driver.actions
+        return
+    result,_,broker=execute(package,driver,scope)
+    assert driver.reads==len(broker.calls)+1
+    assert driver.page=='home' and driver.group==0
+    assert [r['operation'] for r in result.receipts.values()].count('entry')==1
+    from dataclasses import replace
+    from backend.connector_v3.evidence import verify
+    checked=verify(package.contents()[0],replace(result,simulation=False))
+    assert [h.symbol for h in checked.batches[0].holdings]==(['CASH.USD'] if scope=='cash' else ['SYNTH'])
 
 
 @pytest.mark.parametrize('scope',['stocks','cash'])
@@ -407,6 +446,17 @@ def test_account_change_and_changed_rows_during_read_reject(package,fast_wasm):
         if d.page=='trade' and 6 in d.actions:d.data['identity']='99990002'
     driver.mutate=change
     with pytest.raises(ConnectorError,match='IDENTITY'):execute(package,driver,'cash')
+
+
+def test_sg_desktop_compatibility_records_cover_both_methods(package):
+    manifest,files=package.contents()
+    for version,scale in [('v4.6.12',150),('v4.6.13',125),('v4.6.14',100)]:
+        assert any(version in record.verified_versions
+                   and record.environment==f'Windows / 新加坡 SG / 简体中文 / 显示缩放 {scale}%'
+                   and set(record.methods)=={'desktop_stocks','desktop_cash'}
+                   for record in manifest.software)
+    for name in ('stocks','cash'):
+        assert b'"V4.6.14"' in files[f'tests/{name}.json']
 
 
 def test_packaged_positive_and_negative_samples(package,fast_wasm):

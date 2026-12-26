@@ -2,7 +2,7 @@
 
 [返回文档导航](../README.md) · [Windows 安装包构建与发版指南](windows-installer.md) · [连接器协议 3 开发指南](../development/connectors-v3.md)
 
-本文汇总 Folio 持仓簿（当前版本 **0.6.2**）公开源码仓库的隐私审查规范、官方签名适配包维护流程以及本地历史构建归档工具说明。
+本文汇总 Folio 持仓簿（当前版本 **0.6.3**）公开源码仓库的隐私审查规范、官方签名适配包维护流程以及本地历史构建归档工具说明。
 
 ---
 
@@ -32,12 +32,12 @@
 
 | 适配包名称 | 包 ID | 当前版本 | 分发渠道 | 归档路径 |
 | --- | --- | --- | --- | --- |
-| 盈立 SG | `org.folio.usmart` | `2.1.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.usmart.folio-adapter` |
+| 盈立 SG | `org.folio.usmart` | `2.1.1` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.usmart.folio-adapter` |
 | 微信理财通 | `org.folio.licaitong` | `2.1.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.licaitong.folio-adapter` |
 | 币安 | `org.folio.binance` | `4.1.0` | 内置随附（`bundled`） | `backend/adapters/bundled/org.folio.binance.folio-adapter` |
 | Bybit 国际版 · 可选账户 | `org.folio.bybit.accounts` | `2.3.1` | 可选附件（`optional`） | `packaging/optional/bybit-accounts-2.3.1.folio-adapter` |
 
-主程序当前为 v0.6.2。三个随附包保持原版本不变，Bybit 可选包升级至 `2.3.1`（要求 Folio 0.6.2 的 `http.response_errors.v1` 与 `API_COMPLIANCE` 能力；最低可用版本保持 `2.2.0`，已安装的 2.2.0 / 2.3.0 仍可继续使用）。更换版本后需要重新授权和核验计划。
+主程序 v0.6.3 随附的盈立 SG `2.1.1` 新增 v4.6.14 桌面兼容记录，沿用原有读取范围。Bybit 可选包为 `2.3.1`（要求 Folio 0.6.2 的 `http.response_errors.v1` 与 `API_COMPLIANCE` 能力；最低可用版本保持 `2.2.0`，已安装的 2.2.0 / 2.3.0 仍可继续使用）。更换版本后需要重新授权和核验计划。
 
 `backend/adapters/bundled/trust.json` 保存官方 Ed25519 公钥、指纹和按发布者与包 ID 约束的最低版本。签名私钥独立保存在仓库外。已发布适配包的内容不可变，规则、清单或样本变更都须递增包版本并重新签发。早期协议包只作为拒绝接入的测试样本。构建时核对[行情扩展目录](../development/market-extensions.md)中每项定义的摘要。
 

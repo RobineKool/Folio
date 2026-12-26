@@ -84,7 +84,7 @@ test('update controls explain local scope and disable packages without an update
 test('shared network settings disclose proxy route and DNS recipient without requiring Binance',()=>{
  const html=renderToStaticMarkup(createElement(ApiNetwork,{api:async()=>{},onChange:()=>{},status:{mode:'system',proxy_url:'',route:'http://127.0.0.1:10808',error:''}}));
  assert.match(html,/API 与行情网络连接/);assert.match(html,/API 适配包和公开行情/);assert.doesNotMatch(html,/Bybit|币安/);assert.match(html,/127\.0\.0\.1:10808/);
- assert.match(html,/Cloudflare（1\.1\.1\.1）/);assert.match(html,/仅发送域名，不发送密钥、请求路径或持仓/);
+ assert.match(html,/Cloudflare（cloudflare-dns\.com）/);assert.match(html,/仅发送域名和记录类型，不发送密钥、请求路径或持仓/);
  assert.match(html,/仍校验公网 IP 和服务证书/);
 });
 

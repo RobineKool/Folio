@@ -209,14 +209,14 @@ def test_rebinding_or_mixed_private_dns_never_receives_cookies(monkeypatch,addre
 
 def test_proxy_dns_has_no_credentials_and_tunnel_keeps_certificate_hostname(monkeypatch):
     def remote(r):
-        if r.url.host=='1.1.1.1':
+        if r.url.host=='cloudflare-dns.com':
             return httpx.Response(200,json={'Status':0,'TC':False,'Question':[{'name':'account.example.test','type':1}],
                 'Answer':[{'type':1,'data':'93.184.216.34'}]})
         return httpx.Response(200,text='<div>synthetic</div>',headers={'Content-Type':'text/html'})
     seen,configs=install_http(monkeypatch,remote)
     monkeypatch.setattr(shared.socket,'getaddrinfo',lambda *a,**k:pytest.fail('Proxy service uses separate HTTPS DNS'))
     acquire(BrowserNetwork(declaration(),network={'mode':'manual','proxy_url':'http://127.0.0.1:10808'}))
-    assert len(seen)==2 and seen[0].url.host=='1.1.1.1'
+    assert len(seen)==2 and seen[0].url.host=='cloudflare-dns.com'
     assert 'cookie' not in seen[0].headers and 'authorization' not in seen[0].headers
     assert seen[1].url.host=='93.184.216.34' and 'cookie' in seen[1].headers
     assert configs[1]['verify'].target_hostname=='account.example.test' and configs[1]['verify'].check_hostname

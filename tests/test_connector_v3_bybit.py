@@ -34,7 +34,7 @@ IDENT='org.folio.bybit.accounts'
 def fast_wasm(monkeypatch):
     config=wasmtime.Config();config.consume_fuel=True;config.wasm_threads=False
     engine=wasmtime.Engine(config);modules={}
-    def step(content,payload,*,fuel,deadline,cancel):
+    def step(content,payload,*,fuel,deadline,cancel,worker=None):
         if content not in modules:
             module=wasmtime.Module(engine,content)
             assert not module.imports

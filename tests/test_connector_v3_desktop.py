@@ -185,6 +185,49 @@ def test_windows_scan_prunes_password_and_edit_subtrees():
     assert 'secret' not in str(nodes) and 'account-id' not in str(nodes)
 
 
+def test_cached_children_match_live_order_and_never_supply_action_metadata():
+    button=Control(4,'刷新','ButtonControl')
+    root=Control(1,'Synthetic','WindowControl',[
+        Control(2,'secret',password=True),Control(3,children=[button]),Control(5,'input','EditControl')])
+    driver=windows_driver(root)
+    reference=scan(driver)
+    seen=[]
+    class Cache:
+        def __init__(self,control):
+            self.control=control
+            self.CachedControlType=control.ControlTypeName
+            self.CachedIsPassword=control.IsPassword
+            self.CachedIsEnabled=control.IsEnabled
+            self.CachedIsOffscreen=control.IsOffscreen
+        def GetCachedPropertyValue(self,prop):return self.control.GetRuntimeId()
+        def GetCachedChildren(self):
+            children=self.control.children
+            return SimpleNamespace(Length=len(children),GetElement=lambda i:Cache(children[i]))
+        def BuildUpdatedCache(self,request):
+            seen.append(self.control.key)
+            return Cache(self.control)
+    driver.child_request=object()
+    driver.auto.ControlTypeNames={name:name for name in ('WindowControl','ButtonControl','EditControl','TextControl')}
+    driver.auto.PropertyId=SimpleNamespace(RuntimeIdProperty=30000)
+    driver.auto.Control=lambda element:element.control
+    for item in [root,*root.children,button]:item.Element=Cache(item)
+    # Fail even on a discarded read of either excluded control's name.
+    del root.children[0].Name,root.children[2].Name
+    assert scan(driver)==reference and seen==[1,3,4]
+    button.Name='changed'
+    with pytest.raises(ConnectorError,match='DESKTOP_CONTROL'):driver.invoke((4,),[])
+    assert not button.actions
+    assert scan(driver)[-1]['name']=='changed' and seen==[1,3,4]*2
+    # A sibling can turn into an input before its turn in the traversal.
+    def changed(request):
+        button.IsPassword=True
+        del button.Name
+        return Cache(button)
+    button.Element.BuildUpdatedCache=changed
+    with pytest.raises(ConnectorError,match='SOURCE_CHANGED'):scan(driver)
+    assert not driver.records and not driver.controls
+
+
 def test_depth_limits_and_child_windows_do_not_become_partial_success():
     root=Control(1,'Synthetic','WindowControl',[Control(2,children=[Control(3)])])
     with pytest.raises(ConnectorError,match='INCOMPLETE'):scan(windows_driver(root),depth=1)

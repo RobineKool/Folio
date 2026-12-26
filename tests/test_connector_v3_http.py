@@ -248,6 +248,45 @@ def blocked_worker(pipe,kind,payload):
     time.sleep(60)
 
 
+def synthetic_http_session(pipe,kind,content):
+    """Replace only the remote server inside the child. No real network."""
+    from backend.connector_v3.isolate import _run_worker
+    sessions=[]
+    def fetch(url,**kwargs):
+        sessions.append(kwargs['session'])
+        assert sessions[0] is sessions[-1] and sessions[0] is not None
+        if len(sessions)==3:time.sleep(60)
+        return canonical({'code':len(sessions)})
+    network.fetch=fetch
+    _run_worker(pipe,kind,content)
+
+
+@pytest.mark.parametrize('mode',['deadline','cancel'])
+def test_reused_http_worker_enforces_each_deadline_and_does_not_restart(monkeypatch,mode):
+    monkeypatch.setattr(isolate,'_run_worker',synthetic_http_session)
+    broker=HttpBroker()
+    cancel=threading.Event()
+    timer=None
+    try:
+        for n in (1,2):
+            obs=broker.execute(operation(),{},deadline=time.monotonic()+10,cancel=cancel)
+            assert obs.data['response']['code']==n
+        assert broker.calls==2 and broker.worker.process.is_alive()
+        if mode=='cancel':
+            timer=threading.Timer(.35,cancel.set)
+            timer.start()
+        started=time.monotonic()
+        with pytest.raises(ConnectorError,match='CANCELLED' if timer else 'TIMEOUT'):
+            broker.execute(operation(),{},deadline=started+(10 if timer else .35),cancel=cancel)
+        assert time.monotonic()-started<4
+        assert broker.worker.closed and broker.worker.process is None
+        with pytest.raises(ConnectorError,match='OPERATION'):
+            broker.execute(operation(),{},deadline=time.monotonic()+10,cancel=threading.Event())
+    finally:
+        if timer:timer.cancel();timer.join()
+        broker.close()
+
+
 @pytest.mark.parametrize('mode',['deadline','cancel'])
 def test_hanging_worker_is_terminated_and_reaped(monkeypatch,mode):
     monkeypatch.setattr(isolate,'_worker',blocked_worker)

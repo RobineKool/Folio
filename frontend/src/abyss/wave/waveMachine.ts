@@ -17,6 +17,29 @@ export type WaveFrameState = {
 /** Opaque wave peak instant at which the underlying DOM page swaps cleanly with zero flicker. */
 export const WAVE_MIDPOINT = 0.38;
 
+/** Keep a cold layout/paint from skipping the whole crest or retreat. Recover
+ * at up to 1.25x on subsequent frames, with at most 80ms of outstanding lag. */
+export class WaveFrameClock {
+  private last = 0;
+  private lag = 0;
+
+  start(now: number) {
+    this.last = now;
+    this.lag = 0;
+    return now;
+  }
+
+  tick(now: number) {
+    // rAF timestamps can precede a click handled within the same frame.
+    const delta = Math.max(0, now - this.last);
+    this.last += delta;
+    this.lag = delta > 50
+      ? Math.min(80, this.lag + delta - 32)
+      : Math.max(0, this.lag - delta * 0.25);
+    return this.last - this.lag;
+  }
+}
+
 /**
  * Pure helper computing synchronized live-DOM refraction strength from transition progress.
  */

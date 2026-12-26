@@ -37,7 +37,7 @@ OPERATION={'capability':'portfolio.baseline.read','purpose':'Read confirmed open
 def fast_wasm(monkeypatch):
     config=wasmtime.Config();config.consume_fuel=True;config.wasm_threads=False
     engine=wasmtime.Engine(config);modules={}
-    def step(content,payload,*,fuel,deadline,cancel):
+    def step(content,payload,*,fuel,deadline,cancel,worker=None):
         if content not in modules:modules[content]=wasmtime.Module(engine,content)
         store=wasmtime.Store(engine);store.set_fuel(fuel);store.set_limits(memory_size=128*1024*1024)
         exports=wasmtime.Instance(store,modules[content],[]).exports(store);memory=exports['memory']

@@ -1,14 +1,14 @@
 {
   "format_version": 1,
-  "host_version": "0.6.2",
+  "host_version": "0.6.3",
   "status": "release",
   "packages": [
     {
       "id": "org.folio.usmart",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "publisher": "5005ee0374f9b98adfcf154ced98a3ff1051285058d36df9ae5d4505a90b6e43",
-      "sha256": "1494fd5edd59c1d88c96f4976181237c3851b890032d8a088ff4b2ef5911e4f8",
-      "permission_hash": "42c9228aa12cf8db1ae3dc306fa39958c43dc4f5734b0a5ba6a91b92a0216c3c",
+      "sha256": "c44a4a85c981379a676cb354b2644d184cd2c2a60e3ae54b262424cb01143155",
+      "permission_hash": "093ed092e76c5676242e1b7085a1be2a741ba0bfd017792b4e2512d6ff94e2b8",
       "min_app": "0.6.0",
       "channel": "bundled",
       "path": "backend/adapters/bundled/org.folio.usmart.folio-adapter",

@@ -1,7 +1,7 @@
 // Native Folio "INTERFACE 界面" controls with clear Level-1 / Level-2 hierarchy:
 // - Level 1: 页面转场效果 (海浪冲刷 | 原版斜切) -> Level 2 parameter bar appears ONLY when 海浪冲刷 is selected.
 // - Level 1: 持仓高亮风格 (斜切反白 | 潮汐套印 | 海浪冲刷) -> Level 2 preview & parameter bar appears ONLY when 海浪冲刷 is selected.
-import {lazy, Suspense, useEffect, useState, type CSSProperties} from 'react';
+import {lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties} from 'react';
 import {useMotion} from '../../motion';
 import {AssetTile} from '../../ui/AssetTile';
 import {Icon} from '../../ui/Icon';
@@ -19,6 +19,8 @@ import {
   saveWaveConfig,
   subscribeHighlightStyle,
   subscribeWaveConfig,
+  subscribeWaveReadiness,
+  waveReadiness,
   type HighlightStyle,
   type TideConfig,
   type TideDirection,
@@ -152,6 +154,7 @@ function WaveHighlightPreview({moving, view}: {moving: boolean; view: TideView})
 
 export function InterfaceWaveSettings({visible}: {visible: boolean}) {
   const {moving} = useMotion();
+  const readiness = useSyncExternalStore(subscribeWaveReadiness, waveReadiness, waveReadiness);
   const [highlight, setHighlight] = useState<HighlightStyle>(loadHighlightStyle);
   const [config, setConfig] = useState<WaveConfig>(() => loadWaveConfig());
   const [openWave, setOpenWave] = useState(false);
@@ -213,8 +216,8 @@ export function InterfaceWaveSettings({visible}: {visible: boolean}) {
                 <small>{PALETTE_LABEL[config.palette]} · {waveDirInfo.arrow} {waveDirInfo.label} · {PRESET_LABEL[config.preset]} · 海沫 {Math.round(config.foamDensity * 100)}%</small>
               </div>
               <div className="st-sub-acts">
-                <button type="button" className="btn btn-ghost btn-sm st-mini-btn" disabled={!moving} onClick={requestWaveReplay}>
-                  <Icon name="play" size={12}/>试播一次
+                <button type="button" className="btn btn-ghost btn-sm st-mini-btn" disabled={!moving || readiness !== 'ready'} onClick={requestWaveReplay}>
+                  <Icon name="play" size={12}/>{!moving || readiness === 'ready' ? '试播一次' : readiness === 'loading' ? '准备中…' : '试播不可用'}
                 </button>
                 <button type="button" className={'text-link st-expand' + (openWave ? ' is-open' : '')} aria-expanded={openWave} onClick={() => setOpenWave((v) => !v)}>
                   {openWave ? '收起微调' : '微调参数'} <i aria-hidden="true"/>

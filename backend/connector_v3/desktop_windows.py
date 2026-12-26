@@ -46,11 +46,22 @@ class WindowLock:
 
 
 class WindowsDriver:
+    child_request=None
+
     def __init__(self):
         if os.name!='nt':raise ConnectorError('UNAVAILABLE')
         import uiautomation as auto
         auto.Logger.SetLogFile('');auto.SetGlobalSearchTimeout(1)
         self.auto=auto;self.window=None;self.lock=None;self.controls={};self.records={}
+        # Only cache a single raw sibling list. Never fetch a subtree, names,
+        # values or editable text before pruning password and edit controls.
+        automation=auto.uiautomation._AutomationClient.instance().IUIAutomation
+        request=automation.CreateCacheRequest()
+        request.TreeFilter=automation.RawViewCondition
+        request.TreeScope=3  # TreeScope_Element | TreeScope_Children
+        for field in ('RuntimeId','ControlType','IsPassword','IsEnabled','IsOffscreen'):
+            request.AddProperty(getattr(auto.PropertyId,field+'Property'))
+        self.child_request=request
 
     def bind(self,target,*,interactive,deadline,cancel):
         if not unlocked():raise ConnectorError('DESKTOP_WAITING')
@@ -93,16 +104,31 @@ class WindowsDriver:
             raise ConnectorError('DESKTOP_WAITING',desktop_reason='foreground_changed')
 
     @staticmethod
-    def _metadata(control,parent):
+    def _metadata(control,parent,*,cached=None,key=None,kind=None):
+        if cached is None:
+            key=tuple(control.GetRuntimeId())
+            kind=control.ControlTypeName
         route=''
-        if control.ControlTypeName in ('DocumentControl','HyperlinkControl'):
+        if kind in ('DocumentControl','HyperlinkControl'):
             legacy=control.GetLegacyIAccessiblePattern()
             if legacy:route=str(legacy.Value or '')
-        result={'key':tuple(control.GetRuntimeId()),'parent':parent,'kind':control.ControlTypeName,
-                'name':control.Name,'automation_id':control.AutomationId,'offscreen':bool(control.IsOffscreen),
-                'enabled':bool(control.IsEnabled),'route':route}
+        result={'key':key,'parent':parent,'kind':kind,
+                'name':control.Name,'automation_id':control.AutomationId,
+                'offscreen':bool(control.IsOffscreen if cached is None else cached.CachedIsOffscreen),
+                'enabled':bool(control.IsEnabled if cached is None else cached.CachedIsEnabled),'route':route}
         if not result['key'] or any(len(result[k])>4096 for k in ('name','automation_id','route')):
             raise ConnectorError('LIMIT')
+        return result
+
+    def _children(self,control,cache):
+        if cache is None:
+            return [(child,None) for child in control.GetChildren()]
+        children=cache.GetCachedChildren()
+        if not children:return []
+        result=[]
+        for i in range(children.Length):
+            element=children.GetElement(i)
+            result.append((self.auto.Control(element=element),element))
         return result
 
     def scan(self,*,max_nodes,max_depth,deadline,cancel):
@@ -123,24 +149,38 @@ class WindowsDriver:
                 if cancel.wait(min(.05,remaining)):raise ConnectorError('CANCELLED') from None
 
     def _scan_once(self,*,max_nodes,max_depth,deadline,cancel):
-        self.check();self.controls={};self.records={};nodes=[];stack=[(self.window,None,0)];visited=set()
+        self.check();self.controls={};self.records={};nodes=[];stack=[(self.window,None,0,None)];visited=set()
         while stack:
             if cancel.is_set():raise ConnectorError('CANCELLED')
             if time.monotonic()>=deadline:raise ConnectorError('TIMEOUT')
-            control,parent,depth=stack.pop();key=tuple(control.GetRuntimeId())
+            control,parent,depth,cached=stack.pop()
+            key=tuple(control.GetRuntimeId() if cached is None else
+                      cached.GetCachedPropertyValue(self.auto.PropertyId.RuntimeIdProperty))
             if key in visited:raise ConnectorError('INCOMPLETE',desktop_reason='tree_repeated_node')
             visited.add(key)
             # Password and editable input subtrees are never returned, including
             # their Name. Do not query ValuePattern on any control.
-            if control.IsPassword or control.ControlTypeName=='EditControl':continue
+            if (control.IsPassword if cached is None else cached.CachedIsPassword):continue
+            kind=control.ControlTypeName if cached is None else self.auto.ControlTypeNames[cached.CachedControlType]
+            if kind=='EditControl':continue
             if len(nodes)>=max_nodes:raise ConnectorError('LIMIT')
-            if control.ControlTypeName=='WindowControl' and parent is not None:
+            if kind=='WindowControl' and parent is not None:
                 raise ConnectorError('DESKTOP_CONTROL',desktop_reason='unexpected_window')
-            node=self._metadata(control,parent)
+            # Earlier siblings may have taken time to traverse. Refresh this
+            # element's flags in the same call that gathers its direct children,
+            # before touching its name. Never reuse these properties for actions.
+            current=None
+            if self.child_request is not None:
+                current=control.Element.BuildUpdatedCache(self.child_request)
+                if (current.CachedIsPassword or self.auto.ControlTypeNames[current.CachedControlType]!=kind
+                        or tuple(current.GetCachedPropertyValue(self.auto.PropertyId.RuntimeIdProperty))!=key):
+                    raise ConnectorError('SOURCE_CHANGED')
+            node=(self._metadata(control,parent) if current is None else
+                  self._metadata(control,parent,cached=current,key=key,kind=kind))
             nodes.append(node);self.controls[key]=control;self.records[key]=node
-            children=control.GetChildren()
+            children=self._children(control,current)
             if children and depth>=max_depth:raise ConnectorError('INCOMPLETE',desktop_reason='tree_depth_exceeded')
-            stack.extend((child,key,depth+1) for child in reversed(children))
+            stack.extend((child,key,depth+1,meta) for child,meta in reversed(children))
         self.check()
         return nodes
 

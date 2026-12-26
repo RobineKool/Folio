@@ -1,5 +1,6 @@
 """Host-owned egress: public HTTPS, DNS pinning, no redirects or parser URLs."""
 import base64
+from contextlib import nullcontext
 import ipaddress
 import socket
 import time
@@ -11,12 +12,17 @@ from ..network import resolve_proxy, NetworkConfigError
 from .transport import https_dns_addresses, tls_context
 
 
-def public_target(url, *, proxy=None, deadline=None, https_dns=False):
+def _public_host(url):
     parsed = urlsplit(url)
     if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
             or parsed.port not in (None, 443) or parsed.fragment or '\\' in url or '%' in parsed.netloc):
         raise AdapterError('仅支持无认证信息的公共 HTTPS 地址。')
-    host = parsed.hostname.encode('idna').decode('ascii')
+    return parsed.hostname.encode('idna').decode('ascii')
+
+
+def public_target(url, *, proxy=None, deadline=None, https_dns=False):
+    parsed = urlsplit(url)
+    host = _public_host(url)
     try:
         literal = ipaddress.ip_address(host)
     except ValueError:
@@ -41,13 +47,43 @@ def public_target(url, *, proxy=None, deadline=None, https_dns=False):
     return urlunsplit(('https', netloc, parsed.path or '/', parsed.query, '')), host
 
 
-def fetch(url, *, network=None, method='GET', headers=None, params=None, body=None, content=None, limit=MAX_PACKAGE, deadline=None, refresh_headers=None):
+class RequestSession:
+    """One pinned service at a time, owned by a single isolated HTTP run."""
+    def __init__(self):
+        self.client = self.route = None
+        self.expires = 0
+
+    def close(self):
+        if self.client is not None:
+            self.client.close()
+            self.client = None
+        self.route = None
+
+    def connect(self, url, proxy, https_dns, deadline):
+        host = _public_host(url)
+        route = (host, proxy, https_dns)
+        if self.route != route or time.monotonic() >= self.expires:
+            self.close()
+            target, _ = public_target(url, proxy=proxy, deadline=deadline, https_dns=https_dns)
+            self.address = urlsplit(target).netloc
+            self.client = httpx.Client(follow_redirects=False, trust_env=False, proxy=proxy,
+                                       **({'verify':tls_context(host)} if proxy else {}))
+            self.route = route
+            self.expires = time.monotonic() + 30
+        # Retain neither a path, signed query nor a response cookie across calls.
+        self.client.cookies.clear()
+        parsed = urlsplit(url)
+        target = urlunsplit(('https', self.address, parsed.path or '/', parsed.query, ''))
+        return target, host, self.client
+
+
+def fetch(url, *, network=None, method='GET', headers=None, params=None, body=None, content=None, limit=MAX_PACKAGE, deadline=None, refresh_headers=None, session=None):
     return _fetch(url,network=network,method=method,headers=headers,params=params,body=body,content=content,
-        limit=limit,deadline=deadline,refresh_headers=refresh_headers)[1]
+        limit=limit,deadline=deadline,refresh_headers=refresh_headers,session=session)[1]
 
 
 def fetch_response(url, *, network=None, method='GET', headers=None, content=None, limit=MAX_PACKAGE,
-                   deadline=None, error_status=None, refresh_request=None):
+                   deadline=None, error_status=None, refresh_request=None, session=None):
     """Host-only status/body transport for declared authentication recovery.
 
     Only one exact authentication-error status may be read. Redirects, rate
@@ -56,22 +92,28 @@ def fetch_response(url, *, network=None, method='GET', headers=None, content=Non
     if error_status is not None and (type(error_status) is not int or error_status not in (400,401)):
         raise AdapterError('认证恢复状态无效。')
     return _fetch(url,network=network,method=method,headers=headers,content=content,limit=limit,
-        deadline=deadline,error_status=error_status,refresh_request=refresh_request)
+        deadline=deadline,error_status=error_status,refresh_request=refresh_request,session=session)
 
 
 def _fetch(url, *, network=None, method='GET', headers=None, params=None, body=None, content=None,
-           limit=MAX_PACKAGE, deadline=None, refresh_headers=None, error_status=None, refresh_request=None):
+           limit=MAX_PACKAGE, deadline=None, refresh_headers=None, error_status=None, refresh_request=None, session=None):
     try:
         deadline = min(deadline or float('inf'), time.monotonic() + 60)
         if deadline <= time.monotonic():
             raise AdapterError('API_TIMEOUT：远程查询超过时限。')
         proxy = resolve_proxy(network)
-        target, host = public_target(url, proxy=proxy, deadline=deadline, https_dns=(network or {}).get('mode') == 'tun')
+        https_dns = (network or {}).get('mode') == 'tun'
+        if session is None:
+            target, host = public_target(url, proxy=proxy, deadline=deadline, https_dns=https_dns)
+        else:
+            target, host, pooled = session.connect(url, proxy, https_dns, deadline)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise AdapterError('远程查询超过时限。')
-        with httpx.Client(timeout=min(20, remaining), follow_redirects=False, trust_env=False,
-                          proxy=proxy, **({'verify':tls_context(host)} if proxy else {})) as client:
+        manager = nullcontext(pooled) if session is not None else httpx.Client(
+            timeout=min(20, remaining), follow_redirects=False, trust_env=False,
+            proxy=proxy, **({'verify':tls_context(host)} if proxy else {}))
+        with manager as client:
             if time.monotonic() >= deadline:
                 raise AdapterError('API_TIMEOUT：远程查询超过时限。')
             # Host-owned callback only. DNS/proxy setup must not consume a signed
@@ -90,7 +132,7 @@ def _fetch(url, *, network=None, method='GET', headers=None, params=None, body=N
                 headers=fresh['headers'];content=fresh['content']
             if time.monotonic()>=deadline:
                 raise AdapterError('API_TIMEOUT：远程查询超过时限。')
-            with client.stream(method, target, headers={**(headers or {}), 'Host': host}, params=params,
+            with client.stream(method, target, timeout=min(20, deadline-time.monotonic()), headers={**(headers or {}), 'Host': host}, params=params,
                                **({'content': content} if content is not None else {'json': body}), extensions={'sni_hostname': host}) as response:
                 if response.status_code != 200 and response.status_code != error_status:
                     raise AdapterError(f'API_HTTP_{response.status_code}：远程服务未返回成功响应；不跟随重定向。')

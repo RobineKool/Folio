@@ -17,6 +17,7 @@ from typing import Literal
 from ..adapters.package import canonical, digest, read_json
 from .broker import Observation
 from .errors import ConnectorError
+from .isolate import RunWorker
 from .schema import Name, Strict, configured, json_size
 
 HEADER = r'^[A-Za-z][A-Za-z0-9-]{0,59}$'
@@ -331,11 +332,12 @@ def request(spec, arguments, credentials, *, timestamp=None):
             'content': content, 'sensitive': [v for v in (key, secret, signature) if v]}
 
 
-def acquire(spec, arguments, credentials, network, deadline, clock=None, recovery_allowed=True, request_budget=200):
+def acquire(spec, arguments, credentials, network, deadline, clock=None, recovery_allowed=True, request_budget=200, *, session=None):
     """Fixed worker job: no vault, callbacks from guests, or arbitrary Python."""
     from ..adapters.network import fetch,fetch_response
     try:
         spec = HttpSpec.model_validate(spec)
+        transport = {} if session is None else {'session':session}
         sensitive=[]
         attempts=[]
         recovered=False
@@ -356,7 +358,7 @@ def acquire(spec, arguments, credentials, network, deadline, clock=None, recover
             nonlocal last_request
             start_request()
             _,body=fetch_response(spec.origin+external.path,method='GET',headers={},network=network,
-                limit=external.max_bytes,deadline=deadline)
+                limit=external.max_bytes,deadline=deadline,**transport)
             last_request=time.monotonic()
             server_time=select(read_json(body),external.server_time)
             if type(server_time) is not int or not 946684800000<=server_time<=4102444800000:
@@ -381,7 +383,7 @@ def acquire(spec, arguments, credentials, network, deadline, clock=None, recover
             sensitive.extend(material['sensitive'])
             if external:
                 status,raw=fetch_response(spec.origin+spec.path,method=spec.method,network=network,limit=spec.max_bytes,
-                    deadline=deadline,error_status=external.status,refresh_request=refresh_request)
+                    deadline=deadline,error_status=external.status,refresh_request=refresh_request,**transport)
                 last_request=time.monotonic()
                 statuses.append(status);attempts.append(digest(raw));source=read_json(raw)
                 if status!=200:
@@ -394,7 +396,7 @@ def acquire(spec, arguments, credentials, network, deadline, clock=None, recover
                 break
             raw = fetch(material['url'], method=spec.method, headers=material['headers'],
                         content=material['content'], network=network, limit=spec.max_bytes,
-                        deadline=deadline, refresh_headers=refresh_headers)
+                        deadline=deadline, refresh_headers=refresh_headers,**transport)
             last_request=time.monotonic()
             attempts.append(digest(raw))
             source=read_json(raw)
@@ -445,6 +447,7 @@ class HttpBroker:
     simulation = False
 
     def __init__(self, credentials=None, network=None):
+        self.worker=RunWorker('http')
         self.credentials = dict(credentials or {})
         self.network = network
         self.closed = False
@@ -492,7 +495,7 @@ class HttpBroker:
         value = execute('http', {'spec': operation.spec, 'arguments': arguments,
             'credentials': self.credentials, 'network': self.network, 'deadline': deadline,
             'clock':self.clocks.get(clock_key),'recovery_allowed':not self.recovered,'request_budget':201-self.calls},
-            deadline=deadline, cancel=cancel)
+            deadline=deadline, cancel=cancel, worker=self.worker)
         if value.get('clock') is not None:
             self.clocks[clock_key]=value['clock']
         self.recovered=self.recovered or value.get('recovered',value.get('clock') is not None)
@@ -501,8 +504,15 @@ class HttpBroker:
         # HTTP success is never by itself proof of a complete inventory.
         return Observation(value['data'], complete=False, empty=False)
 
+    def renew_failed_worker(self):
+        """Prepare a fresh transport for the next independent request only."""
+        if not self.closed and self.worker.closed:
+            # Spawn remains lazy. Keep the run's budget, pacing and clock state.
+            self.worker=RunWorker('http')
+
     def close(self):
         self.credentials.clear()
         self.clocks.clear()
         self.network = None
         self.closed = True
+        self.worker.close()

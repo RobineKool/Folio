@@ -14,9 +14,90 @@ from backend.connector_v3 import desktop,desktop_windows
 from backend.connector_v3.desktop import DesktopSession
 from backend.connector_v3.desktop_windows import WindowsDriver
 from backend.connector_v3.errors import ConnectorError
-from tests.test_connector_v3_desktop import Control,Driver,operation,perform,scan,windows_driver
+from tests.test_connector_v3_desktop import Control,Driver,node,operation,perform,scan,windows_driver
 from tests.test_connector_v3_desktop_service import installed,configure
 from tests.test_connector_v3_usmart import package,fast_wasm
+
+
+class ColdDocument(Driver):
+    def __init__(self,ready_after=1):
+        super().__init__()
+        self.ready_after=ready_after
+        self.scans=0
+        self.empty=[self.nodes[0],node(10,'','DocumentControl'),node(11,'','PaneControl',10),
+                    node(12,'','DocumentControl',11),node(13,'','GroupControl',12)]
+
+    def scan(self,**kwargs):
+        self.scans+=1
+        if self.scans<=self.ready_after:return self.empty
+        return [self.nodes[0],node(20,'','DocumentControl',route='/dashboard'),node(21,'Sign in',parent=20)]
+
+
+def test_initial_read_settles_after_binding_and_replaces_whole_empty_document(monkeypatch):
+    driver=ColdDocument(2)
+    session=DesktopSession(driver,interactive=True)
+    waits=[]
+    def settle(ms,deadline,cancel):
+        assert driver.bound==session.target
+        waits.append(ms)
+    monkeypatch.setattr(session,'_settle',settle)
+    result=perform(session,operation(routes=['/dashboard'],settle_ms=350))
+    assert waits==[350,200,400] and driver.scans==3 and not driver.actions
+    assert [n['name'] for n in result.data['nodes']]==['Synthetic Portfolio','','Sign in']
+    assert {item['key'] for item in session.handles.values()}=={1,20,21}
+
+
+def test_persistent_shell_stops_without_a_login_claim_or_handles(monkeypatch):
+    driver=ColdDocument(10)
+    session=DesktopSession(driver)
+    monkeypatch.setattr(session,'_settle',lambda *a:None)
+    with pytest.raises(ConnectorError,match='INCOMPLETE') as error:
+        perform(session,operation(routes=['/dashboard']))
+    assert error.value.desktop_reason=='document_not_ready'
+    assert driver.scans==3 and not session.handles and not driver.actions
+
+
+@pytest.mark.parametrize('kind,name',[
+    ('TableControl',''),('ButtonControl','Refresh'),('TextControl','Sign in'),('GroupControl','Balances')])
+def test_unrelated_empty_document_never_hides_populated_sibling(monkeypatch,kind,name):
+    driver=ColdDocument(10)
+    driver.empty.extend([node(30,'','PaneControl'),node(31,name,kind,parent=30)])
+    session=DesktopSession(driver)
+    monkeypatch.setattr(session,'_settle',lambda *a:pytest.fail('A populated window must not be retried'))
+    result=perform(session,operation(routes=['/dashboard']))
+    assert driver.scans==1 and not driver.actions
+    assert result.data['nodes'][-1]['kind']==kind and result.data['nodes'][-1]['name']==name
+
+
+@pytest.mark.parametrize('condition',['cancel','deadline','foreground'])
+def test_empty_document_wait_preserves_original_budget_and_focus(condition):
+    driver=ColdDocument()
+    cancel=threading.Event()
+    session=DesktopSession(driver)
+    deadline=time.monotonic()+(.01 if condition=='deadline' else 2)
+    def wait(seconds):
+        if condition=='foreground':driver.foreground=False
+        elif condition=='cancel':cancel.set()
+        else:time.sleep(seconds)
+        return cancel.is_set()
+    cancel.wait=wait
+    with pytest.raises(ConnectorError,match={'cancel':'CANCELLED','deadline':'TIMEOUT','foreground':'DESKTOP_WAITING'}[condition]):
+        session.execute(operation(routes=['/dashboard']),{},deadline=deadline,cancel=cancel)
+    assert driver.scans==1 and not driver.actions and not session.handles
+
+
+def test_readiness_never_retries_a_guard_later_read_or_populated_login_page():
+    driver=ColdDocument()
+    with pytest.raises(ConnectorError,match='SOURCE_CHANGED'):
+        perform(DesktopSession(driver),operation(routes=['/dashboard'],guards=[{'route_suffix':'/dashboard'}]))
+    assert driver.scans==1
+    driver=ColdDocument(0)
+    session=DesktopSession(driver)
+    op=operation(routes=['/dashboard'])
+    assert perform(session,op).data['nodes'][-1]['name']=='Sign in'
+    driver.ready_after=2
+    assert len(perform(session,op).data['nodes'])==len(driver.empty)
+    assert driver.scans==2 and not driver.actions
 
 
 def foreground_driver(monkeypatch,*,foreground=0,focus=True):

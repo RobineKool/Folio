@@ -112,6 +112,9 @@ def enrich(vault,package,manifest,connection,result,output,previous,*,cancel):
                 except ConnectorError as exc:
                     if cancel.is_set() or exc.code=='CANCELLED':raise ConnectorError('CANCELLED') from None
                     if exc.code not in ('HTTP','INPUT','EVIDENCE','TIMEOUT','LIMIT'):raise
+                    # Only optional, independently verified symbols may continue.
+                    # Never retry this symbol or reuse a failed worker.
+                    broker.renew_failed_worker()
                     audit[key]={'available':False,'reason':'unavailable'}
                 except (ValueError,KeyError,TypeError,ArithmeticError):
                     audit[key]={'available':False,'reason':'unavailable'}

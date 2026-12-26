@@ -2,10 +2,12 @@
 // Controlled directly from 备份与设置 -> INTERFACE 界面 (no floating debug overlay).
 import {useCallback, useEffect, useRef, useState, type RefObject} from 'react';
 import {useMotion} from '../motion';
+import type {RenderPath} from '../sceneGl';
 import {useNav} from '../shell/nav';
 import {PAGES, type Page} from '../types';
 import {WaveRenderer, type WaveDirMode, type WaveFrameState} from './waveEngine';
-import {loadWaveConfig, subscribeWaveConfig, subscribeWaveReplay, type WaveConfig} from './waveFlag';
+import {loadDroplets, loadNormalUrl} from './loadDroplets';
+import {loadWaveConfig, setWaveReadiness, subscribeWaveConfig, subscribeWaveReplay, type WaveConfig} from './waveFlag';
 import './wave.css';
 
 type Props = {
@@ -28,7 +30,9 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   const {moving} = useMotion();
   const {page, registerTransition} = useNav();
   const [config, setConfig] = useState<WaveConfig>(() => loadWaveConfig());
-  const [svgNormalUrl, setSvgNormalUrl] = useState('');
+  const [renderPath, setRenderPath] = useState<RenderPath | 'unavailable' | null>(null);
+  const [svgNormalUrl, setSvgNormalUrl] = useState<string | null>(null);
+  const [lensReady, setLensReady] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<WaveRenderer | null>(null);
@@ -39,6 +43,7 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   const pageRef = useRef(page);
   pageRef.current = page;
   const filterAppliedRef = useRef(false);
+  const lensHeight = useRef(0);
 
   const clearDomFilter = useCallback(() => {
     if (!filterAppliedRef.current) return;
@@ -71,17 +76,18 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
     const cfg = configRef.current;
     const pagesEl = pagesRef.current;
     // Full-DOM SVG feDisplacementMap stalls CPU software rasterizers; keep the WebGL 3D droplets.
-    const allowLens = cfg.domRefraction && rendererRef.current?.renderPath !== 'software';
+    const allowLens = cfg.domRefraction && dispRef.current;
     if (!pagesEl || !allowLens || !state.running || state.refractionScale <= 0.25) {
       clearDomFilter();
       return;
     }
     if (!filterAppliedRef.current) {
+      lensHeight.current = pagesEl.clientHeight || window.innerHeight;
       pagesEl.style.filter = 'url(#folio-wave-refract)';
       filterAppliedRef.current = true;
     }
     dispRef.current?.setAttribute('scale', state.refractionScale.toFixed(2));
-    const slidePx = state.dropletSlideY * (pagesEl.clientHeight || window.innerHeight);
+    const slidePx = state.dropletSlideY * lensHeight.current;
     offsetRef.current?.setAttribute('dy', slidePx.toFixed(2));
   }, [clearDomFilter, pagesRef]);
 
@@ -90,7 +96,7 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const renderer = new WaveRenderer(canvas, configRef.current, setSvgNormalUrl, handleFrame);
+    const renderer = new WaveRenderer(canvas, configRef.current, setRenderPath, handleFrame);
     rendererRef.current = renderer;
     return () => {
       renderer.destroy();
@@ -98,6 +104,44 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
       clearDomFilter();
     };
   }, [handleFrame, clearDomFilter]);
+
+  const rendererReady = renderPath !== null && renderPath !== 'unavailable';
+  const useLens = config.domRefraction && rendererReady && renderPath !== 'software';
+  useEffect(() => {
+    if (!useLens || svgNormalUrl !== null) return;
+    let cancelled = false;
+    void loadDroplets().then(loadNormalUrl).then(async url => {
+      if (!url) return '';
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return url;
+    }).catch(() => '').then(url => { if (!cancelled) setSvgNormalUrl(url); });
+    return () => { cancelled = true; };
+  }, [useLens, svgNormalUrl]);
+
+  // The compositor compiles the live-page displacement pass separately from
+  // WebGL. Paint it at subpixel strength on its actual layer before navigation.
+  useEffect(() => {
+    const pages = pagesRef.current;
+    if (!useLens || !svgNormalUrl || lensReady || !pages) return;
+    let frame = 0;
+    const warm = () => {
+      if (frame === 10) {
+        clearDomFilter();
+        setLensReady(true);
+        return;
+      }
+      filterAppliedRef.current = true;
+      pages.style.filter = 'url(#folio-wave-refract)';
+      dispRef.current?.setAttribute('scale', (0.1 + frame * 0.01).toFixed(2));
+      offsetRef.current?.setAttribute('dy', (frame * 0.002).toFixed(3));
+      frame++;
+      raf = requestAnimationFrame(warm);
+    };
+    let raf = requestAnimationFrame(warm);
+    return () => { cancelAnimationFrame(raf); clearDomFilter(); };
+  }, [useLens, svgNormalUrl, lensReady, pagesRef, clearDomFilter]);
 
   useEffect(() => {
     rendererRef.current?.setConfig(config);
@@ -111,19 +155,20 @@ export default function WaveTransition({stageRef, pagesRef}: Props) {
     return () => window.removeEventListener('resize', onResize);
   }, [applyCanvasBounds]);
 
-  // Toggle global CSS hook so `.wipe` hides and redundant entrance delays flatten only while wave mode is active.
-  // Use the regular wipe until the program, textures and first draw are ready.
-  const waveEngaged = config.active && moving && !!svgNormalUrl;
+  // The regular wipe remains functional while the renderer is starting.
+  const waveEngaged = config.active && moving && rendererReady && (!useLens || svgNormalUrl === '' || lensReady);
   useEffect(() => {
     document.documentElement.classList.toggle('wave-mode-active', waveEngaged);
+    setWaveReadiness(waveEngaged ? 'ready' : renderPath === 'unavailable' ? 'unavailable' : 'loading');
     if (!waveEngaged) {
       rendererRef.current?.abort(true);
       clearDomFilter();
     }
     return () => {
       document.documentElement.classList.remove('wave-mode-active');
+      setWaveReadiness('loading');
     };
-  }, [waveEngaged, clearDomFilter]);
+  }, [waveEngaged, renderPath, clearDomFilter]);
 
   // Register transition interceptor into NavProvider ONLY when wave mode is engaged.
   useEffect(() => {

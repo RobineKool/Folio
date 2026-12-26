@@ -6,7 +6,10 @@ import certifi
 import httpx
 from .package import AdapterError, read_json
 
-DNS_ENDPOINT = 'https://1.1.1.1/dns-query'
+# A fixed HTTPS hostname lets proxies and TUN route the resolver by name.
+# Only this bootstrap connection uses the resolver name. Service addresses
+# are still checked for public routing and pinned by the host.
+DNS_ENDPOINT = 'https://cloudflare-dns.com/dns-query'
 
 
 class HostnameTLSContext(ssl.SSLContext):
@@ -32,7 +35,6 @@ def tls_context(hostname):
 
 def https_dns_addresses(hostname, proxy, deadline):
     # This separate client never receives caller headers, cookies, URLs or keys.
-    # The resolver's IP is fixed and its HTTPS certificate is still verified.
     for record_type in (1, 28):
         remaining = deadline - time.monotonic()
         if remaining <= 0:

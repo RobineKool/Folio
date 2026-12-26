@@ -2,11 +2,11 @@
 // Zero rAF / GPU cost when idle; falls back gracefully if WebGL is unavailable.
 
 import {prepareScene, renderPath, sceneScale, setWaveBusy, type RenderPath} from '../sceneGl';
-import {buildDropletTextures} from './dropletMap';
+import {loadDroplets} from './loadDroplets';
 import {WAVE_FRAG, WAVE_VERT} from './waveShader';
 import type {WaveConfig} from './waveFlag';
 import {playWaveSurf} from './waveAudio';
-import {WaveTransitionMachine, type WaveDirMode, type WaveFrameState} from './waveMachine';
+import {WaveFrameClock, WaveTransitionMachine, type WaveDirMode, type WaveFrameState} from './waveMachine';
 
 export {computeWaveFrameMetrics, WAVE_MIDPOINT, WaveTransitionMachine, type WaveDirMode, type WaveFrameState} from './waveMachine';
 
@@ -22,13 +22,16 @@ export class WaveRenderer {
   private width = 1;
   private height = 1;
   private readonly unavailable = () => {
+    if (this.disposed) return;
     this.gl = null;
     this.abort(true);
-    this.onReady('');
+    this.onReady('unavailable');
   };
   private raf = 0;
   private warmupRaf = 0;
+  private disposed = false;
   private readonly machine = new WaveTransitionMachine();
+  private readonly clock = new WaveFrameClock();
   private config: WaveConfig;
   private onFrame?: (state: WaveFrameState) => void;
   private readonly onVisibility = () => {
@@ -41,16 +44,12 @@ export class WaveRenderer {
     }
   };
 
-  constructor(private canvas: HTMLCanvasElement, initialConfig: WaveConfig, private onReady: (normalUrl: string) => void, onFrame?: (state: WaveFrameState) => void) {
+  constructor(private canvas: HTMLCanvasElement, initialConfig: WaveConfig, private onReady: (path: RenderPath | 'unavailable') => void, onFrame?: (state: WaveFrameState) => void) {
     this.config = initialConfig;
     this.onFrame = onFrame;
     this.canvas.addEventListener('webglcontextlost', this.unavailable);
     this.initGl();
     document.addEventListener('visibilitychange', this.onVisibility);
-  }
-
-  get renderPath(): RenderPath {
-    return this.path;
   }
 
   setConfig(config: WaveConfig): void {
@@ -67,8 +66,9 @@ export class WaveRenderer {
         premultipliedAlpha: true,
         powerPreference: 'low-power',
       });
-      if (!gl) return;
+      if (!gl) return this.unavailable();
       this.path = renderPath(gl);
+      const maps = loadDroplets();
       this.release = prepareScene(gl, WAVE_VERT, WAVE_FRAG, (prog) => {
         this.buffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -80,7 +80,6 @@ export class WaveRenderer {
         const names: UniformName[] = ['uRes', 'uProgress', 'uTime', 'uSeed', 'uDirMode', 'uPassThrough', 'uFoamDensity', 'uPalette', 'uDroplets'];
         for (const n of names) this.loc[n] = gl.getUniformLocation(prog, n);
 
-        const droplets = buildDropletTextures();
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -89,22 +88,23 @@ export class WaveRenderer {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, droplets.webglCanvas);
         gl.uniform1i(this.loc.uDroplets, 0);
         this.dropletTex = tex;
         this.gl = gl;
-        // Allocate and submit a real draw while hidden so the driver finishes
-        // pipeline and texture setup before the first visible transition.
-        // Progress 0.58 exercises both the surf sheet and the droplet pass.
-        this.resize();
-        this.drawFrame(0.58, performance.now());
-        gl.flush();
-        this.warmupRaf = requestAnimationFrame(() => {
-          this.warmupRaf = 0;
-          if (!this.gl) return;
-          if (!this.machine.isRunning) this.clearCanvas();
-          this.onReady(droplets.svgNormalUrl);
-        });
+        void maps.then(({width, height, glData}) => {
+          if (this.gl !== gl || this.disposed) return;
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, glData);
+          // Exercise both surf and droplets before exposing the interceptor.
+          this.resize();
+          this.drawFrame(0.58, performance.now());
+          gl.flush();
+          this.warmupRaf = requestAnimationFrame(() => {
+            this.warmupRaf = 0;
+            if (!this.gl) return;
+            if (!this.machine.isRunning) this.clearCanvas();
+            this.onReady(this.path);
+          });
+        }).catch(this.unavailable);
       }, this.unavailable);
     } catch {
       this.unavailable();
@@ -118,7 +118,8 @@ export class WaveRenderer {
       return false;
     }
     const now = performance.now();
-    this.machine.trigger(now, this.config.durationMs, dirMode, onMidpointCommit);
+    const start = this.machine.isRunning ? this.clock.tick(now) : this.clock.start(now);
+    this.machine.trigger(start, this.config.durationMs, dirMode, onMidpointCommit);
     if (this.config.audio) playWaveSurf(this.config.durationMs);
     setWaveBusy(true);
     this.canvas.classList.add('is-active');
@@ -175,7 +176,8 @@ export class WaveRenderer {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  private loop = (nowMs: number) => {
+  private loop = (timestamp: number) => {
+    const nowMs = this.clock.tick(timestamp);
     const state = this.machine.step(nowMs);
     this.onFrame?.(state);
     if (!state.running) {
@@ -197,6 +199,7 @@ export class WaveRenderer {
   }
 
   destroy(): void {
+    this.disposed = true;
     cancelAnimationFrame(this.warmupRaf);
     this.warmupRaf = 0;
     this.abort(true);

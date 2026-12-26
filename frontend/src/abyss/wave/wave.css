@@ -24,30 +24,12 @@
   overflow: hidden;
 }
 
-/* While wave transition is engaged, hide the classic 3-bar diagonal wipe and snap quick re-entrances
-   so the revealed page sits crisply beneath receding seafoam and glass droplets. */
+/* Allocate the compositing layer on the rise, before the destination replaces
+   the current page and the glass pass starts. Release it as soon as we settle. */
+.abyss:has(> .wave-canvas.is-active) .pages {
+  will-change: filter;
+}
 .wave-mode-active .wipe {
-  display: none !important;
-}
-.wave-mode-active .page.is-quick.is-entering :is(
-  .slab-net,
-  .slab-pnl,
-  .slab-count,
-  .status .crystal,
-  .ring-zone,
-  .ring-seg circle,
-  .rl,
-  .donut .lead,
-  .stat .bar b,
-  .alert,
-  .hs-1,
-  .hs-2,
-  .hs-3
-) {
-  animation-duration: .01ms !important;
-  animation-delay: 0s !important;
-}
-.wave-mode-active .page.is-quick.is-entering .flash {
   display: none !important;
 }
 

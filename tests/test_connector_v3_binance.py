@@ -34,7 +34,7 @@ def fast_wasm(monkeypatch):
     config=wasmtime.Config();config.consume_fuel=True;config.wasm_threads=False
     engine=wasmtime.Engine(config);binary=(ROOT/'connector.wasm').read_bytes();module=wasmtime.Module(engine,binary);modules={binary:module}
     assert not module.imports
-    def step(content,payload,*,fuel,deadline,cancel):
+    def step(content,payload,*,fuel,deadline,cancel,worker=None):
         assert not cancel.is_set() and time.monotonic()<deadline
         if content not in modules:
             modules[content]=wasmtime.Module(engine,content)

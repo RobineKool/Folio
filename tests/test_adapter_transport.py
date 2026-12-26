@@ -29,11 +29,44 @@ def mock_http(monkeypatch, remote):
     return configs
 
 
+@pytest.mark.parametrize('mode',['system','tun'])
+def test_named_resolver_keeps_route_and_never_receives_service_secrets(monkeypatch,mode):
+    from backend import network as settings
+    proxy='http://127.0.0.1:10808'
+    monkeypatch.setattr(settings,'read_system_proxy',lambda:proxy)
+    requests=[]
+    def remote(req):
+        requests.append(req)
+        if req.url.host=='cloudflare-dns.com':
+            return httpx.Response(200,json=dns_answer(),headers={'Set-Cookie':'resolver=PRIVATE'})
+        return httpx.Response(200,content=b'ok')
+    configs=mock_http(monkeypatch,remote)
+    session=network.RequestSession()
+    try:
+        for page in (1,2):
+            result=network.fetch(f'https://broker.example/private?page={page}&signature=SYNTHETIC',
+                network={'mode':mode},headers={'Authorization':'Bearer SYNTHETIC'},session=session)
+            assert result==b'ok'
+    finally:
+        session.close()
+    dns,first,second=requests
+    assert str(dns.url)=='https://cloudflare-dns.com/dns-query?name=broker.example&type=1'
+    assert dns.headers['accept']=='application/dns-json'
+    assert 'authorization' not in dns.headers and 'cookie' not in dns.headers
+    assert configs[0].get('verify',True) is not False
+    assert all(c['proxy']==(proxy if mode=='system' else None) and not c['trust_env']
+               and not c['follow_redirects'] for c in configs)
+    for req in (first,second):
+        assert req.url.host=='93.184.216.34' and req.headers['host']=='broker.example'
+        assert req.extensions['sni_hostname']=='broker.example'
+        assert 'cookie' not in req.headers and req.headers['authorization']=='Bearer SYNTHETIC'
+
+
 def test_proxy_resolves_separately_and_keeps_credentials_on_pinned_service(monkeypatch):
     requests=[]
     def remote(request):
         requests.append(request)
-        if request.url.host=='1.1.1.1':return httpx.Response(200,json=dns_answer())
+        if request.url.host=='cloudflare-dns.com':return httpx.Response(200,json=dns_answer())
         return httpx.Response(200,json={'ok':True})
     configs=mock_http(monkeypatch,remote)
     monkeypatch.setattr(network.socket,'getaddrinfo',lambda *a,**kw:pytest.fail('Proxy mode must not resolve the service with local DNS'))
@@ -49,12 +82,54 @@ def test_proxy_resolves_separately_and_keeps_credentials_on_pinned_service(monke
     assert configs[1]['verify'].target_hostname=='broker.example'
 
 
+def test_run_session_pins_only_the_same_service_and_route_and_never_replays_cookies(monkeypatch):
+    requests=[];lookups=[]
+    def resolve(host,proxy,deadline):
+        lookups.append((host,proxy))
+        return {'93.184.216.34'}
+    monkeypatch.setattr(network,'https_dns_addresses',resolve)
+    def remote(request):
+        requests.append(request)
+        return httpx.Response(200,json={'ok':True},headers={'set-cookie':'reflected=PRIVATE; Path=/'})
+    configs=mock_http(monkeypatch,remote)
+    session=network.RequestSession()
+    settings={'mode':'manual','proxy_url':'127.0.0.1:10808'}
+    def read(url,**kw):
+        return network.fetch(url,network=settings,session=session,**kw)
+    try:
+        read('https://broker.example/first?cursor=1',headers={'Authorization':'Bearer SYNTHETIC'})
+        client=session.client
+        read('https://broker.example/second?cursor=2')
+        assert len(lookups)==len(configs)==1 and client is session.client
+        assert requests[-1].url.raw_path==b'/second?cursor=2'
+        assert 'authorization' not in requests[-1].headers
+        for url in ('http://broker.example/a','https://user@broker.example/a','https://broker.example:8443/a'):
+            with pytest.raises(AdapterError):read(url)
+        assert len(requests)==2
+        read('https://other.example/third')
+        assert client.is_closed and requests[-1].headers['host']=='other.example'
+        settings['proxy_url']='127.0.0.1:10809'
+        read('https://other.example/fourth')
+        session.expires=time.monotonic()-1
+        read('https://other.example/fifth')
+        assert len(lookups)==len(configs)==4
+        assert all('cookie' not in req.headers for req in requests)
+        assert [c['verify'].target_hostname for c in configs]==['broker.example']+['other.example']*3
+        assert all(not c['follow_redirects'] and not c['trust_env'] for c in configs)
+        monkeypatch.setattr(network,'https_dns_addresses',lambda *args:{'127.0.0.1'})
+        session.expires=0
+        with pytest.raises(AdapterError):read('https://other.example/sixth')
+        assert len(requests)==5 and session.client is None
+    finally:
+        session.close()
+
+
 @pytest.mark.parametrize('hostname',['api.binance.com','api.bybit.com'])
 def test_tun_avoids_fake_dns_and_pins_public_address(monkeypatch,hostname):
     requests=[]
     def remote(request):
         requests.append(request)
-        if request.url.host=='1.1.1.1':
+        if request.url.host=='cloudflare-dns.com':
             answer=dns_answer()
             answer['Question'][0]['name']=hostname+'.'
             return httpx.Response(200,json=answer)
@@ -67,7 +142,7 @@ def test_tun_avoids_fake_dns_and_pins_public_address(monkeypatch,hostname):
     assert not requests
     assert network.fetch(url,network={'mode':'tun'},headers={'Authorization':'SYNTHETIC'})==b'ok'
     dns,service=requests
-    assert dns.url.host=='1.1.1.1' and 'Authorization' not in dns.headers
+    assert dns.url.host=='cloudflare-dns.com' and 'Authorization' not in dns.headers
     assert service.url.host=='93.184.216.34' and service.headers['Host']==hostname
     assert service.extensions['sni_hostname']==hostname
     assert all(c['proxy'] is None and not c['trust_env'] and not c['follow_redirects'] for c in configs)
@@ -83,7 +158,7 @@ def test_tun_resolver_failure_stops_before_query(monkeypatch,failure,reason):
     with pytest.raises(AdapterError,match=reason) as caught:
         network.fetch('https://broker.example/positions',network={'mode':'tun'},headers={'Authorization':'PRIVATE'})
     assert 'PRIVATE' not in str(caught.value)
-    assert len(requests)==1 and requests[0].url.host=='1.1.1.1' and 'Authorization' not in requests[0].headers
+    assert len(requests)==1 and requests[0].url.host=='cloudflare-dns.com' and 'Authorization' not in requests[0].headers
 
 
 @pytest.mark.parametrize('address',['127.0.0.1','10.0.0.1','192.168.1.1','169.254.169.254','::1','fc00::1'])
@@ -91,7 +166,7 @@ def test_proxy_dns_cannot_route_credentials_to_private_ip(monkeypatch,address):
     requests=[]
     def remote(request):
         requests.append(request)
-        assert request.url.host=='1.1.1.1'
+        assert request.url.host=='cloudflare-dns.com'
         return httpx.Response(200,json=dns_answer(address))
     mock_http(monkeypatch,remote)
     with pytest.raises(AdapterError,match='公共网络'):
@@ -112,14 +187,14 @@ def test_proxy_resolution_failure_stops_before_service_request(monkeypatch,respo
     mock_http(monkeypatch,remote)
     with pytest.raises(AdapterError,match='API_DNS'):
         network.fetch('https://broker.example/positions',network={'mode':'manual','proxy_url':'127.0.0.1:10808'})
-    assert len(requests)==1 and requests[0].url.host=='1.1.1.1'
+    assert len(requests)==1 and requests[0].url.host=='cloudflare-dns.com'
 
 
 def test_proxy_service_redirect_is_never_followed(monkeypatch):
     requests=[]
     def remote(request):
         requests.append(request)
-        return httpx.Response(200,json=dns_answer()) if request.url.host=='1.1.1.1' else httpx.Response(302,headers={'Location':'https://other.example/'})
+        return httpx.Response(200,json=dns_answer()) if request.url.host=='cloudflare-dns.com' else httpx.Response(302,headers={'Location':'https://other.example/'})
     mock_http(monkeypatch,remote)
     with pytest.raises(AdapterError,match='重定向'):
         network.fetch('https://broker.example/positions',network={'mode':'manual','proxy_url':'127.0.0.1:10808'})

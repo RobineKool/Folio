@@ -351,6 +351,59 @@ def test_fuel_is_not_replenished_between_steps(monkeypatch):
     assert len(budgets)==2 and 0 < budgets[1] < budgets[0]
 
 
+def test_worker_reuses_compilation_but_resets_guest_memory_and_globals():
+    from backend.connector_v3.isolate import RunWorker
+    data=canonical({'request':{'operation':'positions','arguments':{'page':1}}})
+    content=bytes(wasmtime.wat2wasm(f'''(module
+        (memory (export "memory") 2)
+        (global $seen (mut i32) (i32.const 0))
+        (data (i32.const 100) "{escape(data)}")
+        (func (export "alloc") (param i32) (result i32) i32.const 4096)
+        (func (export "step") (param i32 i32) (result i64)
+          (if (i32.or (global.get $seen) (i32.load (i32.const 0))) (then unreachable))
+          (global.set $seen (i32.const 1))
+          (i32.store (i32.const 0) (i32.const 1))
+          i64.const {(100<<32)|len(data)}))'''))
+    worker=RunWorker('wasm',content)
+    cancel=threading.Event()
+    fuel=500_000
+    try:
+        for i in range(3):
+            step,left=execute_step(content,{},fuel=fuel,deadline=time.monotonic()+10,cancel=cancel,worker=worker)
+            assert step.request.operation=='positions' and 0<left<fuel
+            fuel=left
+            if not i:pid=worker.process.pid
+            assert worker.process.pid==pid
+        with pytest.raises(ConnectorError,match='OPERATION'):
+            worker.request('http',{},deadline=time.monotonic()+10,cancel=cancel)
+        cancel.set()
+        with pytest.raises(ConnectorError,match='CANCELLED'):
+            execute_step(content,{},fuel=fuel,deadline=time.monotonic()+10,cancel=cancel,worker=worker)
+        assert worker.closed and worker.process is None and worker.pipe is None
+    finally:
+        worker.close()
+
+
+def test_each_workflow_closes_its_own_worker_even_if_the_broker_fails(monkeypatch):
+    from backend.connector_v3 import runtime
+    original=runtime.execute_step
+    workers=[]
+    def track(*args,**kwargs):
+        workers.append(kwargs['worker'])
+        return original(*args,**kwargs)
+    monkeypatch.setattr(runtime,'execute_step',track)
+    package=signed()
+    run(package,*inputs(package))
+    assert len(workers)==2 and workers[0] is workers[1] and workers[0].closed
+    grant,context,broker=inputs(package)
+    def fail(*args,**kwargs):raise ConnectorError('HTTP')
+    broker.execute=fail
+    with pytest.raises(ConnectorError,match='HTTP'):
+        run(package,grant,context,broker)
+    assert len(workers)==3 and workers[2] is not workers[0]
+    assert workers[2].closed and workers[2].process is None and broker.closed
+
+
 def test_guest_cannot_redirect_final_result_to_an_unselected_scope():
     value=candidate();value['batches'][0]['scope']='other'
     assert_run_error(signed(second={'result':value}),'AUTHORIZATION')

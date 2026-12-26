@@ -1,5 +1,4 @@
 """Bounded pure-Wasm steps; effects are authorized and executed outside the guest."""
-import multiprocessing
 import threading
 import time
 import uuid
@@ -11,6 +10,7 @@ from pydantic import Field
 from ..adapters.package import canonical, read_json
 from ..adapters.schema import APP_VERSION, version
 from .errors import ConnectorError
+from .isolate import RunWorker
 from .schema import Strict, Name, Step, configured, json_size
 
 MAX_INPUT = 12 * 1024 * 1024
@@ -57,7 +57,7 @@ class RunOutput:
     deadline: float | None = None
 
 
-def _wasm_step(module_bytes, payload, fuel):
+def compile_guest(module_bytes):
     import wasmtime
     config = wasmtime.Config()
     config.consume_fuel = True
@@ -66,6 +66,14 @@ def _wasm_step(module_bytes, payload, fuel):
     module = wasmtime.Module(engine,module_bytes)
     if module.imports:
         raise ConnectorError('WASM')
+    return engine,module
+
+
+def wasm_step(compiled, payload, fuel):
+    # A compiled module has no guest state. Never reuse the Store, instance,
+    # memory or globals, even between steps of the same workflow.
+    import wasmtime
+    engine,module = compiled
     store = wasmtime.Store(engine)
     store.set_limits(memory_size=128*1024*1024,instances=1,memories=1,tables=1,table_elements=10000)
     store.set_fuel(fuel)
@@ -82,71 +90,29 @@ def _wasm_step(module_bytes, payload, fuel):
     if not 0 < length <= MAX_OUTPUT or start+length > memory.data_len(store):
         raise ConnectorError('OUTPUT')
     result = read_json(bytes(memory.read(store,start,start+length)))
-    return Step.model_validate(result).model_dump(mode='json'),store.get_fuel()
+    return {'step':Step.model_validate(result).model_dump(mode='json'),'fuel':store.get_fuel()}
 
 
-def _worker(pipe, content, payload, fuel):
-    try:
-        from ..adapters.limits import process_memory_limit
-        memory_job = process_memory_limit()
-        import logging
-        logging.disable(logging.CRITICAL)
-        result, remaining = _wasm_step(content,payload,fuel)
-        pipe.send_bytes(canonical({'result':result,'fuel':remaining}))
-    except ConnectorError as exc:
-        pipe.send_bytes(canonical({'error':exc.code}))
-    except BaseException:
-        # Traps, validation errors and traceback messages can contain guest data.
-        pipe.send_bytes(canonical({'error':'WASM'}))
-    finally:
-        pipe.close()
-
-
-def execute_step(content,payload,*,fuel,deadline,cancel):
+def execute_step(content,payload,*,fuel,deadline,cancel,worker=None):
     try:
         json_size(payload,MAX_INPUT)
     except Exception:
         raise ConnectorError('INPUT') from None
-    if cancel.is_set():
-        raise ConnectorError('CANCELLED')
-    if time.monotonic() >= deadline:
-        raise ConnectorError('TIMEOUT')
-    ctx = multiprocessing.get_context('spawn')
-    parent,child = ctx.Pipe(duplex=False)
-    process = ctx.Process(target=_worker,args=(child,content,payload,fuel),daemon=True)
+    session=worker if worker is not None else RunWorker('wasm',content)
     try:
-        process.start()
-        child.close()
-        while True:
-            if cancel.is_set():
-                raise ConnectorError('CANCELLED')
-            remaining = deadline-time.monotonic()
-            if remaining <= 0:
-                raise ConnectorError('TIMEOUT')
-            if parent.poll(min(.05,remaining)):
-                message = read_json(parent.recv_bytes(MAX_OUTPUT+1024))
-                if cancel.is_set():
-                    raise ConnectorError('CANCELLED')
-                if time.monotonic() >= deadline:
-                    raise ConnectorError('TIMEOUT')
-                if 'error' in message:
-                    raise ConnectorError(message['error'])
-                return Step.model_validate(message['result']),message['fuel']
+        if session.content is not content:
+            raise ConnectorError('WASM')
+        reply=session.request('wasm',{'payload':payload,'fuel':fuel},deadline=deadline,cancel=cancel)
+        remaining=reply['fuel']
+        if type(remaining) is not int or not 0<=remaining<=fuel:
+            raise ConnectorError('WASM')
+        return Step.model_validate(reply['step']),remaining
     except ConnectorError:
         raise
     except Exception:
         raise ConnectorError('WASM') from None
     finally:
-        parent.close()
-        child.close()
-        if process.pid is not None:
-            if process.is_alive():
-                process.terminate()
-            process.join(timeout=3)
-            if process.is_alive():
-                process.kill()
-                process.join(timeout=3)
-            process.close()
+        if worker is None:session.close()
 
 
 def run(package, authorization, context, broker, *, host_version=APP_VERSION,
@@ -155,6 +121,7 @@ def run(package, authorization, context, broker, *, host_version=APP_VERSION,
     cancel = cancel or threading.Event()
     deadline = time.monotonic()+limits.total_seconds
     succeeded=False
+    worker=None
     try:
         manifest,files = package.contents()
         config = authorization.check(package,context)
@@ -171,13 +138,14 @@ def run(package, authorization, context, broker, *, host_version=APP_VERSION,
         host_context = {**context.model_dump(mode='json'),'config':config,'run_id':run_id,
                         'package_digest':package.digest,'permissions':authorization.permissions,'acquired_at':acquired_at}
         state,event,receipts,total,fuel = {},{'kind':'start'},{},0,limits.fuel
+        worker=RunWorker('wasm',files[manifest.entry])
         for _ in range(limits.max_steps):
             if cancel.is_set():
                 raise ConnectorError('CANCELLED')
             if time.monotonic() >= deadline:
                 raise ConnectorError('TIMEOUT')
             step,fuel = execute_step(files[manifest.entry],{'context':host_context,'event':event,'state':state},
-                fuel=fuel,deadline=min(deadline,time.monotonic()+limits.step_seconds),cancel=cancel)
+                fuel=fuel,deadline=min(deadline,time.monotonic()+limits.step_seconds),cancel=cancel,worker=worker)
             state = step.state
             if step.progress:
                 if step.progress not in manifest.methods[context.method].progress:
@@ -252,7 +220,10 @@ def run(package, authorization, context, broker, *, host_version=APP_VERSION,
         raise ConnectorError('OUTPUT') from None
     finally:
         try:
-            broker.close()
+            try:
+                if worker is not None:worker.close()
+            finally:
+                broker.close()
         except Exception:
             # Cleanup must not expose a driver exception or hide the original
             # failure. A candidate is not usable if its successful acquisition

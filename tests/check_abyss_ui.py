@@ -50,6 +50,46 @@ def run(url, out):
             results.append(name)
             print('PASS', name, flush=True)
 
+        tab = page()
+        tab.goto(url + '/?ui=new&wave=1')
+        expect(tab.locator('html.wave-mode-active')).to_have_count(1, timeout=20000)
+        assert tab.locator('.pages').evaluate('e => !e.style.filter')
+        # Sample the first full navigation, including the frame at which a new
+        # page mounts. Report timing separately from hardware-independent checks.
+        samples = tab.evaluate("""() => new Promise(resolve => {
+            const frames = [], wave = document.querySelector('.wave-canvas');
+            const start = performance.now();
+            document.querySelectorAll('.menu .mi')[1].click();
+            function sample(t) {
+                const pages = document.querySelectorAll('.page.is-current:not([hidden])');
+                const active = wave.classList.contains('is-active');
+                frames.push([t, active, pages.length, pages[0]?.ariaLabel]);
+                if (!active || t-start > 3000) resolve(frames);
+                else requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+        })""")
+        assert samples[0][1] and not samples[-1][1]
+        assert all(n == 1 for _, _, n, _ in samples)
+        assert list(dict.fromkeys(s[3] for s in samples)) == ['资产总览', '盈亏分析']
+        assert tab.locator('.pages').evaluate('e => !e.style.filter')
+        gaps = sorted(b[0] - a[0] for a, b in zip(samples, samples[1:]))
+        check(f'first wave keeps one page visible ({len(samples)} frames, p95 {gaps[int(.95*len(gaps))]:.1f} ms)')
+        tab.evaluate("""() => {
+            const menu = document.querySelectorAll('.menu .mi');
+            menu[2].click(); menu[5].click();
+        }""")
+        expect(tab.locator('.page.is-current')).to_have_attribute('aria-label', '备份与设置')
+        expect(tab.locator('.wave-canvas.is-active')).to_have_count(0)
+        tab.get_by_role('button', name='试播一次', exact=True).click()
+        expect(tab.locator('.wave-canvas.is-active')).to_have_count(1)
+        tab.emulate_media(reduced_motion='reduce')
+        expect(tab.locator('.wave-canvas')).to_have_count(0)
+        assert tab.locator('.pages').evaluate('e => !e.style.filter')
+        expect(tab.locator('.page.is-current')).to_have_attribute('aria-label', '备份与设置')
+        check('wave redirect, settings replay and reduced-motion cleanup')
+        tab.context.close()
+
         tab = page(reduced=True)
         open_overview(tab)
         expect(tab.get_by_role('button', name='动态视觉', exact=True)).to_have_attribute('aria-pressed', 'false')

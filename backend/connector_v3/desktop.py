@@ -28,7 +28,7 @@ def provider_diagnostic(exc):
         'IsPassword':'metadata','ControlType':'metadata','ControlTypeName':'metadata','Value':'route',
         'DefaultAction':'default_action','GetPattern':'pattern','GetLegacyIAccessiblePattern':'pattern',
         'Invoke':'invoke','DoDefaultAction':'invoke','Scroll':'scroll','SetFocus':'bind','SetActive':'bind'}
-    host={'scan':'scan','_metadata':'metadata','_checked':'verify','invoke':'invoke','scroll':'scroll','bind':'bind',
+    host={'scan':'scan','_metadata':'metadata','_children':'children','_checked':'verify','invoke':'invoke','scroll':'scroll','bind':'bind',
         '_check_target':'verify','check':'verify'}
     stage='';tb=exc.__traceback__
     while tb is not None:
@@ -128,6 +128,19 @@ def validate(operation):
     except Exception:raise ConnectorError('OPERATION') from None
 
 
+def _empty_document_tree(nodes):
+    """Retry only a bare shell. Content can be a sibling of the document."""
+    has_document=False
+    for node in nodes:
+        kind=node['kind']
+        if node is nodes[0] and kind=='WindowControl':continue
+        if kind=='DocumentControl':
+            has_document=True
+        elif kind not in ('PaneControl','GroupControl','CustomControl') or node.get('name'):
+            return False
+    return has_document
+
+
 class DesktopSession:
     """Trusted driver interface, exercised with synthetic controls in unit tests.
 
@@ -140,22 +153,39 @@ class DesktopSession:
         self.driver=driver;self.interactive=interactive;self.navigation=navigation
         self.target=None;self.handles={};self.closed=False
 
-    def _scan(self,spec,deadline,cancel):
+    def _settle(self,milliseconds,deadline,cancel):
+        end=min(deadline,time.monotonic()+milliseconds/1000)
+        while time.monotonic()<end:
+            if cancel.wait(max(0,min(.05,end-time.monotonic()))):raise ConnectorError('CANCELLED')
+            self.driver.check()
+        if time.monotonic()>=deadline:raise ConnectorError('TIMEOUT')
+
+    def _scan(self,spec,deadline,cancel,*,reading):
         if self.closed:raise ConnectorError('CANCELLED')
         if cancel.is_set():raise ConnectorError('CANCELLED')
         if time.monotonic()>=deadline:raise ConnectorError('TIMEOUT')
-        if self.target is None:
+        first=self.target is None
+        if first:
             self.driver.bind(spec.target,interactive=self.interactive,deadline=deadline,cancel=cancel)
             self.target=spec.target
         if self.target!=spec.target:raise ConnectorError('AUTHORIZATION')
-        self.driver.check()
-        nodes=self.driver.scan(max_nodes=spec.max_nodes,max_depth=spec.max_depth,deadline=deadline,cancel=cancel)
-        if not nodes or len(nodes)>spec.max_nodes or len({n['key'] for n in nodes})!=len(nodes):
-            raise ConnectorError('INCOMPLETE',desktop_reason='tree_incomplete')
-        for guard in spec.guards:
-            if sum(guard.matches(n) for n in nodes)!=1:raise ConnectorError('SOURCE_CHANGED')
-        self.driver.check()
-        return nodes
+        # The first settle interval starts *after* activation. Some UIA providers
+        # publish only empty document wrappers on first accessibility access.
+        # Retry only a routed, unguarded initial window read, before any handles
+        # or evidence exist. Never retry a guard, an action or a later read.
+        if reading and spec.settle_ms:self._settle(spec.settle_ms,deadline,cancel)
+        initial_document=first and reading and spec.routes and not spec.guards and spec.selector==Selector()
+        for attempt in range(3):
+            self.driver.check()
+            nodes=self.driver.scan(max_nodes=spec.max_nodes,max_depth=spec.max_depth,deadline=deadline,cancel=cancel)
+            if not nodes or len(nodes)>spec.max_nodes or len({n['key'] for n in nodes})!=len(nodes):
+                raise ConnectorError('INCOMPLETE',desktop_reason='tree_incomplete')
+            for guard in spec.guards:
+                if sum(guard.matches(n) for n in nodes)!=1:raise ConnectorError('SOURCE_CHANGED')
+            self.driver.check()
+            if not initial_document or not _empty_document_tree(nodes):return nodes
+            if attempt<2:self._settle(200*(attempt+1),deadline,cancel)
+        raise ConnectorError('INCOMPLETE',desktop_reason='document_not_ready')
 
     def execute(self,operation,arguments,*,deadline,cancel):
         spec=validate(operation)
@@ -163,12 +193,7 @@ class DesktopSession:
         except ValueError:raise ConnectorError('OPERATION') from None
         if operation.capability!='desktop.read' and not self.navigation:
             raise ConnectorError('AUTHORIZATION')
-        if operation.capability=='desktop.read' and spec.settle_ms:
-            end=min(deadline,time.monotonic()+spec.settle_ms/1000)
-            while time.monotonic()<end:
-                if cancel.wait(max(0,min(.05,end-time.monotonic()))):raise ConnectorError('CANCELLED')
-                if self.target is not None:self.driver.check()
-        nodes=self._scan(spec,deadline,cancel)
+        nodes=self._scan(spec,deadline,cancel,reading=operation.capability=='desktop.read')
         matches=nodes[:1] if operation.capability=='desktop.read' and spec.selector==Selector() else [n for n in nodes if spec.selector.matches(n)]
         if len(matches)!=1:raise ConnectorError('DESKTOP_CONTROL',desktop_reason='selector_not_unique')
         root=matches[0]
@@ -201,11 +226,7 @@ class DesktopSession:
             self.driver.scroll(root['key'],spec.axis,spec.amount)
         else:
             self.driver.invoke(root['key'],spec.parent_labels)
-        end=min(deadline,time.monotonic()+spec.settle_ms/1000)
-        while time.monotonic()<end:
-            if cancel.wait(max(0,min(.05,end-time.monotonic()))):raise ConnectorError('CANCELLED')
-            self.driver.check()
-        if time.monotonic()>=deadline:raise ConnectorError('TIMEOUT')
+        self._settle(spec.settle_ms,deadline,cancel)
         self.driver.check()
         return Observation({'performed':True})
 
