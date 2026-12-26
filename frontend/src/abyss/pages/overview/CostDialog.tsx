@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType} from 'react';
 import {entryId, localDay, netSale, signedAmount, type RealizedEntry, type SaveResult} from '../../../realizedPnl';
+import {platform} from '../../../portfolioGrouping';
 import {api} from '../../api';
 import {fmt, quantity, signed, signedPct, tone} from '../../format';
 import {cancelAction, Dialog} from '../../ui/Dialog';
@@ -147,9 +148,10 @@ export function CostDialog({h, onClose, onSaved, modal: Modal = Dialog, post = a
     : (!valid ? '请输入不小于 0 的数字' : undefined);
 
   const title = [review ? '核对成本' : h.cost == null ? '补充成本' : '修改成本', h.symbol, h.accountTag].filter(Boolean).join(' · ');
+  const provider = h.accountTag && platform(h.source);
   return <Modal tag={review ? 'REVIEW' : 'COST'} title={title} onClose={() => (saved.current || onClose)()} busy={busy} error={error}
     actions={[cancelAction(), {label: actionLabel, kind: 'primary', icon: 'check', disabled: !canSave, note: actionNote, onClick: (close) => void save(close)}]}>
-    <p className="am-sub">{h.name} · {h.account || h.source}{h.partition_label ? ' · ' + h.partition_label : ''}</p>
+    <p className="am-sub">{[h.name, provider, h.account || h.source, h.partition_label].filter(Boolean).join(' · ')}</p>
     {review && mode !== 'quick' && <div className="am-warn"><Icon name="alert" size={18}/><span>{
       h.pnl_manual?.mode === 'amount'
         ? '持有数量和上次设置手动盈亏时不同。上次保存的是盈亏金额而非成本，请直接填写当前剩余持仓的成本。'
@@ -257,7 +259,7 @@ export function CostDialog({h, onClose, onSaved, modal: Modal = Dialog, post = a
       {ctx.action === 'reduce' && !ctx.isReceipt && reduceMethod === 'diluted' && <p className="am-quick-empty">摊薄已抵扣卖出回款。可另行手记盈亏，或选「持仓均价不变」同时记录。</p>}
       {canRecord && <div className="rp-sale" ref={fields}>
         <label className="am-confirm"><input type="checkbox" checked={record} disabled={busy} onChange={e => { setRecord(e.target.checked); setDuplicate(''); }}/><i aria-hidden="true"/>
-          <span>同时记录已实现盈亏 · 实验<small>我确认{h.accountTag && `账户 ${h.accountTag} `}在此期间仅卖出 {fmtUnitPrice(ctx.deltaQty)} 份，原成本可用于计算本次盈亏。</small></span>
+          <span>同时记录已实现盈亏 · 实验<small>我确认{h.accountTag && `「${provider}」账户 ${h.accountTag} `}在此期间仅卖出 {fmtUnitPrice(ctx.deltaQty)} 份，原成本可用于计算本次盈亏。</small></span>
         </label>
         {recording && <div className="rp-form rp-pane">
           <div className="rp-pair">

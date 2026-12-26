@@ -1,11 +1,12 @@
 import type {Row} from './main';
 
-type Account = Pick<Row, 'source' | 'account' | 'account_id'>;
+type Account = Pick<Row, 'account' | 'account_id'>;
 
 /** Derive a display suffix from distinct local IDs, never from row order or a platform login. */
 export function accountTags(accounts: Account[]) {
   const groups = new Map<string, Set<string>>();
-  const group = (h: Account) => JSON.stringify([h.source, h.account.trim()]);
+  // Local account IDs are unique across platforms. Group by the name users see in the UI.
+  const group = (h: Account) => h.account.trim().replace(/\s+/g, ' ').normalize();
   for (const h of accounts) {
     if (!h.account_id) continue;
     const key = group(h);

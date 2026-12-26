@@ -266,7 +266,7 @@ export function Holdings(props: Props) {
             onClick={() => onPick(h.id)} aria-pressed={isSelected}>
             <HoldingHighlight asset={h} tide={tideWaveOn ? {id: h.id, hovered: tideHot, view: 'list'} : undefined}/>
             <span className="no">{String(i + 1).padStart(2, '0')}</span><AssetTile asset={h}/>
-            <span className="nm"><strong>{h.name}</strong><small title={holdingLocation(h, names)}>{(h.partition_name||h.partition_parts)&&h.quantity!=null?[h.accountTag,h.quantity,h.partition_name||'总览',h.account].filter(Boolean).join(' · '):holdingLocation(h, names)}</small></span>
+            <span className="nm"><strong>{h.name}</strong><small title={holdingLocation(h, names)}>{(h.partition_name||h.partition_parts)&&h.quantity!=null?[h.accountTag,h.accountTag && platform(h.source),h.quantity,h.partition_name||'总览',h.account].filter(Boolean).join(' · '):holdingLocation(h, names)}</small></span>
             <span className="val">{h.excluded ? '—' : fmt(h.base_value)}{h.currency !== base && h.value != null && <small>{fmt(h.value)} {h.currency}</small>}</span>
             <ProfitCell h={h} base={base}/>
             <span className="tg-line"><RiskChip h={h}/><HoldingTags h={h} compact/>

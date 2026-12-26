@@ -8,7 +8,7 @@ import {partitionChoices, partitionRows} from '../src/partitionProjection.ts';
 test('holdings keep the same account tag through filtering, partition selection and cost review', () => {
   const a = {account_id:'a123456', source:'demo', account:'同名', symbol:'SAIL', partition_name:'主仓', partition_key:'left'};
   const b = {...a, account_id:'b123456', partition_key:'right'};
-  const [first, second, single] = withAccountTags([a, b, {...a, source:'other', account_id:'c123456'}]);
+  const [first, second, single] = withAccountTags([a, b, {...a, account:'备用', account_id:'c123456'}]);
   assert.equal(single.accountTag, undefined);
   assert.equal(first.account, a.account);
   assert.equal(a.accountTag, undefined);
@@ -23,12 +23,28 @@ test('holdings keep the same account tag through filtering, partition selection 
   }
 });
 
+test('cross-platform names remain distinguishable even with matching account suffixes and platform labels', () => {
+  const names = {'custom.a':'模拟平台 A', 'custom.b':'模拟平台 B'};
+  const a = {account_id:'abc012345', account:'长期账户', source:'custom.a', partition_label:'主仓', symbol:'SAIL'};
+  const b = {...a, account_id:'xyz012345', source:'custom.b'};
+  const [left, right] = withAccountTags([a, b]);
+  assert.equal(left.accountTag, '#c012345');
+  assert.equal(right.accountTag, '#z012345');
+  assert.match(holdingLocation(left, names), /模拟平台 A/);
+  assert.match(holdingLocation(right, names), /模拟平台 B/);
+  const sameNames = {...names, 'custom.b':names['custom.a']};
+  assert.notEqual(holdingLocation(left, sameNames), holdingLocation(right, sameNames));
+  const origin = journalOrigins([b], [{location: a}], sameNames);
+  assert.ok(origin(a).startsWith(left.accountTag));
+  assert.ok(origin(b).startsWith(right.accountTag));
+});
+
 test('same-name accounts share stable picker and history labels even after closing positions', () => {
   const a = {account_id: 'local-1abc123', account: '长期', source: 'demo', partition_label: '现货', symbol: 'DEMO'};
   const b = {...a, account_id: 'local-2abc123'};
   const names = {demo: '示例'};
   const expected = 'DEMO · 示例 · 长期 · 现货';
-  const single = journalOrigins([a, {...a, symbol: 'MORE'}, {...b, source: 'other'}], [{location: a}], names);
+  const single = journalOrigins([a, {...a, symbol: 'MORE'}], [{location: a}], names);
   assert.equal(single(a), expected);
   const live = journalOrigins([b, a], [], names);
   assert.equal(live(a, '样例'), '#1abc123 · 样例 · ' + expected);

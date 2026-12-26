@@ -19,11 +19,12 @@ OUT = Path(__file__).resolve().parents[1] / 'tmp' / 'realized-checks'
 ACCOUNT_IDS = ('a' * 26 + 'f297bc', 'b' * 26 + '13ea05')
 
 
-def seed_boundaries(vault, client):
+def seed_boundaries(vault, client, cross_platform=False):
     pending_receipt(vault, client)
-    def reduction(account_id, account, symbol, name):
+    def reduction(account_id, account, symbol, name, source='manual', partition='holdings'):
         def position(day, qty):
-            save_snapshot(vault, Snapshot(source='manual', account=account, account_id=account_id,
+            save_snapshot(vault, Snapshot(source=source, platform_id=source.removeprefix('custom.'),
+                account=account, account_id=account_id, partition_id=partition,
                 as_of=NOW - timedelta(days=day), holdings=[Holding(symbol=symbol, name=name,
                     category='stock', currency='USD', quantity=qty, value=15 * qty)]))
 
@@ -32,13 +33,18 @@ def seed_boundaries(vault, client):
         client.post('/api/holdings/' + h['id'] + '/cost', json={'snapshot_id': h['snapshot_id'], 'cost': '20'}).raise_for_status()
         position(0, 1)
 
-    for account_id in ACCOUNT_IDS:
-        reduction(account_id, '长期账户', 'SAIL', '双桅科技')
+    for account_id, suffix in zip(ACCOUNT_IDS, 'AB'):
+        if cross_platform:
+            ident = 'dev.synth.' + suffix.lower()
+            vault.put('platform', ident, {'id': ident, 'name': '模拟平台 ' + suffix})
+            reduction(account_id, '长期账户', 'SAIL', '双桅科技', 'custom.' + ident, '主仓')
+        else:
+            reduction(account_id, '长期账户', 'SAIL', '双桅科技')
     reduction('c' * 32, '普通股票账户', 'RECEIPT', '示例普通股')
 
 
-def exercise(channel, width, classic=False, reduced=False, empty=False):
-    name = f'{channel}-{width}' + ('-classic' if classic else '')
+def exercise(channel, width, classic=False, reduced=False, empty=False, cross_platform=False):
+    name = f'{channel}-{width}' + ('-classic' if classic else '') + ('-cross' if cross_platform else '')
     with tempfile.TemporaryDirectory(dir=OUT) as folder, closing(socket.socket()) as sock:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
@@ -50,7 +56,7 @@ def exercise(channel, width, classic=False, reduced=False, empty=False):
             seed(vault, client, empty)
             if not empty:
                 seed_realized(vault, client)
-                seed_boundaries(vault, client)
+                seed_boundaries(vault, client, cross_platform)
             baseline = client.get('/api/dashboard').json()
             server = uvicorn.Server(uvicorn.Config(app, log_level='error', access_log=False))
             thread = Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
@@ -263,12 +269,16 @@ def exercise(channel, width, classic=False, reduced=False, empty=False):
                             tag = '#' + account_id[-6:]
                             row = twins.filter(has_text=tag)
                             expect(row).to_have_count(1)
+                            provider = '模拟平台 ' + 'AB'[index] if cross_platform else '其他平台'
+                            expect(row).to_contain_text(provider)
                             row.get_by_role('button', name=re.compile('核对成本')).click()
                             expect(dialog).to_have_accessible_name(re.compile(tag))
+                            expect(dialog.locator('.am-sub')).to_contain_text(provider)
                             action('持仓均价不变')
                             dialog.locator('.am-quick-field input').fill('15')
                             confirm = dialog.locator('.rp-sale .am-confirm')
                             expect(confirm).to_contain_text(tag)
+                            expect(confirm).to_contain_text(provider)
                             confirm.click()
                             expect(dialog.locator('.rp-preview')).to_be_in_viewport(ratio=0.9)
                             dialog.get_by_placeholder('无费用请填 0').fill('1')
@@ -285,6 +295,9 @@ def exercise(channel, width, classic=False, reduced=False, empty=False):
                         expect(sale).to_contain_text('#' + ACCOUNT_IDS[1][-6:])
                         saved = client.get('/api/realized-pnl').json()[0]
                         assert saved['location']['account_id'] == ACCOUNT_IDS[1] and saved['sale']
+                        if cross_platform:
+                            expect(sale).to_contain_text('模拟平台 B')
+                            assert saved['location']['source'] == 'custom.dev.synth.b'
                         updated = {h['account_id']: h for h in client.get('/api/dashboard').json()['holdings']}
                         assert updated[ACCOUNT_IDS[0]]['pnl_needs_review']
                         assert not updated[ACCOUNT_IDS[1]]['pnl_needs_review']
@@ -309,3 +322,5 @@ if __name__ == '__main__':
     exercise('chrome', 390, reduced=True)
     exercise('chrome', 1366, classic=True)
     exercise('msedge', 320, reduced=True, empty=True)
+    exercise('chrome', 390, reduced=True, cross_platform=True)
+    exercise('msedge', 1440, classic=True, cross_platform=True)
