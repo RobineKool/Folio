@@ -83,8 +83,8 @@ def prepare(output, font):
     rows = list(csv.DictReader(io.StringIO(csv_text)))
     assert len(rows) == 2 and rows[0]['value'] == '250' and rows[1]['value'] == '50'
     assert rows[0]['cost'] == '200' and rows[1]['cost'] == ''
-    usmart = literal_fixture('tests/test_finance.py', 'statement_text')
-    licaitong = literal_fixture('tests/test_licaitong.py', 'certificate_pages')
+    sources = {'tests/test_finance.py': 'statement_text', 'tests/reference/data.py': 'certificate_pages'}
+    usmart, licaitong = (literal_fixture(name, function) for name, function in sources.items())
     assert isinstance(usmart, str) and len(licaitong) == 2
     plain = pdf_document([usmart], font)
     certificate = pdf_document(licaitong, font)
@@ -140,7 +140,7 @@ EXPECTED.json 给出逐项预期。不要只按跨币种仪表盘总额判断 PD
              'licaitong-synthetic-two-pages.pdf', 'EXPECTED.json', 'README.md']
     manifest = {'schema': 1, 'synthetic_only': True, 'script_sha256': sha(Path(__file__)),
         'reportlab': reportlab.Version, 'pypdf': pypdf.__version__,
-        'fixture_sources': {name: sha(ROOT / name) for name in ['tests/test_finance.py', 'tests/test_licaitong.py']},
+        'fixture_sources': {name: sha(ROOT / name) for name in sources},
         'files': {name: {'bytes': (output / name).stat().st_size, 'sha256': sha(output / name)} for name in names}}
     (output / 'MATERIALS.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'output': str(output), 'pdfs': 3, 'csvs': 1, 'synthetic_only': True}))
