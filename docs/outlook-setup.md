@@ -1,6 +1,6 @@
 # Outlook 个人邮箱授权与邮件同步配置指南
 
-本指南适用于 Folio 持仓簿（v0.6.3）Windows 本地运行版。
+本指南适用于 Folio 持仓簿（v0.6.4）Windows 本地运行版。
 
 当你希望通过个人 Microsoft 账户（如 `Outlook.com` / `Hotmail.com`）自动收取券商日结单或理财通资产证明邮件时，持仓簿采用 **Microsoft 设备码登录（Device Code Flow）+ Microsoft Graph 只读邮件接口** 完成授权。由于应用完全在本机运行、不经过任何第三方中转服务器，你需要使用自己注册的 Microsoft 应用 ID（Application ID）与专用的投资收件邮箱。
 
