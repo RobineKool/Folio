@@ -106,6 +106,7 @@ export type ReconcileAction = 'add' | 'reduce';
 export type ReduceMethod = 'diluted' | 'average';
 
 export type ReconcileHolding = {
+  icon?: string;
   currency: string;
   quantity: string | null;
   cost_currency?: string;
@@ -120,6 +121,7 @@ export type ReconcileHolding = {
 
 export type ReconcileContext = {
   action: ReconcileAction;
+  isReceipt: boolean;
   prevQty: string;
   currQty: string;
   deltaQty: string;
@@ -182,6 +184,7 @@ export function getReconcileContext(h: ReconcileHolding): ReconcileContext | nul
 
   return {
     action,
+    isReceipt: h.icon === 'receipt',
     prevQty: decToString(prevQty),
     currQty: decToString(currQty),
     deltaQty: decToString(deltaQty),
@@ -237,7 +240,7 @@ export function calculateReconcileCost(
   const averageTotal = ctx.prevMode === 'unit_cost'
     ? mulDec(prevUnit, currQty)
     : remainingAverageCost(prevTotal, currQty, parseDecimal(ctx.prevQty)!);
-  const realizedPnl = tradeAmount ? subDec(tradeAmount, subDec(prevTotal, averageTotal)) : null;
+  const realizedPnl = tradeAmount && !ctx.isReceipt ? subDec(tradeAmount, subDec(prevTotal, averageTotal)) : null;
 
   if (reduceMethod === 'average') {
     const totalStr = decToString(averageTotal);

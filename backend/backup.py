@@ -14,6 +14,7 @@ KINDS += ('tag_catalog',)
 KINDS += ('platform', 'account', 'import_run', 'quote_approval')
 KINDS += ('asset_exclusion',)
 KINDS += ('pnl_override', 'pnl_override_history')
+KINDS += ('realized_pnl',)
 KINDS += ('connector_package', 'connector_connection')
 KINDS += ('connector_baseline','connector_baseline_history')
 KINDS += ('connector_cost_basis','connector_cost_basis_history','connector_cost_report','connector_cost_report_history')
@@ -120,6 +121,12 @@ def _read_archive(data, password):
             if record['kind'] == 'pnl_override':
                 from .profit import ProfitOverride
                 ProfitOverride.model_validate(record['value'])
+            if record['kind'] == 'realized_pnl':
+                from .realized_pnl import Entry
+                entry = Entry.model_validate(record['value'])
+                if entry.id != record['id']:
+                    raise ValueError()
+                record['value'] = entry.model_dump(mode='json')
             if record['kind'] == 'pnl_override_history':
                 from .profit import ProfitOverride
                 for field in ('previous', 'next'):

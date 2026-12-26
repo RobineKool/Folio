@@ -14,7 +14,7 @@ def rows(vault, kind):
             vault.db.execute('SELECT id,payload FROM records WHERE kind=?', (kind,)).fetchall()}
 
 
-HISTORY_KINDS = ('quote_approval', 'import_run', 'override_history',
+HISTORY_KINDS = ('quote_approval', 'import_run', 'override_history', 'realized_pnl',
                  'pnl_override_history', 'event', 'override', 'pnl_override', 'asset_exclusion', 'cost_statement',
                  'connector_baseline','connector_baseline_history','connector_cost_basis','connector_cost_basis_history',
                  'connector_cost_report','connector_cost_report_history')
@@ -62,6 +62,8 @@ def catalog_inventory(vault, ids):
                     ident = positions.get(key, ident)
                 if kind == 'asset_exclusion':
                     ident = partitions.get(key, ident)
+                if kind == 'realized_pnl':
+                    ident = (row.get('location') or {}).get('source', '').removeprefix('custom.')
                 if ident in counts:
                     counts[ident]['history'] += 1
                     if kind == 'import_run' and row.get('connection_id'):
@@ -118,6 +120,7 @@ def cleanup_scope(vault, ident, records):
             or (row.get('adapter') or {}).get('id') == ident or row.get('holding') in owned_rows
             or row.get('source') in sources or row.get('connection_id') in jobs
             or row.get('snapshot_id') in selected_ids
+            or (kind == 'realized_pnl' and (row.get('location') or {}).get('source') == 'custom.' + ident)
             or (kind in ('override', 'pnl_override') and key in owned_rows)
             or (kind == 'asset_exclusion' and key in scopes)}
     job_states = {key:vault.get('connector_job',key) for key in adapter_jobs}
@@ -133,6 +136,7 @@ def cleanup_scope(vault, ident, records):
             'account_ids': accounts, 'adapter_cleanup': ident, 'owned_accounts': owned_accounts,
             'metadata': metadata, 'local_data': status,
             'notes': ['清除本平台所有本地账户、连接、专用凭证、自动计划，以及文件导入和同步生成的历次持仓。',
+                      f"同时清除关联本平台的已实现盈亏记录（含作废）共 {len(metadata['realized_pnl'])} 笔，未关联的手动记录保留。",
                       '适配包及其启用状态保留，可重新配置账户。其他平台、共用邮箱登录和发布者信任记录保留。',
                       '不会删除你另存的备份或原始文件，也不会在服务商网站撤销 API Key。'],
             'connected': bool(status['connections']), 'adapter_connection': None,

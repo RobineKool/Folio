@@ -82,11 +82,29 @@ def seed(vault, client, empty):
     vault.put('event', uuid.uuid4().hex, {'source': 'fx', 'name': '参考汇率', 'at': (NOW - timedelta(hours=2)).isoformat(), 'status': 'error', 'message': '网络超时，请检查代理后重试。'})
 
 
+def seed_realized(vault, client):
+    """Opt-in journal examples and one unconfirmed partial sale, all synthetic."""
+    def position(day, quantity):
+        asset = h('TIDE', '远帆科技', 'stock', 'medium', 'USD', quantity, str(quantity * 13.5))
+        save_snapshot(vault, Snapshot(source='manual', account='减仓示例', as_of=NOW - timedelta(days=day), holdings=[asset]))
+
+    position(3, 100)
+    row = next(h for h in client.get('/api/dashboard').json()['holdings'] if h['symbol'] == 'TIDE')
+    client.post('/api/holdings/' + row['id'] + '/cost', json={'snapshot_id': row['snapshot_id'], 'cost': '1000'}).raise_for_status()
+    position(0, 60)
+    for name, unit, amount, days in [('澄海指数 ETF', 'USD', '526.80', 3), ('北辰科技', 'USD', '-148.50', 9),
+                                     ('云岬能源', 'USD', '286', 18), ('松石成长基金', 'CNY', '895.36', 14)]:
+        client.post('/api/realized-pnl', json={'id': uuid.uuid4().hex, 'name': name, 'currency': unit,
+                    'amount': amount, 'day': (NOW - timedelta(days=days)).date().isoformat()}).raise_for_status()
+
+
 def main():
     import uvicorn
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8799)
-    parser.add_argument('--empty', action='store_true', help='no holdings, to check empty states')
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument('--empty', action='store_true', help='no holdings, to check empty states')
+    options.add_argument('--realized', action='store_true', help='include an example reduction and realized P&L journal')
     args = parser.parse_args()
     scratch = ROOT / 'tmp' / 'frontend-redesign'
     scratch.mkdir(parents=True, exist_ok=True)
@@ -97,6 +115,8 @@ def main():
             with TestClient(app, base_url=f'http://127.0.0.1:{args.port}') as client:
                 client.headers['X-Folio-Token'] = client.get('/api/bootstrap').json()['token']
                 seed(vault, client, args.empty)
+                if args.realized:
+                    seed_realized(vault, client)
             print(f'Synthetic new-interface preview: http://127.0.0.1:{args.port}/', flush=True)
             uvicorn.run(app, host='127.0.0.1', port=args.port, log_level='warning', access_log=False)
 

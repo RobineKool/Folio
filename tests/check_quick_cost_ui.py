@@ -78,7 +78,7 @@ def exercise(channel, width):
                     page.goto(url+'/?ui=new#analysis')
 
                     def open_cost(symbol):
-                        page.locator('.pl-row').filter(has_text=symbol).get_by_role('button').click()
+                        page.locator('.pl-row').filter(has_text=symbol).get_by_role('button', name=re.compile('核对成本')).click()
                         expect(dialog).to_contain_text(symbol)
 
                     def button(name):

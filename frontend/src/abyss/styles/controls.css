@@ -87,6 +87,7 @@ dialog.modal > .modal-body, .am-box > .am-body { scrollbar-gutter: stable; overs
 .am-quick-delta { font-size: 12px; color: var(--text-2); }
 .am-quick-method { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .am-quick-method > span { font: 700 11px/1 var(--f-zh); letter-spacing: 1px; color: var(--text-3); }
+.am-quick-method .seg button[aria-pressed=true]:hover { color: var(--ink); }
 .seg-sm button { height: 28px; padding: 0 12px; font-size: 11px; }
 .am-quick-field { margin-top: 14px; grid-template-columns: minmax(0, 1fr); }
 .am-quick-result { margin-top: 14px; padding: 12px 14px; background: rgba(10, 28, 104, .52); border: 1px solid var(--line-2); }

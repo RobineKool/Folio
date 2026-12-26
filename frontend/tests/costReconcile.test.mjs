@@ -12,6 +12,7 @@ test('detects add position from unit_cost manual baseline and preserves exact cr
   });
   assert.deepEqual(ctx, {
     action: 'add',
+    isReceipt: false,
     prevQty: '0.00425183',
     currQty: '0.00675183',
     deltaQty: '0.0025',
@@ -29,6 +30,19 @@ test('detects add position from unit_cost manual baseline and preserves exact cr
   // 455.1098 / 0.00675183 = 67405.39972126...
   assert.equal(result.unitCost, '67405.399721');
   assert.equal(result.clampedZero, false);
+});
+
+test('receipt units can be reconciled without deriving a sale or reference P&L', () => {
+  const h = {icon: 'receipt', currency: 'USD', quantity: '1', pnl_needs_review: true,
+    pnl_manual: {mode: 'total_cost', amount: '20', currency: 'USD', quantity: '2'}};
+  const ctx = getReconcileContext(h);
+  assert.equal(ctx.isReceipt, true);
+  for (const method of ['average', 'diluted']) {
+    assert.equal(calculateReconcileCost(ctx, '15', method).realizedPnl, null);
+  }
+  assert.equal(calculateReconcileCost(ctx, '', 'average').totalCost, '10');
+  const asset = getReconcileContext({...h, icon: 'other'});
+  assert.equal(calculateReconcileCost(asset, '15', 'average').realizedPnl, '5');
 });
 
 test('detects add position from total_cost baseline using true pre-change quantity', () => {

@@ -1,0 +1,144 @@
+/* Shared journal geometry. Use the active interface's palette and controls. */
+html:not(.abyss-ui) :is(.rp-tools, .rp-ledger, .rp-classic) {
+  --text: var(--paper); --text-2: #c2d6f8; --text-3: #9aafd0; --line-2: #4c70b0;
+  --panel-2: #123577; --gain: #74eab7; --loss: #ff939f; --warn: #ffcf66;
+  --elec: var(--blue); --deep: #2053ae; --f-zh: 'Microsoft YaHei UI', sans-serif;
+}
+.rp-tools, .rp-caption, .rp-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rp-tools { margin: 0 5px 22px; }
+.rp-switch { --rp-skew: 0deg; position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); color: var(--text-2, #476056); }
+.rp-switch::before, .rp-switch::after { content: ''; position: absolute; z-index: -1; inset: 0; transform: skewX(var(--rp-skew)); background: var(--panel, #edf4ef); border: 1px solid var(--line-2, #d8e6dc); }
+.rp-switch::after { background: var(--paper, #267767); width: 50%; border: 0; transition: transform .22s var(--ease-out, ease-out), background .15s; }
+.rp-switch:has(button:last-child[aria-pressed=true])::after { transform: translate3d(100%,0,0) skewX(var(--rp-skew)); }
+.rp-switch button { display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; color: inherit; padding: 0 14px; font: 700 13px/1.3 var(--f-zh, sans-serif); min-height: 36px; white-space: nowrap; transition: color .15s; }
+.rp-switch button[aria-pressed=true] { color: var(--ink, #fff); }
+.rp-switch em { font: normal 700 11px/1.6 var(--f-ui, sans-serif); padding: 0 5px; color: var(--ice, #fff); background: var(--elec, #154b42); }
+.abyss-ui .rp-switch { --rp-skew: -14deg; }
+.abyss-ui .rp-switch::after { box-shadow: 3px 3px var(--cyan); }
+.abyss-ui .rp-add { height: 36px; padding: 0 17px; gap: 4px; }
+.rp-add span { font-size: 18px; line-height: 1; }
+.rp-row-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rp-row-actions button { min-height: 22px; }
+.rp-pane { animation: rp-enter .23s var(--ease-out, ease-out) both; }
+@keyframes rp-enter { from { opacity: 0; transform: translate3d(8px, 4px, 0); } }
+.rp-ledger { min-width: 0; overflow-wrap: anywhere; }
+.rp-totals { position: relative; display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 14px; align-items: center; padding: 21px 4%; background: var(--panel-2); }
+.abyss-ui .rp-totals { background: linear-gradient(110deg, rgba(15,44,135,.94), var(--panel) 72%); clip-path: polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%); }
+.abyss-ui .rp-totals::after { content: ''; position: absolute; right: 24px; top: 0; width: 60px; height: 5px; transform: skewX(-16deg); background: repeating-linear-gradient(90deg,var(--cyan) 0 12px, transparent 12px 16px); }
+.rp-totals > div { min-width: 0; display: grid; gap: 5px; }
+.rp-totals > div + div { border-left: 1px solid var(--line-2, #d0ded6); padding-left: 14%; }
+.rp-totals span, .rp-caption, .rp-hint, .rp-context, .rp-sale small { color: var(--text-2, #546b64); font-size: 12px; line-height: 1.6; }
+.rp-amount { font: 600 18px/1.2 var(--f-num, 'Segoe UI', sans-serif); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp-totals .rp-amount { font-size: clamp(18px, 1.8vw, 25px); }
+.rp-totals > div:first-child .rp-amount { font-size: clamp(27px, 3vw, 42px); letter-spacing: -.5px; }
+.rp-amount small { font-size: 13px; color: var(--text-2, #546b64); margin-left: 8px; display: inline-block; }
+.rp-caption { padding: 13px 10px 10px; min-height: 50px; }
+.rp-caption select, .rp-form input, .rp-form select { font: 500 14px/1.3 var(--f-ui, 'Segoe UI', sans-serif); color: var(--text, #24362e); background: var(--ink, #fff); border: 1px solid var(--line-2, #c4d4cc); width: 100%; min-width: 0; padding: 0 12px; height: 40px; }
+.rp-caption select { width: auto; padding: 0 10px; height: 32px; margin-left: 4px; font-size: 13px; }
+.rp-rows { display: grid; gap: 7px; list-style: none; padding: 0 7px; margin: 0; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.rp-record { position: relative; isolation: isolate; display: grid; grid-template-columns: 34px minmax(0, 1fr) 100px minmax(115px, 23%) 14px; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 10px 20px; text-align: left; background: none; color: inherit; transition: transform .21s var(--ease-out, ease-out); }
+.rp-record::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #0b2157; border-left: 4px solid #619ffd; transition: background .16s; }
+.abyss-ui .rp-record::before { transform: skewX(-11deg); background: rgba(6,18,72,.88); border-color: #6aa8ff; }
+.rp-record .asset-tile { width: 34px; height: 34px; }
+.rp-record:hover, .rp-record:focus-visible { transform: translateX(5px); }
+.abyss-ui .rp-record:is(:hover,:focus-visible)::before { background: rgba(20,53,185,.9); border-color: var(--cyan); }
+.rp-name { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.rp-name b { font-size: 15px; }
+.rp-name small, .rp-record time { font-size: 12px; color: var(--text-2, #536e62); }
+.rp-record .rp-amount { text-align: right; }
+.rp-go { color: var(--cyan, #267767); font: 700 22px/1 sans-serif; }
+.rp-new { animation: rp-enter .3s var(--ease-out, ease-out); }
+.rp-new::before { animation: rp-saved .8s ease-out; }
+@keyframes rp-saved { from { background: var(--deep, #cdeade); border-color: var(--cyan, #267767); } }
+.rp-empty { text-align: center; padding: 26px 18px; background: var(--panel, #eff6f1); }
+.rp-empty b { font-size: 16px; }
+.rp-empty p { margin: 6px 0 13px; color: var(--text-2, #546b64); }
+.rp-form { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; padding: 0; margin: 0; border: 0; }
+.rp-form label { min-width: 0; display: grid; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-2, #425b51); }
+.rp-form input:read-only { opacity: .78; }
+.rp-form input::placeholder { color: var(--text-3, #6d8279); font-size: 12px; }
+.rp-form .rp-switch { margin: 0 5px 3px; }
+.rp-sign::after { background: var(--gain, #287563); }
+.rp-sign:has(button:last-child[aria-pressed=true])::after { background: var(--loss, #b52c47); }
+.rp-pair { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(154px, 1fr); gap: 14px; }
+.rp-preview { background: var(--panel-2, #edf5ef); padding: 10px 14px; font-size: 13px; overflow-wrap: anywhere; }
+.rp-hint, .rp-sale .rp-form { margin: 14px 0 0; }
+.rp-sale { scroll-margin-block: 34px; }
+.rp-sale .rp-form { animation-duration: .18s; }
+.rp-form input[type=date] { color-scheme: dark; }
+.rp-form .rp-context { margin: 0; overflow-wrap: anywhere; }
+.rp-hint[role=status] { overflow-wrap: anywhere; }
+.rp-ledger .rp-rows { animation: rp-enter .18s var(--ease-out, ease-out); }
+.rp-sale small { display: block; margin-top: 4px; }
+.rp-hint.rp-warn, .rp-sale [role=alert] { color: var(--warn); }
+.abyss-ui .amodal:has(.rp-form) .am-box { padding-bottom: 24px; }
+.abyss-ui .amodal:has(.rp-form) .am-actions { gap: 14px; margin-top: 18px; }
+.abyss-ui .amodal:has(.rp-form) .btn { padding-inline: 17px; }
+.abyss-ui .amodal[open]:has(fieldset.rp-form) { animation: rp-dialog .24s var(--ease-out) both; }
+.abyss-ui .amodal[open].is-out:has(fieldset.rp-form) { animation: am-out .19s var(--ease-in) both; }
+@keyframes rp-dialog { from { opacity: 0; transform: translate3d(42px,0,0) skewX(-3deg); } }
+.abyss-ui .am-body.is-swap > .rp-form { animation: none; }
+.abyss-ui .am-body.is-swap > .rp-hint { animation: none; }
+.motion-light .rp-pane, .motion-light .rp-new, .motion-light .rp-new::before,
+.motion-light .rp-ledger .rp-rows, body:has(.motion-light) .amodal .rp-pane { animation: none; }
+.motion-light .rp-switch::after, body:has(.motion-light) .amodal .rp-switch::after { transition: none; }
+
+/* Classic shell uses its own native modal and no Abyss stylesheet. */
+html:not(.abyss-ui) .rp-tools { margin: 16px 22px; }
+html:not(.abyss-ui) .rp-ledger { padding: 0 22px 20px; }
+html:not(.abyss-ui) .rp-record:hover::before { background: var(--panel-2); }
+html:not(.abyss-ui) .rp-record .asset-tile { display: grid; place-items: center; color: var(--ink); background: var(--paper); font-weight: 800; overflow: hidden; }
+html:not(.abyss-ui) .rp-amount.gain, .rp-classic .gain { color: var(--gain); }
+html:not(.abyss-ui) .rp-amount.loss, .rp-classic .loss { color: var(--loss); }
+.rp-classic .modal-body { overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; }
+.rp-classic .am-facts, .rp-classic .am-quick-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0; }
+.rp-classic .am-facts dd, .rp-classic .am-quick-grid strong { display: block; margin: 0; font-weight: 700; }
+.rp-classic small { margin-left: 4px; }
+.rp-classic .seg, .rp-classic .inp, .rp-classic .am-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.rp-classic .seg button, .rp-classic .text-link { font-size: 12px; background: #16397c; color: var(--text); padding: 7px; }
+.rp-classic .seg [aria-pressed=true] { background: var(--cyan); color: var(--ink); }
+.rp-classic .am-quick { padding: 14px; background: #07183d; margin-block: 12px; }
+.rp-classic .am-quick-head, .rp-classic .am-warn, .rp-classic .am-quick-method { display: grid; gap: 4px; margin-block: 8px; }
+.rp-classic .am-quick-field { display: block; margin-top: 14px; }
+.rp-classic .am-confirm span { flex: 1; }
+.rp-classic .am-confirm input { width: auto; min-height: auto; }
+.rp-classic .am-quick .inp input { width: auto; flex: 1; min-width: 0; }
+.rp-classic .am-quick-grid strong { color: var(--cyan); font-size: 16px; }
+.rp-classic .am-hint, .rp-classic .am-quick-empty { font-size: 12px; color: var(--text-2); }
+.rp-classic .am-hint svg { display: inline; margin-right: 5px; }
+.rp-classic .modal-actions { flex-wrap: wrap; }
+@media (max-width: 800px) {
+  .rp-row-actions { grid-area: 3 / 2 / 4 / 4; flex-direction: row; flex-wrap: wrap; gap: 10px 20px; }
+  .rp-record { grid-template-columns: 34px minmax(0,1fr) minmax(85px, 30%) 10px; gap: 4px 10px; }
+  .rp-record .asset-tile, .rp-record .rp-name, .rp-go { grid-row: 1 / 3; }
+  .rp-record time { grid-area: 2 / 3; text-align: right; }
+  .rp-record .rp-amount { grid-area: 1 / 3; }
+  .abyss-ui .rp-record::before { transform: skewX(-5deg); }
+}
+@media (max-width: 600px) {
+  .rp-tools { margin-inline: 3px; }
+  .abyss-ui .rp-tools .rp-add { padding-inline: 10px; font-size: 12px; letter-spacing: 0; }
+  .rp-tools .rp-switch button { padding-inline: 4px; font-size: 12px; gap: 3px; }
+  .rp-tools .rp-switch em { padding-inline: 3px; }
+  .rp-name small { text-wrap: balance; }
+  .rp-switch button { padding-inline: 7px; font-size: 12px; }
+  .rp-row-actions { grid-area: 5 / 2; }
+  .rp-totals { grid-template-columns: 1fr 1fr; padding: 16px 8%; }
+  .rp-totals > div:first-child { grid-column: 1/-1; }
+  .rp-totals > div + div { border: 0; padding: 0; }
+  .rp-record { grid-template-columns: minmax(0,1fr) minmax(81px, 38%) 8px; padding-inline: 13px; }
+  .rp-record .rp-amount, .rp-record time { grid-column: 2; font-size: 15px; }
+  .rp-record time { font-size: 11px; }
+  .rp-record .asset-tile { display: none !important; }
+  .rp-name small { font-size: 11px; }
+  .rp-pair { grid-template-columns: minmax(0, 1fr); }
+  .rp-form { gap: 12px; }
+  .abyss-ui .amodal:has(.rp-form) .am-actions { gap: 10px; padding: 0; }
+  .abyss-ui .amodal:has(.rp-form) .btn { padding-inline: 10px; height: 36px; font-size: 12px; }
+}
+.motion-paused .rp-pane, .motion-paused .rp-new, .motion-paused .rp-new::before, .motion-paused .rp-ledger .rp-rows { animation: none; }
+.motion-paused .rp-switch::after, .motion-paused .rp-record { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-pane, .rp-new, .rp-new::before, .rp-ledger .rp-rows { animation: none; }
+  .rp-switch::after, .rp-record { transition: none; }
+}

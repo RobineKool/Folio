@@ -50,6 +50,22 @@ def test_uninstall_leaves_installed_catalog_but_preserves_history_and_can_reinst
     assert len(catalog['installed']) == 1 and catalog['retained'] == []
 
 
+def test_realized_journal_survives_uninstall_and_follows_explicit_platform_cleanup(platform):
+    vault, engine, client, account, connection, _ = platform
+    snapshot = add_snapshot(vault, account, connection)
+    row = next(h for h in client.get('/api/dashboard').json()['holdings'] if h['snapshot_id'] == snapshot)
+    url = '/api/realized-pnl'
+    body = dict(name='合成资产', amount='7.5', currency='USD', day='2025-04-12')
+    client.post(url, json={**body, 'id': 'a'*32, 'target': {'snapshot_id': snapshot, 'holding_id': row['id']}}).raise_for_status()
+    client.post(url, json={**body, 'id': 'b'*32, 'amount': '10'}).raise_for_status()
+    engine.connectors.action(IDENT, 'uninstall', vault.get('connector_package', IDENT)['revision'])
+    assert len(client.get(url).json()) == 2
+    plan = preview(client, adapter_id=IDENT)
+    assert any('已实现盈亏' in note and '1 笔' in note for note in plan['connection_notes'])
+    remove(client, adapter_id=IDENT)
+    assert [row['id'] for row in client.get(url).json()] == ['b'*32]
+
+
 def test_cleanup_covers_all_accounts_scopes_files_and_credentials_and_preserves_other_platform(platform):
     vault, engine, client, account, connection, _ = platform
     first = add_snapshot(vault, account, connection)

@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {costFeatures} from '../../../costFormat';
 import {ConnectorCosts} from '../../../ConnectorCosts';
+import {RealizedBook, useJournal} from '../../../RealizedBook';
 import {api} from '../../api';
 import {useDashboard} from '../../data';
 import {day, fmt, num, signed, signedPct, tone} from '../../format';
@@ -21,6 +22,7 @@ type Costs = {statement_known: number; carry: Carry[]; archive?: any; history?: 
 
 export function Analysis() {
   const {state, base, names, refresh} = useDashboard();
+  const book = useJournal();
   const {page} = useNav(), {moving} = useMotion(), toast = useToast();
   const [costs, setCosts] = useState<Costs | null>(null), [poolCount, setPoolCount] = useState<number | null>(null);
   const features = costFeatures(costs);
@@ -45,10 +47,14 @@ export function Analysis() {
     <Hub stats={[
       {code: '01 / UNREALIZED P&L', label: '持仓盈亏', value: num(state.pnl.unrealized), digits: 2, sign: true, unit: base, foot: `${state.pnl.rate_estimated ? '参考收益率' : '收益率'} ${signedPct(state.pnl.percent)} · 每项持仓只计一次`, tone: num(state.pnl.unrealized) === null ? undefined : Number(state.pnl.unrealized) < 0 ? 'loss' : 'gain'},
       {code: '02 / COVERAGE', label: '盈亏覆盖', value: num(state.pnl.coverage), digits: 1, unit: '%', foot: `${rows.length} 项非现金资产 · 按已知盈亏市值计算`},
-      {code: '03 / REVIEW', label: '待核对', value: review.size, unit: '项', foot: review.size ? '数量变化或等待核对成本沿用' : '没有待核对的成本', onClick: () => scroll(document.querySelector('#analysis-holdings .is-warn') || document.getElementById('analysis-costs'))},
+      {code: '03 / REVIEW', label: '待核对', value: review.size, unit: '项', foot: review.size ? '数量变化或等待核对成本沿用' : '没有待核对的成本', onClick: () => {
+        book.setVisible(false);
+        requestAnimationFrame(() => scroll(document.querySelector('#analysis-holdings .is-warn') || document.getElementById('analysis-costs')));
+      }},
     ]}/>
     <section className="psec" aria-label="净资产记录"><SectionHead tag="HISTORY" title="净资产记录" tools={<span className="pill">{state.history.length} 个记录日 · {base}</span>}/><HistoryChart history={state.history} base={base}/></section>
-    <section className="psec" id="analysis-holdings" aria-label="持仓盈亏"><SectionHead tag="P&L" title="持仓盈亏" count={rows.length}/>
+    <section className="psec" id="analysis-holdings" aria-label="盈亏明细"><SectionHead tag="P&L" title="盈亏明细"/>
+      <RealizedBook book={book} modal={Dialog} active={page === 'analysis'} api={api} base={base} rows={rows} names={names} notify={title => toast({title, kind: 'ok'})}>
       {rows.length ? <><div className="pl-cols" aria-hidden="true"><span/><span>标的</span><span>剩余成本 · 原币</span><span>持仓盈亏</span><span>盈亏依据</span><span/></div>
         <ol className="pl-list">{rows.map((h, i) => {
           const p = profitOf(h, base), candidate = costs?.carry.find((c) => c.holding_id === h.id);
@@ -58,9 +64,13 @@ export function Analysis() {
             <span className="pl-cost">{fmt(h.cost)}<small>{h.cost_currency || h.currency}</small></span>
             <span className={'pl ' + tone(p.amount)}>{signed(p.amount)}<small>{p.currency} · {signedPct(p.rate)}</small></span>
             <span className="pl-basis"><span className={'tg ' + (review.has(h.id) ? 'tg-amber' : 'tg-blue')}>{h.pnl_needs_review ? '数量变化 · 待核对' : candidate ? '等待核对沿用' : p.basis}</span><small>{h.cost_note}</small></span>
-            <button className={'cd-act' + (review.has(h.id) ? ' is-hot' : '')} onClick={() => candidate ? setCarry(candidate) : setEditing(h)}>{candidate ? '核对并沿用' : h.cost == null ? '补录首次成本' : '核对成本'} ›</button>
+            <div className="rp-row-actions">
+              <button className={'cd-act' + (review.has(h.id) ? ' is-hot' : '')} onClick={() => candidate ? setCarry(candidate) : setEditing(h)}>{candidate ? '核对并沿用' : h.cost == null ? '补录首次成本' : '核对成本'} ›</button>
+              <button className="text-link" onClick={() => book.setDraft({holding: h})}>记一笔 ›</button>
+            </div>
           </div></li>;
         })}</ol></> : <EmptyPanel>导入持仓后，可在这里补充剩余成本和核对盈亏。</EmptyPanel>}
+      </RealizedBook>
     </section>
     <section className="psec" id="analysis-costs" aria-label="成本自动化"><SectionHead tag="COST" title="成本自动化" tools={<span className="pill">移动平均成本</span>}/>
       <ErrorNotice message={error} retry={() => setReload((n) => n + 1)}/>
@@ -75,7 +85,11 @@ export function Analysis() {
     </section>
     <div className="pnl note-pnl"><Icon name="shield" size={20}/><div><b>关于盈亏口径</b><p>每项持仓只计一次盈亏。手动设置优先于同步数据，手动成本和盈亏会跨同步保留，数量变化时会提示核对。参考收益率按 盈亏 ÷（市值 − 盈亏）计算，不代表完整的历史回报率。未知值保留空缺；净资产变化不等于投资收益。</p></div></div>
     <PageFooter/>
-    {editing && <CostDialog h={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); changed(); toast({title: '成本已保存', kind: 'ok'}); }}/ >}
+    {editing && <CostDialog h={editing} onClose={() => setEditing(null)} onSaved={(text, entry) => {
+      setEditing(null); changed();
+      if (entry) book.saved(entry);
+      toast({title: entry ? '已保存成本和已实现盈亏' : '成本已保存', text, kind: 'ok'});
+    }}/>}
     {carry && <CarryDialog value={carry} onClose={() => setCarry(null)} onSaved={() => { setCarry(null); changed(); toast({title: '已沿用上期成本', text: '按本期市值重新计算盈亏。', kind: 'ok'}); }}/ >}
   </>;
 }

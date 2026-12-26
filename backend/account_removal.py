@@ -19,7 +19,8 @@ def _inventory(service, key):
     imported = any(account_scope(s) == key for s in vault.all('snapshot'))
     baseline = any(row.get('account_id') == key or row.get('connection_id') in ids
         for kind in (CURRENT, HISTORY) for row in vault.all(kind))
-    if (imported or baseline or any(c.get('verified') for c in connections)
+    journal = any((row.get('location') or {}).get('account_id') == key for row in vault.all('realized_pnl'))
+    if (imported or baseline or journal or any(c.get('verified') for c in connections)
             or any(j.get('last_success') for j in jobs.values()) or any(row.get('status') == 'success' for row in runs)):
         raise AdapterError('此入口仅删除尚未导入的空账户。账户已有持仓、历史、基线或其他引用时，请保留并通过对应数据管理入口处理。')
     state = {'account': account, 'connections': connections, 'jobs': jobs, 'runs': runs}

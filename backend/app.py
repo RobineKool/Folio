@@ -44,6 +44,7 @@ from .connector_v3.routes import connector_router
 from .connector_v3.errors import ConnectorError
 from .sync_history import recent_events
 from .updates import Updates
+from .realized_pnl import Reduction, realized_router, record_reduction
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {'fx': '参考汇率'}
@@ -76,6 +77,7 @@ class CostBody(BaseModel):
     cost_mode: Literal['total', 'unit'] = 'total'
     # Quick reconciliation also depends on the last manually confirmed cost.
     previous_cost_at: str | None = None
+    realized: Reduction | None = None
 
 
 class ProfitBody(BaseModel):
@@ -237,6 +239,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
 
     app.include_router(adapter_router(engine))
     app.include_router(import_router(engine))
+    app.include_router(realized_router(vault))
     app.include_router(connector_router(engine))
 
     @app.middleware('http')
@@ -536,6 +539,11 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
                 Holding(symbol='validation', name='', quantity=0, currency=holding['currency'], cost=cost)
             except ValidationError:
                 raise HTTPException(400, '换算后的总成本超出可保存的数值精度，请核对成本与数量。') from None
+            result = {'ok': True}
+            if body.realized is not None:
+                result = record_reduction(vault, holding, body.realized, cost, body.previous_cost_at)
+                if result.get('duplicate'):
+                    return result
             previous = vault.get('override', key)
             value = {**(previous or {}), 'snapshot_id': body.snapshot_id,
                      'cost': str(cost) if cost is not None else None,
@@ -545,7 +553,7 @@ def create_app(vault=None, run_scheduler=True, desktop_feedback=False, desktop_u
             vault.put('override', key, value)
             from .profit import save_manual_profit
             save_manual_profit(vault, holding, 'unit_cost' if body.cost_mode == 'unit' else 'total_cost', body.cost)
-        return {'ok': True}
+        return result
 
     @app.post('/api/holdings/{key}')
     def override(key: str, body: OverrideBody):

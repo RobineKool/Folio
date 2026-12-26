@@ -1,4 +1,5 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType} from 'react';
+import {entryId, localDay, netSale, signedAmount, type RealizedEntry, type SaveResult} from '../../../realizedPnl';
 import {api} from '../../api';
 import {fmt, quantity, signed, signedPct, tone} from '../../format';
 import {cancelAction, Dialog} from '../../ui/Dialog';
@@ -9,7 +10,10 @@ import {calculateReconcileCost, convertManualCost, costToSave, fmtUnitPrice, get
 type EntryMode = 'quick' | 'total' | 'unit';
 
 /** Same endpoint and rules as the classic QuickCostModal: cost is in the holding's own currency. */
-export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; onSaved: (text: string) => void}) {
+export function CostDialog({h, onClose, onSaved, modal: Modal = Dialog, post = api}: {
+  h: Row; onClose: () => void; onSaved: (text: string, entry?: RealizedEntry) => void;
+  modal?: ComponentType<ComponentProps<typeof Dialog>>; post?: (path: string, body: unknown) => Promise<any>;
+}) {
   const review = !!h.pnl_needs_review;
   const foreign = !!h.cost_currency && h.cost_currency !== h.currency;
   const qty = h.quantity === null ? NaN : Number(h.quantity);
@@ -26,6 +30,10 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
   const [reduceMethod, setReduceMethod] = useState<ReduceMethod>('diluted');
   const [quickTouched, setQuickTouched] = useState(false);
 
+  const [journalId] = useState(entryId);
+  const [record, setRecord] = useState(false), [fee, setFee] = useState(''), [day, setDay] = useState(localDay);
+  const [duplicate, setDuplicate] = useState('');
+  const saved = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -37,6 +45,19 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
   const calc = useMemo(() => (ctx ? calculateReconcileCost(ctx, tradePrice, reduceMethod) : null), [ctx, tradePrice, reduceMethod]);
 
   const quickCost = ctx && calc ? costToSave(ctx, calc) : null;
+  const canRecord = mode === 'quick' && ctx?.action === 'reduce' && !ctx.isReceipt && reduceMethod === 'average';
+  const recording = canRecord && record;
+  const net = netSale(calc?.realizedPnl, fee);
+  const checkKey = JSON.stringify([tradeTrimmed, fee, day]);
+  const confirmedDuplicate = recording && duplicate === checkKey;
+  const saleReady = net !== null && !!day && day <= localDay();
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!recording || !fields.current) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.querySelector('.motion-paused,.motion-light');
+    fields.current.scrollIntoView({behavior: reduced ? 'instant' : 'smooth', block: 'nearest'});
+  }, [recording, confirmedDuplicate]);
   const total = mode === 'quick'
     ? (calc ? Number(calc.totalCost) : null)
     : (raw === null || !valid ? null : mode === 'unit' ? raw * qty : raw);
@@ -45,11 +66,12 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
   const rate = pnl !== null && total !== null && total > 0 ? (pnl / total) * 100 : null;
 
   const canSave = mode === 'quick'
-    ? (quickCost !== null && tradeValid && !busy)
+    ? (quickCost !== null && tradeValid && !busy && (!recording || saleReady))
     : (valid && (changed || (review && raw !== null)) && !busy);
 
   function switchMode(next: EntryMode) {
     if (next === mode) return;
+    setRecord(false); setDuplicate('');
     if (next === 'quick') {
       setMode('quick');
       return;
@@ -78,6 +100,7 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
 
   function applyQuickToManual() {
     if (!calc) return;
+    setRecord(false); setDuplicate('');
     setInput(calc.unitCost);
     setManualMode('unit');
     setMode('unit');
@@ -85,37 +108,45 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
   }
 
   async function save(close: () => void) {
+    if (!canSave || saved.current) return;
     setBusy(true);
     setError('');
     try {
       if (mode === 'quick') {
         if (!calc || !ctx || !quickCost) return;
-        await api('/holdings/' + h.id + '/cost', {snapshot_id: h.snapshot_id, previous_cost_at: h.pnl_manual?.at, ...quickCost});
-        close();
+        const realized = recording ? {id: journalId, day, price: tradeTrimmed, fee: fee.trim(), confirmed: true, allow_duplicate: confirmedDuplicate} : undefined;
+        const response: SaveResult | {ok: true} = await post('/holdings/' + h.id + '/cost', {
+          snapshot_id: h.snapshot_id, previous_cost_at: h.pnl_manual?.at, ...quickCost, realized,
+        });
+        if ('duplicate' in response) { setDuplicate(checkKey); return; }
+        const entry = 'entry' in response ? response.entry : undefined;
         const op = ctx.action === 'add' ? '加仓' : '减仓';
         const basis = quickCost.cost_mode === 'unit' ? '单位成本' : '剩余总成本';
-        onSaved(`${h.symbol} 已按${op}核对保存${basis} ${fmtUnitPrice(quickCost.cost)} ${h.currency}，盈亏已重新计算。`);
+        const text = entry ? `${h.symbol} 已记录净额 ${signedAmount(entry.amount)} ${h.currency}。`
+          : `${h.symbol} 已按${op}核对保存${basis} ${fmtUnitPrice(quickCost.cost)} ${h.currency}，盈亏已重新计算。`;
+        saved.current = () => onSaved(text, entry);
+        close();
         return;
       }
-      await api('/holdings/' + h.id + '/cost', {snapshot_id: h.snapshot_id, cost: raw === null ? null : input.trim(), cost_mode: mode});
+      await post('/holdings/' + h.id + '/cost', {snapshot_id: h.snapshot_id, cost: raw === null ? null : input.trim(), cost_mode: mode});
+      saved.current = () => onSaved(raw === null ? `${h.symbol} 的成本已设为未知，盈亏显示为待补充。` : `${h.symbol} 的盈亏已按新成本重新计算。`);
       close();
-      onSaved(raw === null ? `${h.symbol} 的成本已设为未知，盈亏显示为待补充。` : `${h.symbol} 的盈亏已按新成本重新计算。`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      if (!saved.current) setBusy(false);
     }
   }
 
-  const actionLabel = mode === 'quick'
+  const actionLabel = confirmedDuplicate ? '仍保存并记录' : recording ? '保存成本并记一笔' : mode === 'quick'
     ? (calc?.clampedZero ? '按 0 成本保存' : '应用并保存')
     : (review && !changed ? '确认成本' : '保存成本');
 
-  const actionNote = mode === 'quick' && calc && !quickCost ? '计算结果超出可保存的精度，请手动核对成本' : mode === 'quick'
+  const actionNote = recording && !saleReady ? '请核对卖出均价、费用和日期' : mode === 'quick' && calc && !quickCost ? '计算结果超出可保存的精度，请手动核对成本' : mode === 'quick'
     ? (!tradeValid ? '请输入不小于 0 的均价' : !calc ? (ctx?.action === 'add' ? '请先填写本次加仓均价' : '请先填写本次减仓均价') : undefined)
     : (!valid ? '请输入不小于 0 的数字' : undefined);
 
-  return <Dialog tag={review ? 'REVIEW' : 'COST'} title={(review ? '核对成本 · ' : h.cost == null ? '补充成本 · ' : '修改成本 · ') + h.symbol} onClose={onClose} busy={busy} error={error}
+  return <Modal tag={review ? 'REVIEW' : 'COST'} title={(review ? '核对成本 · ' : h.cost == null ? '补充成本 · ' : '修改成本 · ') + h.symbol} onClose={() => (saved.current || onClose)()} busy={busy} error={error}
     actions={[cancelAction(), {label: actionLabel, kind: 'primary', icon: 'check', disabled: !canSave, note: actionNote, onClick: (close) => void save(close)}]}>
     <p className="am-sub">{h.name} · {h.account || h.source}{h.partition_label ? ' · ' + h.partition_label : ''}</p>
     {review && mode !== 'quick' && <div className="am-warn"><Icon name="alert" size={18}/><span>{
@@ -167,11 +198,13 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
         </span>
       </div>
 
-      <p className="am-quick-empty">按两次持仓的数量差额核算。期间有双向交易、拆并或费用调整时，请直接录入核对后的成本。</p>
+      <p className="am-quick-empty">{ctx.isReceipt
+        ? '凭证份额变化不能用于推算已实现盈亏。请核实成交后在「记一笔」中单独记录。'
+        : '按两次持仓的数量差额核算。期间有双向交易、拆并或费用调整时，请直接录入核对后的成本。'}</p>
       {ctx.action === 'reduce' && <div className="am-quick-method">
         <span>减仓核算方式</span>
         <div className="seg seg-sm" role="group" aria-label="减仓核算方式">
-          <button aria-pressed={reduceMethod === 'diluted'} onClick={() => { setReduceMethod('diluted'); setQuickTouched(true); }}>按减仓均价摊薄</button>
+          <button aria-pressed={reduceMethod === 'diluted'} onClick={() => { setRecord(false); setDuplicate(''); setReduceMethod('diluted'); setQuickTouched(true); }}>按减仓均价摊薄</button>
           <button aria-pressed={reduceMethod === 'average'} onClick={() => { setReduceMethod('average'); setQuickTouched(true); }}>持仓均价不变</button>
         </div>
       </div>}
@@ -181,10 +214,10 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
           ? `本次加仓均价（${h.currency}）`
           : reduceMethod === 'diluted'
             ? `本次减仓均价（${h.currency}）`
-            : `本次减仓均价（${h.currency}，选填 · 仅查看本次盈亏）`}</span>
+            : `本次减仓均价（${h.currency}${recording ? '' : '，选填'}）`}</span>
         <span className="inp">
           <input autoFocus inputMode="decimal" autoComplete="off" value={tradePrice} aria-invalid={!tradeValid}
-            placeholder={ctx.action === 'add' ? '输入买入均价（送股/奖励可填 0）' : reduceMethod === 'diluted' ? '输入卖出均价' : '可留空直接应用原均价'}
+            placeholder={ctx.action === 'add' ? '输入买入均价（送股/奖励可填 0）' : reduceMethod === 'diluted' || recording ? '输入卖出均价' : '可留空直接应用原均价'}
             onChange={(e) => { setTradePrice(e.target.value); setQuickTouched(true); }}/>
           <small>{h.currency}</small>
         </span>
@@ -209,8 +242,8 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
                 ? `公式：(${fmtUnitPrice(ctx.prevTotalCost)} − ${fmtUnitPrice(ctx.deltaQty)} × ${fmtUnitPrice(tradeTrimmed)}) ÷ ${fmtUnitPrice(ctx.currQty)}`
                 : `公式：保持原单位成本价 ${fmtUnitPrice(ctx.prevUnitCost)} × 当前数量 ${fmtUnitPrice(ctx.currQty)}`
           }</p>
-          {calc.realizedPnl !== null && <p className="am-quick-pnl">
-            本次减仓参考已实现盈亏 <b className={tone(calc.realizedPnl)}>{(Number(calc.realizedPnl) > 0 ? '+' : '') + fmtUnitPrice(calc.realizedPnl)} {h.currency}</b>
+          {calc.realizedPnl !== null && !recording && <p className="am-quick-pnl">
+            本次减仓参考已实现盈亏（未扣卖出费用） <b className={tone(calc.realizedPnl)}>{(Number(calc.realizedPnl) > 0 ? '+' : '') + fmtUnitPrice(calc.realizedPnl)} {h.currency}</b>
           </p>}
           {calc.clampedZero && <p className="am-quick-clamp">
             <Icon name="alert" size={14}/>
@@ -220,6 +253,20 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
             <button type="button" className="text-link" onClick={applyQuickToManual}>填入单位成本框微调 ›</button>
           </div>
         </div> : <p className="am-quick-empty">{ctx.action === 'add' ? '输入加仓均价后，这里会实时显示新成本价和总成本。' : '输入减仓均价后，这里会实时显示摊薄后的新成本价和总成本。'}</p>}
+      {ctx.action === 'reduce' && !ctx.isReceipt && reduceMethod === 'diluted' && <p className="am-quick-empty">摊薄已抵扣卖出回款。可另行手记盈亏，或选「持仓均价不变」同时记录。</p>}
+      {canRecord && <div className="rp-sale" ref={fields}>
+        <label className="am-confirm"><input type="checkbox" checked={record} disabled={busy} onChange={e => { setRecord(e.target.checked); setDuplicate(''); }}/><i aria-hidden="true"/>
+          <span>同时记录已实现盈亏 · 实验<small>我确认期间仅卖出 {fmtUnitPrice(ctx.deltaQty)} 份，原成本可用于计算本次盈亏。</small></span>
+        </label>
+        {recording && <div className="rp-form rp-pane">
+          <div className="rp-pair">
+            <label>卖出费用（{h.currency}）<input inputMode="decimal" placeholder="无费用请填 0" value={fee} maxLength={72} onChange={e => setFee(e.target.value)}/></label>
+            <label>卖出日期<input type="date" max={localDay()} value={day} onChange={e => setDay(e.target.value)}/></label>
+          </div>
+          <div className="rp-preview" aria-live="polite">本次已实现净额 <b className={tone(net)}>{net === null ? '—' : signedAmount(net) + ' ' + h.currency}</b></div>
+          {confirmedDuplicate && <p role="alert">已有同日、同标的、同金额的记录。请确认这是另一笔，或取消联记后只保存成本。</p>}
+        </div>}
+      </div>}
     </div> : <label className="am-field"><span>{mode === 'unit' ? `单位持仓成本价（${h.currency}）` : `剩余持仓总成本（${h.currency}，含买入费用）`}</span>
       <span className="inp"><input autoFocus inputMode="decimal" autoComplete="off" value={input} aria-invalid={!valid} placeholder="未知请留空" onChange={(e) => { setInput(e.target.value); setChanged(true); }}/><small>{h.currency}</small></span>
     </label>}
@@ -234,5 +281,5 @@ export function CostDialog({h, onClose, onSaved}: {h: Row; onClose: () => void; 
           : pnl === null ? '暂无市值，保存后会在有行情时按这个成本计算盈亏。'
             : <>按这个成本：持仓盈亏 <b className={tone(pnl)}>{signed(pnl)} {h.currency} · {signedPct(rate)}</b>{mode === 'unit' && <small>剩余持仓总成本 {fmt(total)} {h.currency}（按当前数量 {quantity(h.quantity)} 换算）</small>}</>)}</p>
     <p className="am-hint"><Icon name="info" size={14}/>保存后按成本计算盈亏，并替换原有的手动盈亏金额。成本会跨同步保留，数量变化时会提醒核对。</p>
-  </Dialog>;
+  </Modal>;
 }
